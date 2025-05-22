@@ -1,0 +1,32 @@
+/* Ensure tables in Summernote editor have visible borders and grid structure */
+.note-editable table {
+    border: 1px solid #dee2e6 !important; /* Bootstrap 5 default border color */
+    border-collapse: collapse !important; /* Merge borders for clean grid */
+    width: 100%;
+    background-color: #fff; /* Ensure table background is visible */
+}
+
+/* Apply borders and minimum dimensions to table cells */
+.note-editable table th,
+.note-editable table td {
+    border: 1px solid #dee2e6 !important; /* Ensure borders on all cells */
+    padding: 8px !important; /* Consistent padding */
+    min-width: 50px; /* Prevent cells from collapsing */
+    min-height: 30px; /* Ensure cells are visible even when empty */
+}
+
+/* Optional: Enhance Bootstrap table class styling */
+.note-editable table.table {
+    border: 1px solid #dee2e6 !important;
+}
+
+.note-editable table.table th,
+.note-editable table.table td {
+    border: 1px solid #dee2e6 !important;
+    padding: 8px !important;
+}
+
+/* Prevent CoreUI or other styles from overriding */
+.note-editable table tr {
+    border: 1px solid #dee2e6 !important; /* Ensure row borders */
+}
