@@ -10413,11 +10413,6 @@ function initTableSorting_defect() {
 function sortTable_defect(colIndex, dir, $table) {
     const $tbody = $('#defect_report_data');
     const rows = $tbody.find('tr').get(); // Include both main and extra rows
-    //console.log("colIndex :: "+colIndex);
-    //console.log("dir :: "+dir);
-    //console.log("rows ::"+rows);
-    //console.log("table :: "+$table);
-
     const dirFactor = (dir === 'asc') ? 1 : -1;   // NEW //
     rows.sort(function(a, b) {
         const $a = $(a);
@@ -10455,8 +10450,6 @@ function sortTable_defect(colIndex, dir, $table) {
         const typeB = isExtraB ? 1 : 0;
         return (typeA - typeB) * dirFactor;
     });
-
-
     // Reappend sorted rows
     $tbody.empty();
     $.each(rows, function(index, row) {
