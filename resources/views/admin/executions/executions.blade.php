@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><span>Execution Management</span></li>
             <li class="breadcrumb-item active"><span>Executions</span></li>
@@ -45,12 +45,19 @@
                 <form id="deleteExecutions" method="POST" action="{{ route('execution.DelExecutions') }}">
                 @csrf
                     <div class="card mb-4 white-bg {{ ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 'box-shadow' : '' }}">
-                        <div class="card-body">  
+                            <div class="card-body">  
+                                <div class="row">
+                                <div class="col-sm-6">
+                                    <span class="text-dark fs-16">Executions</span>
+                                </div>
+                                <div class="col-sm-6"></div>
+                            </div>   
+                            <hr/>
                             <div class="row">
                                 <div class="col-sm-6">
                                     <div class="row">
                                         <div class="col-5 lh-2">
-                                            <div class="tg-text text-secondary fs-12 font-600 lh totalTestcases">Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">{{ $totalExecutions }}</span></div>
+                                            <div class="tg-text text-secondary fs-12 font-600 lh totalExecutions">Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">{{ $totalExecutions }}</span></div>
                                         </div>
                                         <div class="col-6">
                                             <div class="form-group row mb-2">                                
@@ -79,7 +86,7 @@
                                                             $bg_id="close-id";
                                                         }
                                                     @endphp                                    
-                                                    <button class="btn {{ $status_badge }} text-white fs-12" type="button" id="{{ $bg_id }}" onclick="filterByTstatus('{{  $t_status->testcase_status_id }}',this)">{{ $t_status->testcase_status }}</button>
+                                                    <button class="btn {{ $status_badge }} text-white fs-12" type="button" id="{{ $bg_id }}" onclick="filterByTstatus({{  $t_status->testcase_status_id }},this)">{{ $t_status->testcase_status }}</button>
                                                 @endforeach
                                                 <button class="btn allstatus text-white fs-12" type="button" id="all_status" onclick="filterByTstatus('all',this)">All</button>
                                             </div>
@@ -98,7 +105,7 @@
                                             <div class="text-end">
                                                 <div class="spinner-border text-danger access-spinner" role="status"></div>
                                                 <span class="deleteAccess display-none">
-                                                    <button type="submit" id="deleteSelectedTestcases" class="btn btn-danger btn-sm text-white fs-13">
+                                                    <button type="submit" id="deleteSelectedExecutions" class="btn btn-danger btn-sm text-white fs-13">
                                                         <span class="nav-icon">
                                                             <i class="icon-md cil-trash"></i>
                                                         </span>
@@ -155,8 +162,7 @@
                                             <tr class="text-center fs-12">
                                                 <td colspan="10" class="text-danger">No Data Available.</td>
                                             </tr>
-                                        @else      
-                                                                       
+                                        @else                                                        
                                             @php
                                                 $groupedTestcases = $executions->groupBy('project_name');
                                             @endphp 
@@ -190,12 +196,21 @@
 
                                                     <!--tr class="align-middle {{ ($role !== 'Developer' || $role !== 'developer') ? $tr_cls : '' }} {{ (($t_case->exe_tc_status=='Closed' &&$t_case->exe_tc_status=='closed' && $t_case->exe_tc_status=='CLOSED') && ($t_case->execution_status=='PASS' && $t_case->execution_status=='Pass' && $t_case->execution_status=='pass')) ? 'beige_bg' : '' }}"-->
                                                     <tr class="align-middle {{ $role !== 'Developer' && $role !== 'developer' ? $tr_cls : '' }} {{ strtolower($t_case->exe_tc_status) === 'closed' && strtolower($t_case->execution_status) === 'pass' ? 'beige_bg' : '' }}">
-                                                        <td class="text-center">
-                                                            <input class="form-check-input no-radius select-item" type="checkbox" name="test_case_ids[]" value="{{ Crypt::encrypt($t_case->test_case_id) }}"><label class="form-check-label" for="flexCheckDefault"></label>
-                                                        </td>
+                                                        @if ($t_case->execution_attachment_count != 0)
+                                                            <td class="text-center">
+                                                                <input class="form-check-input no-radius select-item" type="checkbox" name="execution_ids[]" value="{{ Crypt::encrypt($t_case->execution_id) }}"><label class="form-check-label" for="flexCheckDefault"></label>
+                                                            </td>
+                                                        @else
+                                                            <td></td>
+                                                        @endif
 
-                                                        <td class="fs-12">
-                                                            <a href="{{ route('execution.viewExecution',['execution_id'=>$t_case->execution_id,'test_case_id'=>$t_case->test_case_id]) }}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Execution"><span class="dotted-underline">{{ $t_case->testcase_number }}</span></a>
+                                                        <td class="fs-12">                    
+                                                            @if (!empty($t_case->execution_id))
+                                                                <a href="{{ route('execution.viewExecution', ['execution_id' => Crypt::encrypt($t_case->execution_id),'test_case_id'=>Crypt::encrypt($t_case->test_case_id)]) }}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Execution"><span class="dotted-underline">{{ $t_case->testcase_number }}</span></a>
+                                                            @else
+                                                                <span class="dotted-underline">{{ $t_case->testcase_number }}</span>
+                                                            @endif
+
                                                             <span class="text-dark font-600">({{ $t_case->testcase_version }})</span>
                                                             {{-- @if($role !== 'Developer' || $role !== 'developer' ) 
                                                                 @if($date2 != '' && $date2 != null)
@@ -277,20 +292,20 @@
                                                             @if($t_case->execution_count == 0)
                                                                 <div class="spinner-border text-blue access-spinner my-1 float-end" role="status"></div>
                                                                 <span class="addAccess display-none">
-                                                                    <a href="{{ route('execution.addExecution',['test_case_id'=>$t_case->test_case_id]) }}" class="btn btn-sm add_btn fs-10 text-white custom-tooltip" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Add Execution"><i class="fa fa-plus me-1"></i>Execution</a>
+                                                                    <a href="{{ route('execution.addExecution',['test_case_id'=>Crypt::encrypt($t_case->test_case_id)]) }}" class="btn btn-sm add_btn fs-10 text-white custom-tooltip" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Add Execution"><i class="fa fa-plus me-1"></i>Execution</a>
                                                                 </span>
                                                             @else
                                                                 @if ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin')
-                                                                    @if(($t_case->exe_tc_status!='Closed' &&$t_case->exe_tc_status!='closed' && $t_case->exe_tc_status!='CLOSED') && ($t_case->execution_status!='PASS' && $t_case->execution_status!='Pass' && $t_case->execution_status!='pass'))
+                                                                    @if(($t_case->exe_tc_status!=='Closed' &&$t_case->exe_tc_status!=='closed' && $t_case->exe_tc_status!=='CLOSED') && ($t_case->execution_status!=='PASS' &&$t_case->execution_status!=='Pass' && $t_case->execution_status!=='pass'))
                                                                         <div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
                                                                         <span class="editAccess display-none">
-                                                                            <a href="{{ route('execution.editExecution',['execution_id'=>$t_case->execution_id,'test_case_id'=>$t_case->test_case_id]) }}" class="btn btn-sm bg-teal-green fs-10 text-white" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Edit Execution"><i class="fa fa-pencil-square fs-14 me-1"></i>Execution</a>
+                                                                            <a href="{{ route('execution.editExecution',['execution_id'=>Crypt::encrypt($t_case->execution_id),'test_case_id'=>Crypt::encrypt($t_case->test_case_id)]) }}" class="btn btn-sm bg-teal-green fs-10 text-white" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Edit Execution"><i class="fa fa-pencil-square fs-14 me-1"></i>Execution</a>
                                                                         </span>
                                                                     @endif
                                                                 @else
                                                                     <div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
                                                                     <span class="editAccess display-none">
-                                                                        <a href="{{ route('execution.editExecution',['execution_id'=>$t_case->execution_id,'test_case_id'=>$t_case->test_case_id]) }}" class="btn btn-sm bg-teal-green fs-10 text-white" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Edit Execution" ><i class="fa fa-pencil-square fs-14 me-1"></i>Execution</a>
+                                                                        <a href="{{ route('execution.editExecution',['execution_id'=>Crypt::encrypt($t_case->execution_id),'test_case_id'=>Crypt::encrypt($t_case->test_case_id)]) }}" class="btn btn-sm bg-teal-green fs-10 text-white" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Edit Execution" ><i class="fa fa-pencil-square fs-14 me-1"></i>Execution</a>
                                                                     </span>
                                                                 @endif
                                                                 
@@ -302,6 +317,25 @@
                                         @endif
                                         </tbody>
                                     </table>
+
+                                    <div class="row">
+                                        <div class="col-sm-6">
+                                            <div class="row">
+                                                <div class="col-6"></div>
+                                            </div>
+                                        </div>
+                                        <!-- pagination div here -->
+                                        <div class="col-sm-6">
+                                            <div class="row">
+                                                <div class="col-12">
+                                                    <div class="pagination executions" id="pagination-links">
+                                                    {{ $executions->appends(['execution_search_data' => request('execution_search_data')])->links() }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
                                 </div><!-- table-responsive -->
                             </div><!-- row -->
                         </div><!-- card-body -->

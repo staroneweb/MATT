@@ -45,10 +45,10 @@ class RoleController extends Controller{
                 $query->where('name', 'like', '%' . $request->role_search_data . '%');
             })->orWhereHas('updater', function ($query) use ($request) {
                 $query->where('name', 'like', '%' . $request->role_search_data . '%');
-            })->paginate(2);
+            })->paginate(10);
         }else{
             //$roles = Role::paginate(3);
-            $roles = Role::with('creator', 'updater')->paginate(2);
+            $roles = Role::with('creator', 'updater')->paginate(10);
         }
         $totalRoles = $roles->total();
         if ($request->ajax()) {
@@ -102,7 +102,9 @@ class RoleController extends Controller{
     }
     function EditRole($role_id,Request $request){        
         try {
-            $roleEdit = Role::findOrFail($role_id);
+            $decryptedId = Crypt::decrypt($role_id);  
+            $roleEdit = Role::findOrFail($decryptedId);
+            //$roleEdit = Role::findOrFail($role_id);
             if ($request->isMethod('post')) {
                 //$input = $request->all();                
                 //dd($input);die;
@@ -119,14 +121,11 @@ class RoleController extends Controller{
                 $roleEdit->updated_on = now();
                 $roleEdit->updated_by = Auth::id();
                 $roleEdit->save();
-                //return redirect()->route('admin.roles')->with('info', 'Role updated successfully!');
-                //return redirect()->route('roles')->with('info', 'Role updated successfully!');
                 return redirect()->route('role.roles')->with('info', 'Role updated successfully!');
             }
             return view('admin.roles.editRoles', compact('roleEdit'));
         }catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
-            //return redirect()->route('admin.roles')->with('error', 'Invalid Role ID');
-            return redirect()->route('roles')->with('error', 'Invalid Role ID');
+            return redirect()->route('role.roles')->with('error', 'Invalid Role ID');
         }
     }
     /*function DeleteRole(Request $request){        

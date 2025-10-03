@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a>
             <li class="breadcrumb-item"><span>Testcase Management</span></li>
             <li class="breadcrumb-item"><a href="{{ route('testcase.testcases') }}">Testcases</a></li>
@@ -54,12 +54,22 @@
                                         <div class="mb-3 row">
                                             <label class="col-sm-4 col-form-label fs-14" for="project_id">Project<span class="text-danger fs-14">*</span></label>
                                             <div class="col-sm-8">
-                                                <select class="form-select fs-14" name="project_id" onchange="getModules(this.value)">
-                                                    <option value="">Select Project</option>
-                                                    @foreach($activeProjects as $activeProject)
-                                                        <option value="{{ $activeProject->project_id }}">{{ $activeProject->project_name }}</option>
-                                                    @endforeach
-                                                </select>
+                                                @if ($role !== 'Tester' || $role !== 'tester' || $role !== 'TESTER')
+                                                    <select class="form-select fs-14" name="project_id" onchange="getModules(this.value)">
+                                                        <option value="">Select Project</option>
+                                                        @foreach ($globalProjects as $project)
+                                                            <option value="{{ $project->project_id }}" {{ (isset($userSession['project_id']) && $userSession['project_id'] == $project->project_id) ? 'selected' : '' }}>{{ $project->project_name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                @else 
+                                                    <select class="form-select fs-14" name="project_id" onchange="getModules(this.value)">
+                                                        <option value="">Select Project</option>
+                                                        @foreach($activeProjects as $activeProject)
+                                                            <option value="{{ $activeProject->project_id }}">{{ $activeProject->project_name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                @endif
+                                                
                                                 <span class="text-danger fs-12" id="ProjectNameError">@error('project_id'){{$message}}@enderror</span>
                                                 
                                                 <div id="form_loader" class="{{ ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 'form_loader2_user' : 'form_loader2' }}" style="display: none;"></div>
@@ -151,7 +161,7 @@
                                             <label class="col-sm-4 col-form-label fs-14" for="testcase_expected_result">Expected Result<span class="text-danger fs-14">*</span></label>
                                             <div class="col-sm-8">
                                                 <input type="text" class="form-control fs-14" id="testcase_expected_result" name="testcase_expected_result" />
-                                                <span class="text-danger fs-12" id="TestCaseExpResError">@error('testcase_expected_result	'){{$message}}@enderror</span>
+                                                <span class="text-danger fs-12" id="TestCaseExpResError">@error('testcase_expected_result'){{$message}}@enderror</span>
                                             </div>
                                         </div>
 

@@ -9,6 +9,7 @@ class Defect_severity extends Model{
     use HasFactory;
     public $timestamps = false;
     protected $primaryKey = 'defect_sev_id';
+    protected $table = 'defect_severities';
     public function creator() {
         return $this->belongsTo(User::class, 'created_by', 'user_id');
     }

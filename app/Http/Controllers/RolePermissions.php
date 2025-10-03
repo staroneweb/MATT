@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 use App\Models\Role;
 use App\Models\RolePermission;
@@ -42,6 +43,12 @@ class RolePermissions extends Controller{
         // Fetch role permissions and group by role_id
         $rolePermissions = RolePermission::all()->groupBy('role_id');
 
+        $roleUserCounts = DB::table('users')
+        ->select('role_id', DB::raw('SUM(CASE WHEN user_status = 1 THEN 1 ELSE 0 END) as active_count'), DB::raw('SUM(CASE WHEN user_status = 0 THEN 1 ELSE 0 END) as inactive_count'))
+        ->groupBy('role_id')
+        ->get()
+        ->keyBy('role_id');
+
         if ($request->ajax()) {
             $roles->getCollection()->transform(function ($role) {
                 $role->encrypted_id = Crypt::encrypt($role->role_id);
@@ -51,6 +58,7 @@ class RolePermissions extends Controller{
             return response()->json([
                 'roles' => $roles,
                 'totalRoles' => $totalRoles,
+                'roleUserCounts' => $roleUserCounts,
                 'rolePermissions' => $rolePermissions, // Include rolePermissions in the response
                 'pagination' => (string) $roles->appends(['role_permission_search_data' => $request->role_permission_search_data])->links(),
                 'clicked_menu' => $clicked_menu,
@@ -61,9 +69,10 @@ class RolePermissions extends Controller{
                 'can_view' => $can_view
             ]);
         }
-        return view('admin.roles.permissions', compact('roles', 'totalRoles', 'rolePermissions'));
+        return view('admin.roles.permissions', compact('roles', 'totalRoles', 'rolePermissions', 'roleUserCounts'));
     }
     public function Permissions($role_id, Request $request){
+        $role_id = Crypt::decrypt($role_id);
         if ($request->isMethod('post')) {
             $permissions = $request->input('permissions');
             foreach ($permissions as $roleId => $entities) {
@@ -106,6 +115,7 @@ class RolePermissions extends Controller{
         return view('admin.roles.addPermissions', compact('getRoleName', 'role_id'));
     }    
     public function ChangePermissions($role_id, Request $request) {
+        $role_id = Crypt::decrypt($role_id);
         if ($request->isMethod('post')) {
             $permissions = $request->input('permissions', []);            
             // Save permissions to the database

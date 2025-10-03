@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb my-0 fs-14">
-      <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a>
+      <li class="breadcrumb-item"><a href="#">Masters</a>
       </li>
       <li class="breadcrumb-item active"><span>Master Config</span>
       </li>
@@ -21,9 +21,10 @@
         <div class="row">
             <div class="col-md-12">           
                 <div class="mb-4">                
-                    <div class="card-body">                        
+                    <div class="card-body">                       
                         <div class="row">        
                             <div class="col-lg-12">
+                                {{-- $menuLabels --}}
                             @php   
                                 $menuTitles = [];
                                 $meniIcons = [];
@@ -139,8 +140,8 @@
                                                             @endif
                                                             @endforeach
                                                         </div>
-                                                        </div>
                                                     </div>
+                                                </div>
                                                 </div>                                        
                                             @endif
                                         @endif	

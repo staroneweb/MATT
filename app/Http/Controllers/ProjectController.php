@@ -101,7 +101,10 @@ class ProjectController extends Controller{
     }
     function EditProject($project_id,Request $request){
         try {
-            $projectEdit = Project::findOrFail($project_id);
+            $decryptedId = Crypt::decrypt($project_id);  
+            $projectEdit = Project::findOrFail($decryptedId);
+
+            //$projectEdit = Project::findOrFail($project_id);
             if ($request->isMethod('post')) {
                 $validator = Validator::make($request->all(), [
                     'client_id' => 'required',
@@ -134,7 +137,9 @@ class ProjectController extends Controller{
     }
     function ViewProject($project_id){
         //$projectView = Project::with(['client'])->findOrFail($project_id);
-        $projectView = Project::with(['client','creator', 'updater'])->findOrFail($project_id);
+        $decryptedId = Crypt::decrypt($project_id);
+        $projectView = Project::with(['client','creator', 'updater'])->findOrFail($decryptedId);
+        //$projectView = Project::with(['client','creator', 'updater'])->findOrFail($project_id);
         return view('admin.projects.viewProject', compact('projectView'));
     }    
     function DeleteProject(Request $request){
@@ -153,6 +158,8 @@ class ProjectController extends Controller{
         return redirect()->route('project.projects')->with('danger', 'Selected project(s) deleted successfully.');
     }
     function ViewProjectAssign($user_id,$role_id){
+        $user_id = Crypt::decrypt($user_id);  
+        $role_id = Crypt::decrypt($role_id); 
         $userProjects = ProjectAssignment::where('project_assignment.user_id', $user_id)
         ->join('users', 'users.user_id', '=', 'project_assignment.user_id')
         ->join('roles', 'roles.role_id', '=', 'project_assignment.role_id')

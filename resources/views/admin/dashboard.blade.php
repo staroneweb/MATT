@@ -4,7 +4,7 @@
 <div class="container-fluid px-4 py-2">
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb my-0 fs-14">
-      <li class="breadcrumb-item"><a href="#">Home</a>
+      <li class="breadcrumb-item"><a href="#">Access</a>
       </li>
       <li class="breadcrumb-item active"><span>Dashboard</span>
       </li>
@@ -93,7 +93,7 @@
                   <div class="transparent-bg transparent-bg-grey"></div>
                   <div class="content fs-14">Executions</div>
                 </div>
-                <div class="fs-6 fw-semibold py-1">0</div>
+                <div class="fs-6 fw-semibold py-1">{{ $execution_count }}</div>
                 <i class="fa fa-hourglass-half fs-20"></i>
               </div>
             </div>
@@ -106,7 +106,7 @@
                   <div class="transparent-bg transparent-bg-orange"></div>
                   <div class="content fs-14">Defects</div>
                 </div>
-                <div class="fs-6 fw-semibold py-1">0</div>
+                <div class="fs-6 fw-semibold py-1">{{ $defect_count }}</div>
                 <i class="fa fa-crosshairs fs-20"></i>
               </div>
             </div>
@@ -129,7 +129,7 @@
           <div class="card box-shadow">
               <div class="card-header dark-header text-white fs-14">Execution Management</div>
                 <ul class="list-group fs-12">
-                  <li class="list-group-item d-flex justify-content-between align-items-center dash-card-radius text-secondary">Executions<span class="badge bg-teal-green rounded-pill radius-4">0</span></li>
+                  <li class="list-group-item d-flex justify-content-between align-items-center dash-card-radius text-secondary">Executions<span class="badge bg-teal-green rounded-pill radius-4">{{ $execution_count }}</span></li>
                 </ul>
             </div>            
           </div>
@@ -154,6 +154,7 @@
                   <li class="list-group-item d-flex justify-content-between align-items-center dash-card-radius text-secondary">Defect Priorities<span class="badge bg-teal-green rounded-pill radius-4">{{ $defect_priority_count }}</span></li>
                   <li class="list-group-item d-flex justify-content-between align-items-center text-secondary">Defect Severity<span class="badge bg-teal-green rounded-pill radius-4">{{ $defect_severity_count }}</span></li>
                   <li class="list-group-item d-flex justify-content-between align-items-center text-secondary">Defect Status<span class="badge bg-teal-green rounded-pill radius-4">{{ $defect_status_count }}</span></li>
+                  <li class="list-group-item d-flex justify-content-between align-items-center text-secondary">Defect Type<span class="badge bg-teal-green rounded-pill radius-4">{{ $defect_type_count }}</span></li>
                 </ul>
             </div>
           </div>

@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><span>Testcase Management</span></li>
             <li class="breadcrumb-item "><a href="{{ route('testcase.testcases') }}">Testcases</a></li>

@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><span>Execution Management</span></li>
             <li class="breadcrumb-item "><a href="{{ route('execution.executions') }}">Executions</a></li>
@@ -60,7 +60,7 @@
                         </div>
                     </div><!-- card-header -->
                 {{-- dd($executionEdit); --}}
-                <form method="POST" action="{{ route('execution.editExecution',['execution_id'=>$executionEdit->execution_id,'test_case_id'=>$executionEdit->test_case_id]) }}" id="editExecutionForm" enctype="multipart/form-data">
+                <form method="POST" action="{{ route('execution.editExecution',['execution_id'=>Crypt::encrypt($executionEdit->execution_id),'test_case_id'=>Crypt::encrypt($executionEdit->test_case_id)]) }}" id="editExecutionForm" enctype="multipart/form-data">
                 @csrf
                     <div class="card-body p-2">                            
                         <div class="border-start border-start-3 border-start-blue px-3 mb-3 dashed-border-bottom-grey dashed-border-right-grey dashed-border-top-grey bg-light-blue">
@@ -112,7 +112,7 @@
                         
 
                         <div class="row dashed-border-bottom">
-                            <input type="hidden" name="test_case_id" id="test_case_id" value="{{ $executionEdit->test_case_id }}" />
+                            <input type="hidden" name="test_case_id" id="test_case_id" value="{{ Crypt::encrypt($executionEdit->test_case_id) }}" />
                             <div class="col-sm-6 dashed-border-right ps-4">
                                 <div class="row mb-4">
                                     <label class="col-sm-4 col-form-label fs-14">Project </label>
@@ -437,13 +437,13 @@
                                                     <div class="row row-cols-md-3 g-2 ps-2">               
                                                         @foreach ($executionEdit->exec_attachments as $exe_attachment)
                                                         <div class="col"> 
-                                                            <div class="card card-border">
+                                                            <div class="card">
                                                                 <input type="hidden" name="hidden_exec_attachments[]" id="hidden_exec_attachments" value="{{ asset('images/'.$exe_attachment->execution_attachment) }}" />
                                                                 @php
                                                                     $width = ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 350 : 310;
                                                                 @endphp
                                                                 <img src="{{ asset('images/'.$exe_attachment->execution_attachment) }}" height="180" width="{{ $width }}"
-                                                                    class="m-5px"/>
+                                                                    class="card-img-top"/>
                                                                 <div class="card-footer card_footer">
                                                                     <div class="row">
                                                                         <div class="col-9">
@@ -453,7 +453,7 @@
                                                                             </small>
                                                                         </div>
                                                                         <div class="col-3 text-end">
-                                                                            <a href="{{ route('execution.deleteExecAttachmentId',['execution_attachment_id'=>$exe_attachment->execution_attachment_id]) }}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Delete Execution Attachment"><i class="fa fa-trash text-danger fs-12"></i></a>                          
+                                                                            <a href="{{ route('execution.deleteExecAttachmentId',['execution_attachment_id'=>Crypt::encrypt($exe_attachment->execution_attachment_id)]) }}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Delete Execution Attachment"><i class="fa fa-trash text-danger fs-12"></i></a>                          
                                                                         </div>
                                                                     </div>                           
                                                                 </div>

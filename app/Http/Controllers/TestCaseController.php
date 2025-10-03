@@ -3,15 +3,23 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Illuminate\Support\Facades\Log;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
+
 use Illuminate\Support\Facades\File;
 use Intervention\Image\Facades\Image;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Response;
+
+use Illuminate\Support\Carbon;
+use Maatwebsite\Excel\Facades\Excel;
 
 use App\Models\Testcase;
 use App\Models\Testcase_category;
@@ -25,7 +33,9 @@ use App\Models\ProjectModule;
 use App\Models\Testcase_comment;
 use App\Models\TestcaseExpDate;
 
+
 class TestCaseController extends Controller{
+
     /* ---------------------------- T E S T C A S E  S T A T U S  ---------------------------- */
     function Testcase_status(Request $request){
         $clicked_menu = $request->input('clicked_menu');
@@ -277,10 +287,10 @@ class TestCaseController extends Controller{
                 $query->where('name', 'like', '%' . $request->tcase_priority_search_data . '%');
             })->orWhereHas('updater', function ($query) use ($request) {
                 $query->where('name', 'like', '%' . $request->tcase_priority_search_data . '%');
-            })->paginate(10);
+            })->paginate(5);
         }else{
             //$testcase_priorities = Testcase_priority::paginate(3);
-            $testcase_priorities = Testcase_priority::with('creator', 'updater')->paginate(10);
+            $testcase_priorities = Testcase_priority::with('creator', 'updater')->paginate(5);
         }
         $totalTcasePriority = $testcase_priorities->total();
         if ($request->ajax()) {
@@ -379,9 +389,10 @@ class TestCaseController extends Controller{
         //$getTesterRoleId = Role::whereIn('role_name', ['Tester', 'tester'])->get();
         $getTesterRoleId = Role::whereIn('role_name', ['Tester', 'tester'])->pluck('role_id');
 
-
         $userSession = session('userSession');
         $sess_role_id = $userSession['user']['role_id'];
+        $session_projectId = $userSession['project_id'] ?? 'All'; // Get project_id from session
+
         $query = RolePermission::where('role_id', $sess_role_id)->where('menu_id', $clicked_menu);
         if ($clicked_submenu !== 'NULL') {
             $query->where('sub_menu_id', $clicked_submenu);
@@ -398,8 +409,8 @@ class TestCaseController extends Controller{
         //$testcasesQuery = Testcase::with('projects','project_modules','testcase_categories','testcase_priorities','	testcase_status');
 
         // Define role variations for Administrator and Project Manager
-        $adminVariations = ['Administrator', 'administrator', 'Admin', 'admin'];
-        $pmVariations = ['Project Manager', 'Project manager', 'project Manager', 'project manager'];
+        $adminVariations = ['Administrator', 'administrator', 'ADMINISTRATOR', 'Admin', 'admin', 'ADMIN'];
+        $pmVariations = ['Project Manager', 'Project manager', 'PROJECT MANAGER', 'project Manager', 'project manager'];
         $allowedRoles = array_merge($adminVariations, $pmVariations);
 
         /*if (in_array(strtolower($role), array_map('strtolower', $allowedRoles))) {
@@ -441,6 +452,7 @@ class TestCaseController extends Controller{
                 'testcases.created_by',
                 'testcases.updated_on',
                 'testcases.updated_by',
+                'testcases.insert_mode',
                 'testcases.expected_execution_date',
                 'projects.project_id',
                 'projects.project_name',
@@ -475,8 +487,12 @@ class TestCaseController extends Controller{
                 // For other roles, restrict to testcases created by the user
                 $testcasesQuery->where('testcases.created_by', $user->user_id);
             }
+        }        
+
+        // Apply project_id filter from session
+        if ($session_projectId !== 'All' && !is_null($session_projectId)) {
+            $testcasesQuery->where('testcases.project_id', $session_projectId);
         }
-        
 
         if ($search) {
             $testcasesQuery->where(function ($query) use ($search) {
@@ -641,8 +657,8 @@ class TestCaseController extends Controller{
             $testcase->created_by = Auth::id();
             $testcase->save();
 
-            if ($request->filled('testcase_comment')) {
-                $lastInsertedId = $testcase->test_case_id;
+            $lastInsertedId = $testcase->test_case_id;
+            if ($request->filled('testcase_comment')) {                
                 $testcase_comments = new Testcase_comment();
                 $testcase_comments->test_case_id =  $lastInsertedId;
                 $testcase_comments->testcase_comment = $request->testcase_comment;
@@ -657,7 +673,7 @@ class TestCaseController extends Controller{
         if ($request->hasFile('file')) {
             $testcaseAttachmentDir = public_path('images/testcase_attachments/');
             if (!File::exists($testcaseAttachmentDir)) {
-                \Log::info('Creating directory: ' . $testcaseAttachmentDir);
+                //Log::info('Creating directory: ' . $testcaseAttachmentDir);
                 File::makeDirectory($testcaseAttachmentDir, 0755, true);
             }
             try {
@@ -666,10 +682,10 @@ class TestCaseController extends Controller{
                         $imageName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
                         
                         $filePath = $testcaseAttachmentDir . '/' . $imageName;
-                        \Log::info('Processing file: ' . $imageName);
+                        //Log::info('Processing file: ' . $imageName);
                         // Move the file
                         if ($file->move($testcaseAttachmentDir, $imageName)) {
-                            \Log::info('File moved successfully: ' . $imageName);
+                            //Log::info('File moved successfully: ' . $imageName);
                             $relativePath = 'testcase_attachments/' . $imageName;
                             $uploadedPaths[] = $relativePath;
                             // Store in testcase_attachments table
@@ -682,14 +698,14 @@ class TestCaseController extends Controller{
                             $testcase_attachments->created_on = now();
                             $testcase_attachments->save();
                         } else {
-                            \Log::error('Failed to move file: ' . $imageName);
+                            //Log::error('Failed to move file: ' . $imageName);
                         }
                     } else {
-                        \Log::error('Invalid file: ' . $file->getClientOriginalName());
+                        //Log::error('Invalid file: ' . $file->getClientOriginalName());
                     }
                 }
             } catch (\Exception $e) {
-                \Log::error('File upload error: ' . $e->getMessage());
+                //Log::error('File upload error: ' . $e->getMessage());
                 return response()->json(['errors' => ['file' => 'Failed to move files: ' . $e->getMessage()]], 500);
             }
         }
@@ -703,6 +719,7 @@ class TestCaseController extends Controller{
     }
     function EditTestcase($test_case_id,Request $request){
         try {
+            $test_case_id = Crypt::decrypt($test_case_id);
             $testcaseEdit = Testcase::query()->with(['comments', 'attachments','commentsUpdate'])->select(['testcases.*','projects.project_id',
                 'projects.project_name',
                 'project_modules.module_name',
@@ -773,7 +790,7 @@ class TestCaseController extends Controller{
                 if ($request->hasFile('file')) {
                     $testcaseAttachmentDir = public_path('images/testcase_attachments/');
                     if (!File::exists($testcaseAttachmentDir)) {
-                        \Log::info('Creating directory: ' . $testcaseAttachmentDir);
+                        Log::info('Creating directory: ' . $testcaseAttachmentDir);
                         File::makeDirectory($testcaseAttachmentDir, 0755, true);
                     }
                     try {
@@ -782,10 +799,10 @@ class TestCaseController extends Controller{
                                 $imageName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
                                 
                                 $filePath = $testcaseAttachmentDir . '/' . $imageName;
-                                \Log::info('Processing file: ' . $imageName);
+                                Log::info('Processing file: ' . $imageName);
                                 // Move the file
                                 if ($file->move($testcaseAttachmentDir, $imageName)) {
-                                    \Log::info('File moved successfully: ' . $imageName);
+                                    Log::info('File moved successfully: ' . $imageName);
                                     $relativePath = 'testcase_attachments/' . $imageName;
                                     $uploadedPaths[] = $relativePath;
                                     // Store in testcase_attachments table
@@ -798,14 +815,14 @@ class TestCaseController extends Controller{
                                     $testcase_attachments->created_on = now();
                                     $testcase_attachments->save();
                                 } else {
-                                    \Log::error('Failed to move file: ' . $imageName);
+                                    Log::error('Failed to move file: ' . $imageName);
                                 }
                             } else {
-                                \Log::error('Invalid file: ' . $file->getClientOriginalName());
+                                Log::error('Invalid file: ' . $file->getClientOriginalName());
                             }
                         }
                     } catch (\Exception $e) {
-                        \Log::error('File upload error: ' . $e->getMessage());
+                        Log::error('File upload error: ' . $e->getMessage());
                         return response()->json(['errors' => ['file' => 'Failed to move files: ' . $e->getMessage()]], 500);
                     }
                 }
@@ -820,6 +837,7 @@ class TestCaseController extends Controller{
         }
     }
     function ViewTestcase($test_case_id){
+        $test_case_id = Crypt::decrypt($test_case_id);
         $testcaseView = Testcase::query()->with('creator', 'updater','tcase_commenter')->select([
             'testcases.*',
             'projects.project_id',
@@ -877,7 +895,8 @@ class TestCaseController extends Controller{
         $getAttachment = TestcaseAttachment::where('test_case_id',$test_case_id)->get();
         return response()->json(['attchments'=>$getAttachment]);
     }
-    function DeleteTestcaseAttachmentByID($testcase_attachment_id,Request $request){            
+    function DeleteTestcaseAttachmentByID($testcase_attachment_id,Request $request){  
+        $testcase_attachment_id = Crypt::decrypt($testcase_attachment_id);          
         try {
             $tcaseAttachment = TestcaseAttachment::findOrFail($testcase_attachment_id);
             $attachment = $tcaseAttachment->testcase_attachment;
@@ -985,7 +1004,225 @@ class TestCaseController extends Controller{
             $testcase_exp_dates->created_by = Auth::id();
             $testcase_exp_dates->created_on = now();
             $testcase_exp_dates->save();
-            return redirect()->route('home')->with('success', 'Expected Execution Date Changed Successfully!');
+            //return redirect()->route('home')->with('success', 'Expected Execution Date Changed Successfully!');
+            return redirect()->route('notifications')->with('success', 'Expected Execution Date Changed Successfully!');
         }
     }
+    
+    function SaveImportTCData(Request $request) {
+        ini_set('memory_limit', '1024M'); // Temporary fix, optimize for production
+        $validator = Validator::make($request->all(), [
+            'importTC' => 'required|file|mimes:xls,xlsx|max:1024',
+        ], [
+            'importTC.required' => 'Please upload an excel file.',
+            'importTC.file' => 'The uploaded file is invalid.',
+            'importTC.mimes' => 'Only excel files (.xls or .xlsx) are allowed.',
+            'importTC.max' => 'The file size must not exceed 1MB.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        // Load the Excel file
+        $file = $request->file('importTC');
+        $reader = IOFactory::createReaderForFile($file->getPathname());
+        $reader->setReadDataOnly(true);
+        $spreadsheet = $reader->load($file->getPathname());
+        $sheet = $spreadsheet->getSheet(0);
+        $data = $sheet->toArray();
+
+        // Cache database queries
+        $projects = Project::where('project_status', 1)->pluck('project_id', 'project_name')->toArray();
+        $modules = ProjectModule::get()->groupBy('project_id')->map(function ($group) {
+            return $group->pluck('project_module_id', 'module_name')->toArray();
+        })->toArray();
+        $categories = Testcase_category::pluck('tc_category_id', 'tc_category')->toArray();
+        $priorities = Testcase_priority::pluck('tcase_pri_id', 'tcase_priority')->toArray();
+        $new_status_id = Testcase_status::where('testcase_status', 'New')->first()->testcase_status_id;
+
+        $nonExistingProjects = [];
+        $nonExistingModules = [];
+        $rowErrors = [];
+        $testcasesToInsert = [];
+        $commentsToInsert = [];
+        $successfulRows = [];
+
+        foreach ($data as $rowIndex => $row) {
+            if ($rowIndex == 0) continue; // Skip header
+            $excelRowNumber = $rowIndex + 1; // Excel row number (1-based)
+
+            if (empty($row[0]) || empty($row[1]) ||  empty($row[2]) || empty($row[4]) || empty($row[5]) || empty($row[6]) || empty($row[7]) || empty($row[8]) || empty($row[9])) {
+                $missingFields = [];
+                if (empty($row[0])) $missingFields[] = 'Project Name';
+                if (empty($row[1])) $missingFields[] = 'Project Module';
+                if (empty($row[2])) $missingFields[] = 'Testcase Title';
+                if (empty($row[4])) $missingFields[] = 'Testcase Category';
+                if (empty($row[5])) $missingFields[] = 'Testcase Priority';
+                if (empty($row[6])) $missingFields[] = 'Testcase Version';
+                if (empty($row[7])) $missingFields[] = 'Expected Execution Date';
+                if (empty($row[8])) $missingFields[] = 'Pre-Condition';
+                if (empty($row[9])) $missingFields[] = 'Expected Result';
+                $rowErrors[] = "Row $excelRowNumber: Missing required field(s): " . implode(', ', $missingFields);
+                //Log::warning("Skipped import at row $rowIndex due to empty field", $row);
+                Log::warning("Skipped row $excelRowNumber due to missing required field(s): " . implode(', ', $missingFields), $row);
+                continue; // Skip this row, continue with the next
+            }   
+
+            $projectName = trim($row[0]);
+            $moduleName = trim($row[1]);
+            $testcaseTitle = trim($row[2]);
+            $testcaseDesc = trim($row[3] ?? '');    // Optional field
+            $testcaseCategory = trim($row[4]);
+            $testcasePriority = trim($row[5]);
+            $testcaseVersion = trim($row[6]);
+            $expectedExecutionDate = trim($row[7]);
+            $preCondition = trim($row[8]);
+            $expectedResult = trim($row[9]);
+            $comments = trim($row[10] ?? '');   // Optional field
+
+            // Check project
+            if (!isset($projects[$projectName])) {
+                $nonExistingProjects[] = "Row $excelRowNumber: Project '$projectName' not found or inactive";
+                Log::warning("Row $excelRowNumber: Project not found or inactive: $projectName");
+                continue;
+            }
+            $projectId = $projects[$projectName];
+
+            // Check module
+            if (!isset($modules[$projectId][$moduleName])) {
+                $nonExistingModules[] = "Row $excelRowNumber: Module '$moduleName' not found for project '$projectName'";
+                Log::warning("Row $excelRowNumber: Module not found: $moduleName for project $projectName");
+                continue;
+            }
+            $moduleId = $modules[$projectId][$moduleName];
+
+            // Validate category
+            if (!isset($categories[$testcaseCategory])) {
+                $rowErrors[] = "Row $excelRowNumber: Category '$testcaseCategory' not found";
+                Log::warning("Row $excelRowNumber: Category not found: $testcaseCategory");
+                continue;
+            }
+
+            // Validate priority
+            if (!isset($priorities[$testcasePriority])) {
+                $rowErrors[] = "Row $excelRowNumber: Priority '$testcasePriority' not found";
+                Log::warning("Row $excelRowNumber: Priority not found: $testcasePriority");
+                continue;
+            }
+
+            // Generate project initials
+            $projectInitial = '';
+            if (strpos($projectName, ' ') !== false) {
+                $words = explode(' ', trim($projectName));
+                foreach ($words as $word) {
+                    if (!empty($word)) {
+                        $projectInitial .= strtoupper($word[0]);
+                    }
+                }
+            } else {
+                $projectInitial = ucfirst(strtolower($projectName));
+            }
+
+            // Generate module initials
+            $moduleInitial = '';
+            if (strpos($moduleName, ' ') !== false) {
+                $words = explode(' ', trim($moduleName));
+                foreach ($words as $word) {
+                    if (!empty($word)) {
+                        $moduleInitial .= strtoupper($word[0]);
+                    }
+                }
+            } else {
+                $moduleInitial = ucfirst(strtolower($moduleName));
+            }
+
+            // Generate testcase number
+            $lastTestcase = Testcase::where('project_id', $projectId)
+                ->where('module_id', $moduleId)
+                ->orderBy('testcase_number', 'desc')
+                ->first();
+
+            $number = '001';
+            if ($lastTestcase && preg_match('/_(\d{3})$/', $lastTestcase->testcase_number, $matches)) {
+                $lastNumber = (int)$matches[1];
+                $number = str_pad($lastNumber + 1, 3, '0', STR_PAD_LEFT);
+            }
+            $testcaseNumber = "TC_{$projectInitial}_{$moduleInitial}_{$number}";
+
+            // Convert Excel date
+            try {
+                $date = Date::excelToDateTimeObject((float) $expectedExecutionDate);
+                $formattedDate = $date->format('Y-m-d');
+            } catch (\Exception $e) {
+                $rowErrors[] = "Row $excelRowNumber: Invalid date format for '$expectedExecutionDate'";
+                Log::warning("Row $excelRowNumber: Invalid date format: $expectedExecutionDate, Error: " . $e->getMessage());
+                continue;
+            }
+
+            $testcasesToInsert[] = [
+                'testcase_number' => $testcaseNumber,
+                'project_id' => $projectId,
+                'module_id' => $moduleId,
+                'test_case_title' => $testcaseTitle,
+                'test_case_desc' => $testcaseDesc,
+                'testcase_version' => $testcaseVersion,
+                'expected_execution_date' => $formattedDate,
+                'testcase_category' => $categories[$testcaseCategory],
+                'testcase_priority' => $priorities[$testcasePriority],
+                'testcase_pre_condition' => $preCondition,
+                'testcase_expected_result' => $expectedResult,
+                'testcase_status_id' => $new_status_id,
+                'insert_mode' => 'E',
+                'created_on' => now(),
+                'created_by' => Auth::id(),
+            ];
+
+            $successfulRows[] = $excelRowNumber;
+
+            if ($comments) {
+                $commentsToInsert[] = [
+                    'test_case_id' => null, // Updated later
+                    'testcase_comment' => $comments,
+                    'comment_by' => Auth::id(),
+                    'comment_datetime' => now(),
+                    'created_by' => Auth::id(),
+                    'created_on' => now(),
+                ];
+            }
+        }   // foreach ends //
+
+        // Insert valid test cases
+        $response = ['message' => 'No test cases were imported.', 'errors' => []];
+        if (!empty($testcasesToInsert)) {
+            Testcase::insert($testcasesToInsert);
+
+            // Update comments with testcase IDs
+            if (!empty($commentsToInsert)) {
+                $testcases = Testcase::whereIn('testcase_number', array_column($testcasesToInsert, 'testcase_number'))
+                    ->pluck('test_case_id', 'testcase_number')
+                    ->toArray();
+
+                foreach ($commentsToInsert as $index => $comment) {
+                    $testcaseNumber = $testcasesToInsert[$index]['testcase_number'];
+                    $commentsToInsert[$index]['test_case_id'] = $testcases[$testcaseNumber] ?? null;
+                }
+                Testcase_comment::insert($commentsToInsert);
+            }
+
+            $response['message'] = 'Test cases imported successfully for rows: ' . implode(', ', $successfulRows);
+            $response['redirect'] = route('testcase.testcases');
+        }
+
+        // Combine all errors
+        $errorMessages = array_merge($nonExistingProjects, $nonExistingModules, $rowErrors);
+        if (!empty($errorMessages)) {
+            Log::error('Import completed with errors: ' . implode(', ', $errorMessages));
+            $response['errors']['importTC'] = $errorMessages;
+            $response['status'] = 'partial'; // Indicate partial success
+            return response()->json($response, 200); // Use 200 to allow success with errors
+        }
+        return response()->json($response, 200);
+    }
+
 }

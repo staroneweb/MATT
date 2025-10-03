@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><span>Execution Management</span></li>
             <li class="breadcrumb-item "><a href="{{ route('execution.executions') }}">Executions</a></li>
@@ -93,7 +93,7 @@
                         </div>
                     </div><!-- card-header -->
 
-                <form method="POST" action="{{ route('execution.addExecution',['test_case_id'=>$testcaseGet->test_case_id]) }}" id="addExecutionForm" enctype="multipart/form-data">
+                <form method="POST" action="{{ route('execution.addExecution',['test_case_id'=>Crypt::encrypt($testcaseGet->test_case_id)]) }}" id="addExecutionForm" enctype="multipart/form-data">
                         @csrf
                     <div class="card-body p-2">
                         <div class="row">

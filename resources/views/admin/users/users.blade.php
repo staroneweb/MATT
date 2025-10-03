@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item active"><span>Users</span></li>
         </ol>
@@ -42,7 +42,14 @@
             <form id="deleteUserForm" method="POST" action="{{ route('user.deleteUser') }}">
             @csrf
                 <div class="card mb-4">                
-                    <div class="card-body">                        
+                    <div class="card-body">  
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <span class="text-dark fs-16">Users</span>
+                            </div>
+                            <div class="col-sm-6"></div>
+                        </div>   
+                        <hr/>                       
                         <div class="row">
                             <div class="col-sm-6">
                                 <div class="row">
@@ -223,7 +230,7 @@
                                                 <div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div>
                                                 <span class="editAccess display-none">
                                                     <li class="btn btn-info btn-sm fs-12 dropdown_li">
-                                                        <a class="dropdown-item fs-12 text-white drp" href="{{ route('user.editUser',['user_id'=>$user->user_id]) }}">
+                                                        <a class="dropdown-item fs-12 text-white drp" href="{{ route('user.editProfile',['user_id'=> Crypt::encrypt($user->user_id) ]) }}">
                                                             <span class="nav-icon me-lg-1">
                                                                 <i class="icon-md cil-pencil"></i>
                                                             </span>Edit User
@@ -234,7 +241,7 @@
                                                 <div class="spinner-border text-secondary access-spinner me-5 text-center" role="status"></div>
                                                 <span class="viewAccess display-none">
                                                     <li class="btn btn-secondary btn-sm fs-12 dropdown_li">
-                                                        <a class="dropdown-item fs-12 text-white drp" href="{{ route('user.viewUser',['user_id'=>$user->user_id]) }}">
+                                                        <a class="dropdown-item fs-12 text-white drp" href="{{ route('user.viewProfile',['user_id'=> Crypt::encrypt($user->user_id) ]) }}">
                                                             <span class="nav-icon me-lg-1">
                                                                 <i class="icon-md cil-magnifying-glass"></i>
                                                             </span>View User

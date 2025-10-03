@@ -21,6 +21,8 @@
 <!--script src="{{ asset('js/summernote.min.js') }}"></script-->
 <script src="{{ asset('js/summernote-bs5.min.js') }}"></script>
 <script src="{{ asset('js/summernote-init.js') }}"></script>
+<!--script src="{{ asset('js/graphic_chart.js') }}"></script-->
+<script src="{{ asset('js/jquery.canvasjs.min.js') }}"></script>
 
 <!-- Plugins and scripts required by this view-->
  
@@ -39,6 +41,7 @@ $(document).ready(function () {
         'height':150,
     });*/
     
+//    fetchDefects("Fail",1);
     $(document).on('click', '.edit-menu-label', function(event) {
         $('.savebtn').removeAttr('disabled');  
         event.preventDefault(); 
@@ -111,6 +114,26 @@ $('#modalLoader').addClass('display-none');
     $(".seen_dev_test").hide();
     $(".user_icon").removeClass('box-border');
     $(".module_icon").addClass('box-border');
+
+    $(".list_icon").removeClass('box-border');
+    $(".card_icon").addClass('box-border');
+
+    $(".export_spinner").hide();
+    $(".export_spinner_tc").hide();
+
+    $(".report_spinner").hide();
+    $(".report_spinner_exec").hide();
+    $(".report_spinner_defect").hide();
+    $(".client_report_spinner").hide();
+
+    $(".defstatus-spinner").hide();
+    $(".def_spin").hide();
+    $(".def_spiner_status").hide();
+    $(".loader-container-chart").hide();
+    $(".summerized_report_spinner").hide();
+    
+    //$(".export_tc_spinner").hide();
+
 //    callNotificationFunction();
     $('.toggle-notifications').on('click', function(e) {
         e.preventDefault();
@@ -128,23 +151,7 @@ $('#modalLoader').addClass('display-none');
             $(this).html('Hide notifications <i class="fa fa-chevron-up animated-arrow"></i>');
         }
     });
-    /*const dropzone = new Dropzone("div.my-dropzone", 
-        { 
-            clickable: true,
-            url: "/file/post",
-            uploadMultiple: false,
-            createImageThumbnails: true,
-            //maxThumbnailFilesize: 10,
-            thumbnailWidth: 120,
-            thumbnailHeight: 120,
-            addRemoveLinks: true,
-        }
-    );*/
 
-//    Dropzone.autoDiscover = false;  // Disable Dropzone auto-discovery
-    // Initialize Dropzone
-//    Dropzone.autoDiscover = false; // Disable Dropzone auto-discovery
-//    let dropzone;
     dropzone = new Dropzone("#my-dropzone,#my-dropzone-execution-evidence", {
 //        url: "/file/upload", 
         url: "#",
@@ -183,7 +190,21 @@ $('#modalLoader').addClass('display-none');
             });*/
         },
     });
+
+    /*$("#right-sidebar").hide();
+    function showRightToggler(){
+        //$("#right-sidebar").removeClass('display-none').addClass('display-block');
+        $("#right-sidebar").show();
+    }*/
+    $('#right-sidebar').addClass('hidden');
+
 });
+var role_in_session = `{{ $role }}`;
+if(role_in_session === 'Administrator' || role_in_session === 'administrator' || role_in_session === 'ADMINISTRATOR' || role_in_session === 'Admin' || role_in_session === 'admin' || role_in_session === 'ADMIN'){
+    setInterval(UsersOnline, 30000);
+}   
+
+
 /*function getLocalStorage(){
     var menu_id = localStorage.getItem('menu_id');
     var sub_menu_id = localStorage.getItem('sub_menu_id');
@@ -546,17 +567,15 @@ function fetchRoles(page = 1) {
                     let createdBy = role.creator && role.creator.name ? role.creator.name : '-';    
                     let updatedBy = role.updated_by && role.updater.name ? role.updater.name : '-';
 
-
                     // Encrypt the category_id using Blade templating
-                    let editLink = '<span class="editAccess display-none"><a href="/role/editRole/' + role.role_id + '" class="btn btn-info btn-sm text-white fs-12"><span class="nav-icon"><i class="icon-md cil-pencil"></i></span></a></span>';                   
+                    let editLink = '<span class="editAccess display-none"><a href="/role/editRole/' + role.encrypted_id + '" class="btn btn-info btn-sm text-white fs-12"><span class="nav-icon"><i class="icon-md cil-pencil"></i></span></a></span>';                   
 
                     let role_description = role.role_description
                                 ? role.role_description
                                 : '-';
 
                     rows +='<tr class="align-middle"><td class="text-center">' + checkbox + '</td><td class=" fs-12">' + role.role_name + '</td><td class="text-nowrap fs-12">' + role_description + '</td><td class="text-center">' + isActiveIcon + '</td><td><div class="small text-body-secondary fs-13">' + createdAt + '</div><div class="fs-12 text-nowrap"> Created By : ' + createdBy + '</div></td><td><div class="small text-body-secondary fs-13">' + updatedAt + '</div><div class="fs-12 text-nowrap"> Updated By : ' + updatedBy + '</div></td><td >' +editLink+ '</td></tr>';
-                });
-                
+                });                
             }
             $('#role-data').html(rows);
             $('#loader-overlay').hide();
@@ -564,7 +583,6 @@ function fetchRoles(page = 1) {
             var can_edit = data.can_edit;
             var can_delete = data.can_delete;
             var can_view = data.can_view;
-            //alert("can_add "+can_add+"---edit "+can_edit+"----delete "+can_delete+"----view "+can_view);
             PermissionButtons(can_add,can_edit,can_delete,can_view);
             //applyPermissions();
             $('#pagination-links').html(data.pagination);
@@ -577,12 +595,12 @@ function fetchRoles(page = 1) {
     });
 }
 // Role Master Ends //
-
 // User Master Starts //
 $('#addUserForm,#editUserForm').on('submit', function(event) {
     event.preventDefault(); 
     let form = $(this)[0]; // Get the form element
     let formData = new FormData(form);
+    //console.log(formData);
     $(".spinner_loader").removeClass('display-none').addClass('display-flex');
     $('.savebtn').attr('disabled', 'disabled');
 
@@ -594,7 +612,12 @@ $('#addUserForm,#editUserForm').on('submit', function(event) {
         contentType: false, // Set content type to false to let jQuery set it correctly
         success: function(response) {
             $(".spinner_loader").removeClass('display-flex').addClass('display-none');
-            window.location.href = '/user/users';
+            $('.savebtn').removeAttr('disabled');
+            window.location.href = response.redirect_to;
+    //        window.location.href = '/user/users';  // OLD //
+            //const previousURL = document.referrer;
+            //alert(previousURL);
+            //console.log("Previous URL:", previousURL);
         },
         error: function(response) {
             let errors = response.responseJSON.errors;
@@ -699,7 +722,7 @@ function fetchUsers(page = 1) {
                     imgElement.alt = 'User Photo';
 
                     // Encrypt the category_id using Blade templating
-                    let actionLinks = '<button class="btn btn-outline-info btn-sm text-white fs-12 dropdown-toggle dropdownbtn" type="button" data-coreui-toggle="dropdown" aria-expanded="false"></button><ul class="dropdown-menu dropdown-menu-end drp-dwn border-none"><div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div><span class="editAccess display-none"><li class="btn btn-info btn-sm fs-12 dropdown_li"><a class="dropdown-item fs-12 text-white drp" href="/user/editUser/'+ user.user_id+'"><span class="nav-icon me-lg-1"><i class="icon-md cil-pencil"></i></span>Edit User</a></li></span><li><hr class="dropdown-divider"></li><div class="spinner-border text-secondary access-spinner me-5 text-center" role="status"></div><span class="viewAccess display-none"><li class="btn btn-secondary btn-sm fs-12 dropdown_li"><a class="dropdown-item fs-12 text-white drp" href="/user/viewUser/'+ user.user_id+'"><span class="nav-icon me-lg-1"><i class="icon-md cil-magnifying-glass"></i></span>View User</a></li></span></ul>';          
+                    let actionLinks = '<button class="btn btn-outline-info btn-sm text-white fs-12 dropdown-toggle dropdownbtn" type="button" data-coreui-toggle="dropdown" aria-expanded="false"></button><ul class="dropdown-menu dropdown-menu-end drp-dwn border-none"><div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div><span class="editAccess display-none"><li class="btn btn-info btn-sm fs-12 dropdown_li"><a class="dropdown-item fs-12 text-white drp" href="/user/editProfile/'+ user.encrypted_id +'"><span class="nav-icon me-lg-1"><i class="icon-md cil-pencil"></i></span>Edit User</a></li></span><li><hr class="dropdown-divider"></li><div class="spinner-border text-secondary access-spinner me-5 text-center" role="status"></div><span class="viewAccess display-none"><li class="btn btn-secondary btn-sm fs-12 dropdown_li"><a class="dropdown-item fs-12 text-white drp" href="/user/viewProfile/'+ user.encrypted_id +'"><span class="nav-icon me-lg-1"><i class="icon-md cil-magnifying-glass"></i></span>View User</a></li></span></ul>';          
 
                     rows +='<tr class="align-middle"><td class="text-center">' + checkbox + '</td><td class=" text-center"><div class="avatar avatar-md" id="imageContainer_'+user.user_id+'"></div></td><td class="fs-12"><div class="">' + user.name + '</div><div class="text-info">'+"( "+user.role.role_name+" )"+'</div></td><td class="text-nowrap fs-12"><div class="">' + user.email + '</div><div class="text-secondary"><span class="nav-icon me-lg-1"><i class="fa fa-phone"></i></span>: '+ contact_no +'</div></td><td class="fs-12"><div class="">' + lastlogin + '</div></td><td class="text-center">'+isActiveIcon+'</td><td><div class="small text-body-secondary fs-13"> ' + createdAt + '</div><div class="fs-12 text-nowrap">Created By : '+user.creator.name+'</div></td><td><div class="small text-body-secondary fs-13">' + updatedAt + '</div><div class="fs-12 text-nowrap"> Updated By : ' + updatedBy + '</div></td><td>' +actionLinks+ '</td></tr>';                   
                     
@@ -737,16 +760,22 @@ function fetchUsers(page = 1) {
 // Client Master //
 $('#addClientForm,#editClientForm').on('submit', function(event) {
     event.preventDefault(); 
-    let form = $(this);
-    let actionUrl = form.attr('action');
-    let method = form.attr('method');
-    let formData = form.serialize();
+//    let form = $(this);
+    let form = $(this)[0]; // Get the form element
+//    let actionUrl = form.attr('action');
+//    let method = form.attr('method');
+//    let formData = form.serialize();
+    let formData = new FormData(form);
     $(".spinner_loader").removeClass('display-none').addClass('display-flex');
     $('.savebtn').attr('disabled', 'disabled');
     $.ajax({
-        url: actionUrl,
-        method: method,
+        //url: actionUrl,
+        //method: method,
+        url: form.action,
+        method: form.method,
         data: formData,
+        processData: false, // Prevent jQuery from automatically transforming the data into a query string
+        contentType: false, // Set content type to false to let jQuery set it correctly
         success: function(response) {
             $(".spinner_loader").removeClass('display-flex').addClass('display-none');
             window.location.href = '/client/clients';
@@ -843,10 +872,13 @@ function fetchClients(page = 1) {
                     //let updatedBy = client.updated_by ? client.updated_by : '-';
                     let updatedBy = client.updated_by ? client.updater.name : '-';
 
-                    // Encrypt the category_id using Blade templating
-                    let editLink = '<button class="btn btn-outline-info btn-sm text-white fs-12 dropdown-toggle dropdownbtn" type="button" data-coreui-toggle="dropdown" aria-expanded="false"></button><ul class="dropdown-menu dropdown-menu-end drp-dwn border-none"><div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div><span class="editAccess display-none"><li class="btn btn-info btn-sm fs-12 dropdown_li"> <a class="dropdown-item fs-12 text-white drp" href="/client/editClient/'+ client.client_id +'"><span class="nav-icon me-lg-1"><i class="icon-md cil-pencil"></i></span>Edit Client</a></li></span><li><hr class="dropdown-divider"></li><div class="spinner-border text-secondary access-spinner me-5 text-center" role="status"></div><span class="viewAccess display-none"><li class="btn btn-secondary btn-sm fs-12 dropdown_li"> <a class="dropdown-item fs-12 text-white drp" href="/client/viewClient/'+client.client_id +'"><span class="nav-icon me-lg-1"><i class="icon-md cil-magnifying-glass"></i></span>View Client</a></li></span></ul>';                   
+                    let clientLogoPhotoPath = `{{ asset('images/') }}/${client.company_logo}`;
 
-                    rows +='<tr class="align-middle"><td class="text-center">' + checkbox + '</td><td class=" fs-12">' + client.company_name + '</td><td class="text-nowrap fs-12">' + client.client_name + '</td><td class="text-nowrap fs-12">' + client.contact_no + '</td><td class="text-center">' + isActiveIcon + '</td><td><div class="small text-body-secondary fs-13">' + createdAt + '</div><div class="fs-12 text-nowrap"> Created By : ' + client.creator.name + '</div></td><td><div class="small text-body-secondary fs-13">' + updatedAt + '</div><div class="fs-12 text-nowrap"> Updated By : ' + updatedBy + '</div></td><td >' +editLink+ '</td></tr>';
+
+                    // Encrypt the category_id using Blade templating
+                    let editLink = '<button class="btn btn-outline-info btn-sm text-white fs-12 dropdown-toggle dropdownbtn" type="button" data-coreui-toggle="dropdown" aria-expanded="false"></button><ul class="dropdown-menu dropdown-menu-end drp-dwn border-none"><div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div><span class="editAccess display-none"><li class="btn btn-info btn-sm fs-12 dropdown_li"> <a class="dropdown-item fs-12 text-white drp" href="/client/editClient/'+ client.encrypted_id +'"><span class="nav-icon me-lg-1"><i class="icon-md cil-pencil"></i></span>Edit Client</a></li></span><li><hr class="dropdown-divider"></li><div class="spinner-border text-secondary access-spinner me-5 text-center" role="status"></div><span class="viewAccess display-none"><li class="btn btn-secondary btn-sm fs-12 dropdown_li"> <a class="dropdown-item fs-12 text-white drp" href="/client/viewClient/'+client.encrypted_id +'"><span class="nav-icon me-lg-1"><i class="icon-md cil-magnifying-glass"></i></span>View Client</a></li></span></ul>';                   
+
+                    rows +='<tr class="align-middle"><td class="text-center">' + checkbox + '</td><td class=" fs-12">' + client.company_name + '</td><td class="text-center"><div class="avatar avatar-md"><img class="avatar-img" src="'+clientLogoPhotoPath+'" alt="Client Photo"></div></td><td class="text-nowrap fs-12">' + client.client_name + '</td><td class="text-nowrap fs-12">' + client.contact_no + '</td><td class="text-center">' + isActiveIcon + '</td><td><div class="small text-body-secondary fs-13">' + createdAt + '</div><div class="fs-12 text-nowrap"> Created By : ' + client.creator.name + '</div></td><td><div class="small text-body-secondary fs-13">' + updatedAt + '</div><div class="fs-12 text-nowrap"> Updated By : ' + updatedBy + '</div></td><td >' +editLink+ '</td></tr>';
                 });
             }
             $('#client-data').html(rows);
@@ -1059,7 +1091,7 @@ function fetchMenuLabels(page = 1) {
                         
                     let updatedBy = menuslabel.updated_by ? menuslabel.updater.name : '-';
 
-                    let editLink = '<span class="editAccess display-none"><a href="#" class="btn btn-info btn-sm text-white fs-12 edit-menu-label" data-id="' + menuslabel.menu_label_id + '" edit-testcase-status-label><span class="nav-icon"><i class="icon-md cil-pencil"></i></span></a></span>';
+                    let editLink = '<span class="editAccess display-none"><a href="#" class="btn btn-info btn-sm text-white fs-12 edit-menu-label" data-id="' + menuslabel.menu_label_id + '" edit-testcase-status-label data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Edit Menu Label"><span class="nav-icon"><i class="icon-md cil-pencil"></i></span></a></span>';
 
                     let add_edit_menubtn = '';
 
@@ -1086,9 +1118,7 @@ function fetchMenuLabels(page = 1) {
                     new coreui.Tooltip(tooltipTriggerEl, {
                         html: true // Enable HTML rendering in the tooltip
                     });
-                });
-
-                
+                });                
             });
             var can_add = data.can_add;
             var can_edit = data.can_edit;
@@ -1119,7 +1149,7 @@ $('#deleteSelectedMenusLabels').on('click', function(event) {
 });
 
 // menu search //
-$('#menu_search_data').on('keyup', function() { 
+/*$('#menu_search_data').on('keyup', function() { 
     let menu_search_data = $('#menu_search_data').val();
     if (menu_search_data === '') {
         fetchMenu(); // Fetch all categories if search box is empty
@@ -1132,7 +1162,7 @@ $(document).on('click', '.pagination.menus a', function(e) {
     e.preventDefault();
     let page = $(this).attr('href').split('page=')[1];
     fetchMenu(page);
-});
+});*/
 function fetchMenu_xx(page = 1) { 
     let menu_search_data = $('#menu_search_data').val();
     let clicked_menu = sessionStorage.getItem('menuId');
@@ -1204,10 +1234,19 @@ function fetchMenu_xx(page = 1) {
             $('#menu-data').html(rows_lbl);
             
             // Reinitialize tooltips
-            for (const element of document.querySelectorAll('[data-coreui-toggle="tooltip"]')) {
+            /*for (const element of document.querySelectorAll('[data-coreui-toggle="tooltip"]')) {
                 // eslint-disable-next-line no-new
                 new coreui.Tooltip(element);
-            }
+            }*/
+
+            document.addEventListener('DOMContentLoaded', function () {
+                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+                tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                    new coreui.Tooltip(tooltipTriggerEl, {
+                        html: true // Enable HTML rendering in the tooltip
+                    });
+                });                
+            });
             var can_add = data.can_add;
             var can_edit = data.can_edit;
             var can_delete = data.can_delete;
@@ -2671,7 +2710,7 @@ function fetchMenu_hellotoday7(page = 1) {
         }
     });
 }
-function fetchMenu(page = 1) {
+function fetchMenu_last_today(page = 1) {
     /*let menu_search_data = $('#menu_search_data').val();
     let clicked_menu = sessionStorage.getItem('menuId');
     let clicked_submenu = sessionStorage.getItem('subMenuId');
@@ -2920,6 +2959,519 @@ function fetchMenu(page = 1) {
         }
     });
 }
+
+$('#menu_search_data').on('keyup', function() {
+    let menu_search_data = $(this).val();
+    fetchMenu(1, menu_search_data); // Always fetch from page 1 on search
+});
+
+$(document).on('click', '.pagination.menus a', function(e) {
+    e.preventDefault();
+    $('#loader-overlay').show();
+    let page = $(this).attr('href').split('page=')[1];
+    let menu_search_data = $('#menu_search_data').val();
+    fetchMenu(page, menu_search_data);
+});
+
+function fetchMenu_hina2(page = 1, menu_search_data = '') {
+    let clicked_menu = sessionStorage.getItem('menuId');
+    let clicked_submenu = sessionStorage.getItem('subMenuId');
+    $.ajax({
+        url: "{{ route('menu.menus') }}",
+        type: "POST",
+        data: {
+            _token: $('meta[name="csrf-token"]').attr('content'),
+            menu_search_data: menu_search_data,
+            page: page,
+            clicked_menu: clicked_menu,
+            clicked_submenu: clicked_submenu
+        },
+        success: function(data) {
+            let rows_lbl = '';
+            $('#menu-data').html('');
+            $('.totalMenus').html(`Total Record(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalMenus}</span>`);
+
+            let groupedMenus = data.groupedMenus;
+            let menus = data.menus.data; // Use paginated data
+            let allMenulabels = data.allMenulabels;
+            let processedLabels = new Set();
+
+            if (menus.length === 0) {
+                rows_lbl += `<tr class="text-center fs-12"><td colspan="8" class="text-danger">${menu_search_data ? 'No Matching Data Found' : 'No Data Available'}</td></tr>`;
+            } else {
+                menus.forEach(menu => {
+                    const labelId = menu.menu_label_id;
+                    const labelName = menu.menulabel ? menu.menulabel.menu_label : allMenulabels[labelId] || `Label ${labelId}`;
+                    const menusForLabel = groupedMenus[labelId] || [];
+                    const menuCount = menusForLabel.length;
+
+                    if (!processedLabels.has(labelId)) {
+                        processedLabels.add(labelId);
+                        rows_lbl += `
+                            <tr class="align-middle">
+                                <td colspan="8" class="fs-14 text-uppercase p-1 green_td">
+                                    <div class="mx-2 teal-green">
+                                        <span class="align-middle">${labelName}</span>
+                                        <span class="badge tg-badge text-white fs-10 text-capitalize mt-5p float-end ms-2">${menuCount}</span>
+                                        <span class="float-end text-capitalize fs-12 text-dark my-1">Menu(s): </span>
+                                        <div class="line_seperator h-100 mx-2 text-body float-end text-opacity-100"></div>
+                                        ${menuCount === 0 ? `
+                                            <div class="spinner-border text-blue access-spinner my-1 float-end" role="status"></div>
+                                            <span class="addAccess display-none">
+                                                <a href="/admin/menus/add/${labelId}" class="btn btn-warning ms-1 btn-sm text-white fs-10 float-end">
+                                                    <span class="nav-icon me-1"><i class="fa fa-plus fs-14"></i></span>Add Menu(s)
+                                                </a>
+                                            </span>
+                                        ` : `
+                                            <div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
+                                            <span class="editAccess display-none">
+                                                <a href="/admin/menus/edit/${labelId}" class="btn btn-secondary ms-1 btn-sm text-white fs-10 float-end">
+                                                    <span class="nav-icon me-1"><i class="fa fa-pencil-square fs-14"></i></span>Edit Menu(s)
+                                                </a>
+                                            </span>
+                                        `}
+                                    </div>
+                                </td>
+                            </tr>`;
+                        if (menuCount === 0) {
+                            rows_lbl += `<tr class="text-center fs-12"><td colspan="8" class="text-danger">No Menus Found</td></tr>`;
+                        }
+                    }
+
+                    rows_lbl += `
+                        <tr class="align-middle">
+                            <td class="text-center">
+                                <input class="form-check-input no-radius select-item" type="checkbox" name="menu_ids[]" value="${menu.encrypted_id}">
+                            </td>
+                            <td class="fs-12">${menu.menu_title}</td>
+                            <td class="text-nowrap fs-16 text-center text-secondary"><i class="${menu.menu_icon}"></i></td>
+                            <td class="fs-12 text-center">${menu.menu_order}</td>
+                            <td class="text-center">
+                                ${menu.publish_menu === 1 ? `<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>` : `<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>`}
+                            </td>
+                            <td class="text-center">
+                                ${menu.only_admin_menu === 1 ? `<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>` : `<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>`}
+                            </td>
+                            <td>
+                                <div class="small text-body-secondary fs-13">${menu.created_on ? new Date(menu.created_on).toLocaleString('en-GB') : '-'}</div>
+                                <div class="fs-12 text-nowrap">Created By: ${menu.creator ? menu.creator.name : menu.created_by || '-'}</div>
+                            </td>
+                            <td>
+                                <div class="small text-body-secondary fs-13">${menu.updated_on ? new Date(menu.updated_on).toLocaleString('en-GB') : '-'}</div>
+                                <div class="fs-12 text-nowrap">${menu.updater ? `Updated By: ${menu.updater.name}` : (menu.updated_by ? `Updated By: ${menu.updated_by}` : '-')}</div>
+                            </td>
+                        </tr>`;
+                });
+            }
+
+            $('#menu-data').html(rows_lbl);
+            $('#pagination-links').html(data.pagination);
+            $('#loader-overlay').hide();
+
+            PermissionButtons(data.can_add, data.can_edit, data.can_delete, data.can_view);
+
+            if (menu_search_data) {
+                $('.totalMenus').html(`Search Result(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalMenus}</span>`);
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Error fetching menu data:', error);
+            $('#loader-overlay').hide();
+        }
+    });
+}
+function fetchMenu_hina3(page = 1, menu_search_data = '') {
+    let clicked_menu = sessionStorage.getItem('menuId');
+    let clicked_submenu = sessionStorage.getItem('subMenuId');
+    $.ajax({
+        url: "{{ route('menu.menus') }}",
+        type: "POST",
+        data: {
+            _token: $('meta[name="csrf-token"]').attr('content'),
+            menu_search_data: menu_search_data,
+            page: page,
+            clicked_menu: clicked_menu,
+            clicked_submenu: clicked_submenu
+        },
+        success: function(data) {
+            let rows_lbl = '';
+            $('#menu-data').html('');
+            $('.totalMenus').html(`Total Record(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalMenus}</span>`);
+
+//            let paginatedMenus = data.paginatedMenus;
+            let paginatedMenus = data.menus;
+            let groupedMenus = data.groupedMenus;
+//            let menus = data.menus.data; // Use paginated data
+//            let allMenulabels = data.allMenulabels;
+//            let processedLabels = new Set();
+            const processedLabels = [];
+
+            if (paginatedMenus.length === 0) {
+                rows_lbl += `<tr class="text-center fs-12"><td colspan="8" class="text-danger">${menu_search_data ? 'No Matching Data Found' : 'No Data Available'}</td></tr>`;
+            } else {
+                paginatedMenus.forEach(item => {
+                    /*const labelId = menu.menu_label_id;
+                    const labelName = menu.menulabel ? menu.menulabel.menu_label : allMenulabels[labelId] || `Label ${labelId}`;
+                    const menusForLabel = groupedMenus[labelId] || [];
+                    const menuCount = menusForLabel.length;*/
+
+                    const labelId = item.menu_label_id;
+                    const labelName = item.menu_label;
+                    const menu = item.menu;
+                    const isHeader = item.is_header;
+                    const menusForLabel = groupedMenus[labelId] || [];
+                    const menuCount = menusForLabel.length;
+
+                    /*if (!processedLabels.has(labelId)) {
+                        processedLabels.add(labelId);
+                        rows_lbl += `
+                            <tr class="align-middle">
+                                <td colspan="8" class="fs-14 text-uppercase p-1 green_td">
+                                    <div class="mx-2 teal-green">
+                                        <span class="align-middle">${labelName}</span>
+                                        <span class="badge tg-badge text-white fs-10 text-capitalize mt-5p float-end ms-2">${menuCount}</span>
+                                        <span class="float-end text-capitalize fs-12 text-dark my-1">Menu(s): </span>
+                                        <div class="line_seperator h-100 mx-2 text-body float-end text-opacity-100"></div>
+                                        ${menuCount === 0 ? `
+                                            <div class="spinner-border text-blue access-spinner my-1 float-end" role="status"></div>
+                                            <span class="addAccess display-none">
+                                                <a href="/admin/menus/add/${labelId}" class="btn btn-warning ms-1 btn-sm text-white fs-10 float-end">
+                                                    <span class="nav-icon me-1"><i class="fa fa-plus fs-14"></i></span>Add Menu(s)
+                                                </a>
+                                            </span>
+                                        ` : `
+                                            <div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
+                                            <span class="editAccess display-none">
+                                                <a href="/admin/menus/edit/${labelId}" class="btn btn-secondary ms-1 btn-sm text-white fs-10 float-end">
+                                                    <span class="nav-icon me-1"><i class="fa fa-pencil-square fs-14"></i></span>Edit Menu(s)
+                                                </a>
+                                            </span>
+                                        `}
+                                    </div>
+                                </td>
+                            </tr>`;
+                        if (menuCount === 0) {
+                            rows_lbl += `<tr class="text-center fs-12"><td colspan="8" class="text-danger">No Menus Found</td></tr>`;
+                        }
+                    }
+
+                    rows_lbl += `
+                        <tr class="align-middle">
+                            <td class="text-center">
+                                <input class="form-check-input no-radius select-item" type="checkbox" name="menu_ids[]" value="${menu.encrypted_id}">
+                            </td>
+                            <td class="fs-12">${menu.menu_title}</td>
+                            <td class="text-nowrap fs-16 text-center text-secondary"><i class="${menu.menu_icon}"></i></td>
+                            <td class="fs-12 text-center">${menu.menu_order}</td>
+                            <td class="text-center">
+                                ${menu.publish_menu === 1 ? `<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>` : `<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>`}
+                            </td>
+                            <td class="text-center">
+                                ${menu.only_admin_menu === 1 ? `<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>` : `<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>`}
+                            </td>
+                            <td>
+                                <div class="small text-body-secondary fs-13">${menu.created_on ? new Date(menu.created_on).toLocaleString('en-GB') : '-'}</div>
+                                <div class="fs-12 text-nowrap">Created By: ${menu.creator ? menu.creator.name : menu.created_by || '-'}</div>
+                            </td>
+                            <td>
+                                <div class="small text-body-secondary fs-13">${menu.updated_on ? new Date(menu.updated_on).toLocaleString('en-GB') : '-'}</div>
+                                <div class="fs-12 text-nowrap">${menu.updater ? `Updated By: ${menu.updater.name}` : (menu.updated_by ? `Updated By: ${menu.updated_by}` : '-')}</div>
+                            </td>
+                        </tr>`;*/
+
+                        if (isHeader && !processedLabels.includes(labelId)) {
+                            processedLabels.push(labelId);
+                            rows_lbl += `<tr class="align-middle">
+                                            <td colspan="8" class="fs-14 text-uppercase p-1 green_td">
+                                                <div class="mx-2 teal-green">
+                                                <span class="align-middle">${labelName}</span>
+                                                <span class="badge tg-badge text-white fs-10 text-capitalize mt-5p float-end ms-2">${menuCount}</span>
+                                                <span class="float-end text-capitalize fs-12 text-dark my-1">Menu(s): </span>
+                                                <div class="line_seperator h-100 mx-2 text-body float-end text-opacity-100"></div>`;
+                                            if(menuCount==0){
+                                                rows_lbl += `<div class="spinner-border text-blue access-spinner my-1 float-end" role="status"></div><span class="addAccess display-none">
+                                                            <a href="/admin/menus/add/${labelId}" class="btn btn-warning ms-1 btn-sm text-white fs-10 float-end">
+                                                                <span class="nav-icon me-1"><i class="fa fa-plus"></i></span>Add Menu(s)
+                                                            </a>
+                                                        </span>`;
+                                            }else{
+                                                rows_lbl += `<div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
+                                                <span class="editAccess display-none">
+                                                    <a href="/admin/menus/edit/${labelId}" class="btn btn-secondary ms-1 btn-sm text-white fs-10 float-end">
+                                                        <span class="nav-icon me-1"><i class="fa fa-pencil-square fs-14"></i></span>Edit Menu(s)
+                                                    </a>
+                                                </span>`;
+                                            }
+                                            rows_lbl += `</div></td></tr>`;
+                                            if(menuCount==0){
+                                                rows_lbl += `<tr class="text-center fs-12"><td colspan="8" class="text-danger">No Menus Found</td></tr>`;
+                                            }
+                        }else if (!isHeader && menu) {
+                            rows_lbl += `<tr class="align-middle">
+                                            <td class="text-center">
+                                                <input class="form-check-input no-radius select-item" type="checkbox" name="menu_ids[]" value="${menu.encrypted_id}">
+                                            </td>
+                                            <td class="fs-12">${menu.menu_title}</td>
+                                            <td class="text-nowrap fs-16 text-center text-secondary"><i class="${menu.menu_icon}"></i></td>
+                                            <td class="fs-12 text-center">${menu.menu_order}</td>
+                                            <td class="text-center">
+                                                ${menu.publish_menu === 1 ? `<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>` : `<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>`}
+                                            </td>
+                                            <td class="text-center">
+                                                ${menu.only_admin_menu === 1 ? `<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>` : `<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>`}
+                                            </td>
+                                            <td>
+                                                <div class="small text-body-secondary fs-13">${menu.created_on ? new Date(menu.created_on).toLocaleString('en-GB') : '-'}</div>
+                                                <div class="fs-12 text-nowrap">Created By: ${menu.creator ? menu.creator.name : menu.created_by || '-'}</div>
+                                            </td>
+                                            <td>
+                                                <div class="small text-body-secondary fs-13">${menu.updated_on ? new Date(menu.updated_on).toLocaleString('en-GB') : '-'}</div>
+                                                <div class="fs-12 text-nowrap">${menu.updater ? `Updated By: ${menu.updater.name}` : (menu.updated_by ? `Updated By: ${menu.updated_by}` : '-')}</div>
+                                            </td>
+                                        </tr>`;
+                        }
+                });
+                if (paginatedMenus.length === 0) {
+                    rows_lbl += `<tr class="text-center fs-12">
+                                    <td colspan="8" class="text-danger">No Data Available</td>
+                                </tr>`;
+                }
+            }
+
+            $('#menu-data').html(rows_lbl);
+            $('#pagination-links').html(data.pagination);
+            $('#loader-overlay').hide();
+
+            PermissionButtons(data.can_add, data.can_edit, data.can_delete, data.can_view);
+
+            if (menu_search_data) {
+                $('.totalMenus').html(`Search Result(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalMenus}</span>`);
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Error fetching menu data:', error);
+            $('#loader-overlay').hide();
+        }
+    });
+}
+function fetchMenu_hina3_3(page = 1, menu_search_data = '') {
+    let clicked_menu = sessionStorage.getItem('menuId');
+    let clicked_submenu = sessionStorage.getItem('subMenuId');
+    $.ajax({
+        url: "{{ route('menu.menus') }}",
+        type: "POST",
+        data: {
+            _token: $('meta[name="csrf-token"]').attr('content'),
+            menu_search_data: menu_search_data,
+            page: page,
+            clicked_menu: clicked_menu,
+            clicked_submenu: clicked_submenu
+        },
+        success: function(data) {
+            let rows_lbl = '';
+            $('#menu-data').html('');
+            $('.totalMenus').html(`Total Record(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalMenus}</span>`);
+            let paginatedMenus = data.menus;
+            let groupedMenus = data.groupedMenus;
+            const processedLabels = [];
+
+            if (paginatedMenus.length === 0) {
+                rows_lbl += `<tr class="text-center fs-12"><td colspan="8" class="text-danger">${menu_search_data ? 'No Matching Data Found' : 'No Data Available'}</td></tr>`;
+            } else {
+                let currentLabel = null;
+                paginatedMenus.forEach(item => {
+                    let isHeader = item.is_header;
+                    let labelId = item.menu_label_id;
+                    let labelName = item.menu_label;
+                    let menu = item.menu;
+                    let menusForLabel = groupedMenus[labelId] || [];
+                    let menuCount = menusForLabel.length;
+
+                    if (isHeader && !processedLabels.includes(labelId)) {
+                        processedLabels.push(labelId);
+                        currentLabel = labelId;
+                        rows_lbl += `<tr class="align-middle">
+                                        <td colspan="8" class="fs-14 text-uppercase p-1 green_td">
+                                            <div class="mx-2 teal-green">
+                                                <span class="align-middle">${labelName}</span>
+                                                <span class="badge tg-badge text-white fs-10 text-capitalize mt-5p float-end ms-2">${menuCount}</span>
+                                                <span class="float-end text-capitalize fs-12 text-dark my-1">Menu(s): </span>
+                                                <div class="line_seperator h-100 mx-2 text-body float-end text-opacity-100"></div>`;
+                        if (menuCount === 0) {
+                            rows_lbl += `<div class="spinner-border text-blue access-spinner my-1 float-end" role="status"></div><span class="addAccess display-none">
+                                            <a href="/admin/menus/add/${labelId}" class="btn btn-warning ms-1 btn-sm text-white fs-10 float-end">
+                                                <span class="nav-icon me-1"><i class="fa fa-plus"></i></span>Add Menu(s)
+                                            </a>
+                                        </span>`;
+                        } else {
+                            rows_lbl += `<div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
+                                        <span class="editAccess display-none">
+                                            <a href="/admin/menus/edit/${labelId}" class="btn btn-secondary ms-1 btn-sm text-white fs-10 float-end">
+                                                <span class="nav-icon me-1"><i class="fa fa-pencil-square fs-14"></i></span>Edit Menu(s)
+                                            </a>
+                                        </span>`;
+                        }
+                        rows_lbl += `</div></td></tr>`;
+                        if (menuCount === 0) {
+                            rows_lbl += `<tr class="text-center fs-12"><td colspan="8" class="text-danger">No Menus Found</td></tr>`;
+                        }
+                    } else if (!isHeader && menu && currentLabel === labelId) {
+                        rows_lbl += `<tr class="align-middle">
+                                        <td class="text-center">
+                                            <input class="form-check-input no-radius select-item" type="checkbox" name="menu_ids[]" value="${menu.encrypted_id}">
+                                        </td>
+                                        <td class="fs-12">${menu.menu_title}</td>
+                                        <td class="text-nowrap fs-16 text-center text-secondary"><i class="${menu.menu_icon}"></i></td>
+                                        <td class="fs-12 text-center">${menu.menu_order}</td>
+                                        <td class="text-center">
+                                            ${menu.publish_menu === 1 ? `<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>` : `<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>`}
+                                        </td>
+                                        <td class="text-center">
+                                            ${menu.only_admin_menu === 1 ? `<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>` : `<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>`}
+                                        </td>
+                                        <td>
+                                            <div class="small text-body-secondary fs-13">${menu.created_on ? new Date(menu.created_on).toLocaleString('en-GB') : '-'}</div>
+                                            <div class="fs-12 text-nowrap">Created By: ${menu.created_by || '-'}</div>
+                                        </td>
+                                        <td>
+                                            <div class="small text-body-secondary fs-13">${menu.updated_on ? new Date(menu.updated_on).toLocaleString('en-GB') : '-'}</div>
+                                            <div class="fs-12 text-nowrap">${menu.updated_by ? `Updated By: ${menu.updated_by}` : '-'}</div>
+                                        </td>
+                                    </tr>`;
+                    }
+                });
+            }
+
+            $('#menu-data').html(rows_lbl);
+            $('#pagination-links').html(data.pagination);
+            $('#loader-overlay').hide();
+
+            PermissionButtons(data.can_add, data.can_edit, data.can_delete, data.can_view);
+
+            if (menu_search_data) {
+                $('.totalMenus').html(`Search Result(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalMenus}</span>`);
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Error fetching menu data:', error);
+            $('#loader-overlay').hide();
+        }
+    });
+}
+function fetchMenu(page = 1, menu_search_data = '') {
+    let clicked_menu = sessionStorage.getItem('menuId');
+    let clicked_submenu = sessionStorage.getItem('subMenuId');
+    $.ajax({
+        url: "{{ route('menu.menus') }}",
+        type: "POST",
+        data: {
+            _token: $('meta[name="csrf-token"]').attr('content'),
+            menu_search_data: menu_search_data,
+            page: page,
+            clicked_menu: clicked_menu,
+            clicked_submenu: clicked_submenu
+        },
+        success: function(data) {
+            let rows_lbl = '';
+            $('#menu-data').html('');
+            $('.totalMenus').html(`Total Record(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalMenus}</span>`);
+            let paginatedMenus = data.menus;
+            let groupedMenus = data.groupedMenus;
+            const processedLabels = [];
+
+            if (paginatedMenus.length === 0) {
+                rows_lbl += `<tr class="text-center fs-12"><td colspan="8" class="text-danger">${menu_search_data ? 'No Matching Data Found' : 'No Data Available'}</td></tr>`;
+            } else {
+                let currentLabel = null;
+                paginatedMenus.forEach(item => {
+                    let isHeader = item.is_header;
+                    let labelId = item.menu_label_id;
+                    let enc_menu_label_id = item.enc_menu_label_id;
+                    console.log("enc_menu_label_id :: "+enc_menu_label_id);
+                    let labelName = item.menu_label;
+                    let menu = item.menu;
+                    let menusForLabel = groupedMenus[labelId] || [];
+                    let menuCount = menusForLabel.length;
+                    let createdAt = '-';
+                    let updatedAt = '-';
+
+                    // Only process dates if it's not a header and menu exists
+                    if (!item.is_header && item.menu) {
+                        createdAt = item.menu.created_on ? formatDate(new Date(item.menu.created_on)) : '-';
+                        updatedAt = item.menu.updated_on ? formatDate(new Date(item.menu.updated_on)) : '-';
+                    }
+
+                    if (isHeader && !processedLabels.includes(labelId)) {
+                        processedLabels.push(labelId);
+                        currentLabel = labelId;
+                        rows_lbl += `<tr class="align-middle">
+                                        <td colspan="8" class="fs-14 text-uppercase p-1 green_td">
+                                            <div class="mx-2 teal-green">
+                                                <span class="align-middle">${labelName}</span>
+                                                <span class="badge tg-badge text-white fs-10 text-capitalize mt-5p float-end ms-2">${menuCount}</span>
+                                                <span class="float-end text-capitalize fs-12 text-dark my-1">Menu(s): </span>
+                                                <div class="line_seperator h-100 mx-2 text-body float-end text-opacity-100"></div>`;
+                                                if (menuCount === 0) {
+                                                    rows_lbl += `<div class="spinner-border text-blue access-spinner my-1 float-end" role="status"></div><span class="addAccess display-none">
+                                                                    <a href="/menu/addMenu/${enc_menu_label_id}" class="btn btn-warning ms-1 btn-sm text-white fs-10 float-end">
+                                                                        <span class="nav-icon me-1"><i class="fa fa-plus"></i></span>Add Menu(s)
+                                                                    </a>
+                                                                </span>`;
+                                                } else {
+                                                    rows_lbl += `<div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
+                                                                <span class="editAccess display-none">
+                                                                    <a href="/menu/editMenu/${enc_menu_label_id}" class="btn btn-secondary ms-1 btn-sm text-white fs-10 float-end">
+                                                                        <span class="nav-icon me-1"><i class="fa fa-pencil-square fs-14"></i></span>Edit Menu(s)
+                                                                    </a>
+                                                                </span>`;
+                                                }
+                                                rows_lbl += `</div></td></tr>`;
+                                                if (menuCount === 0) {
+                                                    rows_lbl += `<tr class="text-center fs-12"><td colspan="8" class="text-danger">No Menus Found</td></tr>`;
+                                                }
+                    } else if (!isHeader && menu && currentLabel === labelId) {
+                        rows_lbl += `<tr class="align-middle">
+                                        <td class="text-center">
+                                            <input class="form-check-input no-radius select-item" type="checkbox" name="menu_ids[]" value="${menu.encrypted_id}">
+                                        </td>
+                                        <td class="fs-12">${menu.menu_title}</td>
+                                        <td class="text-nowrap fs-16 text-center text-secondary"><i class="${menu.menu_icon}"></i></td>
+                                        <td class="fs-12 text-center">${menu.menu_order}</td>
+                                        <td class="text-center">
+                                            ${menu.publish_menu === 1 ? `<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>` : `<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>`}
+                                        </td>
+                                        <td class="text-center">
+                                            ${menu.only_admin_menu === 1 ? `<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>` : `<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>`}
+                                        </td>
+                                        <td>
+                                            <div class="small text-body-secondary fs-13">${createdAt}</div>
+                                            <div class="fs-12 text-nowrap">Created By: ${menu.created_by || '-'}</div>
+                                        </td>
+                                        <td>
+                                            <div class="small text-body-secondary fs-13">${updatedAt}</div>
+                                            <div class="fs-12 text-nowrap">${menu.updated_by ? `Updated By: ${menu.updated_by}` : '-'}</div>
+                                        </td>
+                                    </tr>`;
+                    }
+                });
+            }
+
+            $('#menu-data').html(rows_lbl);
+            $('#pagination-links').html(data.pagination);
+            $('#loader-overlay').hide();
+
+            PermissionButtons(data.can_add, data.can_edit, data.can_delete, data.can_view);
+
+            if (menu_search_data) {
+                $('.totalMenus').html(`Search Result(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalMenus}</span>`);
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Error fetching menu data:', error);
+            $('#loader-overlay').hide();
+        }
+    });
+}
 $('#deleteSelectedMenus').on('click', function(event) {
     let selected = $('input[name="menu_ids[]"]:checked').length;
     if (selected === 0) {
@@ -2950,7 +3502,7 @@ function addNewRow_Submenu(mode){
         submenu_initializeCounters(mode);
     }
 
-    $('#addr'+i1).html('<li class="row ui-state-default move-cursor m-0 mb-2 flex_nowrap radius-5" ><div class="col-1"><input class="form-check-input no-radius select-item" type="checkbox" name="delSubMenu"><label class="form-check-label"></label><span class="position fs-14 p-0">'+j1+'</span><input type="hidden" name="sub_menu_old_order[]" id="sub_menu_old_order_'+i1+'" value="'+j+'"/><input type="hidden" name="sub_menu_order[]" id="sub_menu_order_'+i1+'" value="'+j+'"/><input type="hidden" name="sub_menu_sequence['+i1+']" class="sub_menu_sequence" value="'+j+'" /></div><div class="col-3"><input type="text" class="form-control fs-14" id="sub_menu_title_'+i1+'" name="sub_menu_title['+i1+']" placeholder="Submenu Title" /></div><div class="col-2"><select class="form-select select2" name="sub_menu_icon['+i1+']" id="sub_menu_icon_'+i1+'"><option value="" style="text-transform: capitalize!important;">Select Icon</option><option value="fa fa-glass">&#xf000; &nbsp;&nbsp;&nbsp; fa-glass</option><option value="fa fa-music">&#xf001; &nbsp;&nbsp;&nbsp; fa-music</option><option value="fa fa-search">&#xf002; &nbsp;&nbsp;&nbsp; fa-search</option><option value="fa fa-envelope">&#xf003; &nbsp;&nbsp;&nbsp; fa-envelope</option><option value="fa fa-heart">&#xf004; &nbsp;&nbsp;&nbsp; fa-heart</option><option value="fa fa-star">&#xf005; &nbsp;&nbsp;&nbsp; fa-star</option><option value="fa fa-user">&#xf007; &nbsp;&nbsp;&nbsp; fa-user</option><option value="fa fa-film">&#xf008; &nbsp;&nbsp;&nbsp; fa-film</option><option value="fa fa-th-large">&#xf009; &nbsp;&nbsp;&nbsp; fa-th-large</option><option value="fa fa-th">&#xf00a; &nbsp;&nbsp;&nbsp; fa-th</option><option value="fa fa-th-list">&#xf00b; &nbsp;&nbsp;&nbsp; fa-th-list</option><option value="fa fa-check">&#xf00c; &nbsp;&nbsp;&nbsp; fa-check</option><option value="fa fa-times">&#xf00d; &nbsp;&nbsp;&nbsp; fa-times</option><option value="fa fa-search-plus">&#xf00e; &nbsp;&nbsp;&nbsp; fa-search-plus</option><option value="fa fa-search-minus">&#xf010; &nbsp;&nbsp;&nbsp; fa-search-minus</option><option value="fa fa-power-off">&#xf011; &nbsp;&nbsp;&nbsp; fa-power-off</option><option value="fa fa-signal">&#xf012; &nbsp;&nbsp;&nbsp; fa-signal</option><option value="fa fa-cog">&#xf013; &nbsp;&nbsp;&nbsp; fa-cog</option><option value="fa fa-home">&#xf015; &nbsp;&nbsp;&nbsp; fa-home</option><option value="fa fa-file">&#xf016; &nbsp;&nbsp;&nbsp; fa-file</option><option value="fa fa-clock">&#xf017; &nbsp;&nbsp;&nbsp; fa-clock</option><option value="fa fa-road">&#xf018; &nbsp;&nbsp;&nbsp; fa-road</option><option value="fa fa-download">&#xf019; &nbsp;&nbsp;&nbsp; fa-download</option><option value="fa fa-arrow-circle-o-down">&#xf01a; &nbsp;&nbsp;&nbsp; fa-arrow-circle-o-down</option><option value="fa fa-arrow-circle-o-up">&#xf01b; &nbsp;&nbsp;&nbsp; fa-arrow-circle-o-up</option><option value="fa fa-inbox">&#xf01c; &nbsp;&nbsp;&nbsp; fa-inbox</option><option value="fa fa-play-circle">&#xf01d; &nbsp;&nbsp;&nbsp; fa-play-circle</option><option value="fa fa-repeat">&#xf01e; &nbsp;&nbsp;&nbsp; fa-repeat</option><option value="fa fa-refresh">&#xf021; &nbsp;&nbsp;&nbsp; fa-refresh</option><option value="fa fa-list-alt">&#xf022; &nbsp;&nbsp;&nbsp; fa-list-alt</option><option value="fa fa-lock">&#xf023; &nbsp;&nbsp;&nbsp; fa-lock</option><option value="fa fa-flag">&#xf024; &nbsp;&nbsp;&nbsp; fa-flag</option><option value="fa fa-headphones">&#xf025; &nbsp;&nbsp;&nbsp; fa-headphones</option><option value="fa fa-volume-off">&#xf026; &nbsp;&nbsp;&nbsp; fa-volume-off</option><option value="fa fa-volume-down">&#xf027; &nbsp;&nbsp;&nbsp; fa-volume-down</option><option value="fa fa-volume-up">&#xf028; &nbsp;&nbsp;&nbsp; fa-volume-up</option><option value="fa fa-qrcode">&#xf029; &nbsp;&nbsp;&nbsp; fa-qrcode</option><option value="fa fa-barcode">&#xf02a; &nbsp;&nbsp;&nbsp; fa-barcode</option><option value="fa fa-tag">&#xf02b; &nbsp;&nbsp;&nbsp; fa-tag</option><option value="fa fa-tags">&#xf02c; &nbsp;&nbsp;&nbsp; fa-tags</option><option value="fa fa-book">&#xf02d; &nbsp;&nbsp;&nbsp; fa-book</option><option value="fa fa-bookmark">&#xf02e; &nbsp;&nbsp;&nbsp; fa-bookmark</option><option value="fa fa-print">&#xf02f; &nbsp;&nbsp;&nbsp; fa-print</option><option value="fa fa-camera">&#xf030; &nbsp;&nbsp;&nbsp; fa-camera</option><option value="fa fa-font">&#xf031; &nbsp;&nbsp;&nbsp; fa-font</option><option value="fa fa-bold">&#xf032; &nbsp;&nbsp;&nbsp; fa-bold</option><option value="fa fa-italic">&#xf033; &nbsp;&nbsp;&nbsp; fa-italic</option><option value="fa fa-text-height">&#xf034; &nbsp;&nbsp;&nbsp; fa-text-height</option><option value="fa fa-text-width">&#xf035; &nbsp;&nbsp;&nbsp; fa-text-width</option><option value="fa fa-align-left">&#xf036; &nbsp;&nbsp;&nbsp; fa-align-left</option><option value="fa fa-align-center">&#xf037; &nbsp;&nbsp;&nbsp; fa-align-center</option><option value="fa fa-align-right">&#xf038; &nbsp;&nbsp;&nbsp; fa-align-right</option><option value="fa fa-align-justify">&#xf039; &nbsp;&nbsp;&nbsp; fa-align-justify</option><option value="fa fa-list">&#xf03a; &nbsp;&nbsp;&nbsp; fa-list</option><option value="fa fa-outdent">&#xf03b; &nbsp;&nbsp;&nbsp; fa-outdent</option><option value="fa fa-indent">&#xf03c; &nbsp;&nbsp;&nbsp; fa-indent</option><option value="fa fa-video-camera">&#xf03d; &nbsp;&nbsp;&nbsp; fa-video-camera</option><option value="fa fa-picture">&#xf03e; &nbsp;&nbsp;&nbsp; fa-picture</option><option value="fa fa-pencil">&#xf040; &nbsp;&nbsp;&nbsp; fa-pencil</option><option value="fa fa-map-marker">&#xf041; &nbsp;&nbsp;&nbsp; fa-map-marker</option><option value="fa fa-adjust">&#xf042; &nbsp;&nbsp;&nbsp; fa-adjust</option><option value="fa fa-tint">&#xf043; &nbsp;&nbsp;&nbsp; fa-tint</option><option value="fa fa-pencil-square">&#xf044; &nbsp;&nbsp;&nbsp; fa-pencil-square</option><option value="fa fa-share-square">&#xf045; &nbsp;&nbsp;&nbsp; fa-share-square</option><option value="fa fa-check-square">&#xf046; &nbsp;&nbsp;&nbsp; fa-check-square</option><option value="fa fa-arrows">&#xf047; &nbsp;&nbsp;&nbsp; fa-arrows</option><option value="fa fa-step-backward">&#xf048; &nbsp;&nbsp;&nbsp; fa-step-backward</option><option value="fa fa-fast-backward">&#xf049; &nbsp;&nbsp;&nbsp; fa-fast-backward</option><option value="fa fa-backward">&#xf04a; &nbsp;&nbsp;&nbsp; fa-backward</option><option value="fa fa-play">&#xf04b; &nbsp;&nbsp;&nbsp; fa-play</option><option value="fa fa-pause">&#xf04c; &nbsp;&nbsp;&nbsp; fa-pause</option><option value="fa fa-stop">&#xf04d; &nbsp;&nbsp;&nbsp; fa-stop</option><option value="fa fa-forward">&#xf04e; &nbsp;&nbsp;&nbsp; fa-forward</option><option value="fa fa-fast-forward">&#xf050; &nbsp;&nbsp;&nbsp; fa-fast-forward</option><option value="fa fa-step-forward">&#xf051; &nbsp;&nbsp;&nbsp; fa-step-forward</option><option value="fa fa-eject">&#xf052; &nbsp;&nbsp;&nbsp; fa-eject</option><option value="fa fa-chevron-left">&#xf053; &nbsp;&nbsp;&nbsp; fa-chevron-left</option><option value="fa fa-chevron-right">&#xf054; &nbsp;&nbsp;&nbsp; fa-chevron-right</option><option value="fa fa-plus-circle">&#xf055; &nbsp;&nbsp;&nbsp; fa-plus-circle</option><option value="fa fa-minus-circle">&#xf056; &nbsp;&nbsp;&nbsp; fa-minus-circle</option><option value="fa fa-times-circle">&#xf057; &nbsp;&nbsp;&nbsp; fa-times-circle</option><option value="fa fa-check-circle">&#xf058; &nbsp;&nbsp;&nbsp; fa-check-circle</option><option value="fa fa-question-circle">&#xf059; &nbsp;&nbsp;&nbsp; fa-question-circle</option><option value="fa fa-info-circle">&#xf05a; &nbsp;&nbsp;&nbsp; fa-info-circle</option><option value="fa fa-crosshairs">&#xf05b; &nbsp;&nbsp;&nbsp; fa-crosshairs</option><option value="fa fa-times-circle">&#xf05c; &nbsp;&nbsp;&nbsp; fa-times-circle</option><option value="fa fa-check-circle">&#xf05d; &nbsp;&nbsp;&nbsp; fa-check-circle</option><option value="fa fa-ban">&#xf05e; &nbsp;&nbsp;&nbsp; fa-ban</option><option value="fa fa-arrow-left">&#xf060; &nbsp;&nbsp;&nbsp; fa-arrow-left</option><option value="fa fa-arrow-right">&#xf061; &nbsp;&nbsp;&nbsp; fa-arrow-right</option><option value="fa fa-arrow-up">&#xf062; &nbsp;&nbsp;&nbsp; fa-arrow-up</option><option value="fa fa-arrow-down">&#xf063; &nbsp;&nbsp;&nbsp; fa-arrow-down</option><option value="fa fa-share">&#xf064; &nbsp;&nbsp;&nbsp; fa-share</option><option value="fa fa-expand">&#xf065; &nbsp;&nbsp;&nbsp; fa-expand</option><option value="fa fa-compress">&#xf066; &nbsp;&nbsp;&nbsp; fa-compress</option><option value="fa fa-plus">&#xf067; &nbsp;&nbsp;&nbsp; fa-plus</option><option value="fa fa-minus">&#xf068; &nbsp;&nbsp;&nbsp; fa-minus</option><option value="fa fa-asterisk">&#xf069; &nbsp;&nbsp;&nbsp; fa-asterisk</option><option value="fa fa-exclamation-circle">&#xf06a; &nbsp;&nbsp;&nbsp; fa-exclamation-circle</option><option value="fa fa-gift">&#xf06b; &nbsp;&nbsp;&nbsp; fa-gift</option><option value="fa fa-leaf">&#xf06c; &nbsp;&nbsp;&nbsp; fa-leaf</option><option value="fa fa-fire">&#xf06d; &nbsp;&nbsp;&nbsp; fa-fire</option><option value="fa fa-eye">&#xf06e; &nbsp;&nbsp;&nbsp; fa-eye</option><option value="fa fa-eye-slash">&#xf070; &nbsp;&nbsp;&nbsp; fa-eye-slash</option><option value="fa fa-exclamation-triangle">&#xf071; &nbsp;&nbsp;&nbsp; fa-exclamation-triangle</option><option value="fa fa-plane">&#xf072; &nbsp;&nbsp;&nbsp; fa-plane</option><option value="fa fa-calendar">&#xf073; &nbsp;&nbsp;&nbsp; fa-calendar</option><option value="fa fa-random">&#xf074; &nbsp;&nbsp;&nbsp; fa-random</option><option value="fa fa-comment">&#xf075; &nbsp;&nbsp;&nbsp; fa-comment</option><option value="fa fa-magnet">&#xf076; &nbsp;&nbsp;&nbsp; fa-magnet</option><option value="fa fa-chevron-up">&#xf077; &nbsp;&nbsp;&nbsp; fa-chevron-up</option><option value="fa fa-chevron-down">&#xf078; &nbsp;&nbsp;&nbsp; fa-chevron-down</option><option value="fa fa-retweet">&#xf079; &nbsp;&nbsp;&nbsp; fa-retweet</option><option value="fa fa-shopping-cart">&#xf07a; &nbsp;&nbsp;&nbsp; fa-shopping-cart</option><option value="fa fa-folder">&#xf07b; &nbsp;&nbsp;&nbsp; fa-folder</option><option value="fa fa-folder-open">&#xf07c; &nbsp;&nbsp;&nbsp; fa-folder-open</option><option value="fa fa-arrows-v">&#xf07d; &nbsp;&nbsp;&nbsp; fa-arrows-v</option><option value="fa fa-arrows-h">&#xf07e; &nbsp;&nbsp;&nbsp; fa-arrows-h</option><option value="fa fa-bar-chart">&#xf080; &nbsp;&nbsp;&nbsp; fa-bar-chart</option><option value="fa fa-twitter-square">&#xf081; &nbsp;&nbsp;&nbsp; fa-twitter-square</option><option value="fa fa-facebook-square">&#xf082; &nbsp;&nbsp;&nbsp; fa-facebook-square</option><option value="fa fa-camera-retro">&#xf083; &nbsp;&nbsp;&nbsp; fa-camera-retro</option><option value="fa fa-key">&#xf084; &nbsp;&nbsp;&nbsp; fa-key</option><option value="fa fa-cogs">&#xf085; &nbsp;&nbsp;&nbsp; fa-cogs</option><option value="fa fa-comments">&#xf086; &nbsp;&nbsp;&nbsp;fa-comments </option><option value="fa fa-thumbs-o-up">&#xf087; &nbsp;&nbsp;&nbsp; fa-thumbs-o-up</option><option value="fa fa-thumbs-o-down">&#xf088; &nbsp;&nbsp;&nbsp; fa-thumbs-o-down</option><option value="fa fa-star-half">&#xf089; &nbsp;&nbsp;&nbsp; fa-star-half</option><option value="fa fa-heart">&#xf08a; &nbsp;&nbsp;&nbsp; fa-heart</option><option value="fa fa-sign-out">&#xf08b; &nbsp;&nbsp;&nbsp; fa-sign-out</option><option value="fa fa-linkedin-square">&#xf08c; &nbsp;&nbsp;&nbsp; fa-linkedin-square</option><option value="fa fa-thumb-tack">&#xf08d; &nbsp;&nbsp;&nbsp; fa-thumb-tack</option><option value="fa fa-external-link">&#xf08e; &nbsp;&nbsp;&nbsp; fa-external-link</option><option value="fa fa-sign-in">&#xf090; &nbsp;&nbsp;&nbsp; fa-sign-in</option><option value="fa fa-trophy">&#xf091; &nbsp;&nbsp;&nbsp; fa-trophy</option><option value="fa fa-github-square">&#xf092; &nbsp;&nbsp;&nbsp; fa-github-square</option><option value="fa fa-upload">&#xf093; &nbsp;&nbsp;&nbsp; fa-upload</option><option value="fa fa-lemon">&#xf094; &nbsp;&nbsp;&nbsp; fa-lemon</option><option value="fa fa-phone">&#xf095; &nbsp;&nbsp;&nbsp; fa-phone</option><option value="fa fa-square">&#xf096; &nbsp;&nbsp;&nbsp; fa-square</option><option value="fa fa-bookmark">&#xf097; &nbsp;&nbsp;&nbsp; fa-bookmark</option><option value="fa fa-phone-square">&#xf098; &nbsp;&nbsp;&nbsp; fa-phone-square</option><option value="fa fa-twitter">&#xf099; &nbsp;&nbsp;&nbsp; fa-twitter</option><option value="fa fa-facebook">&#xf09a; &nbsp;&nbsp;&nbsp; fa-facebook</option><option value="fa fa-github">&#xf09b; &nbsp;&nbsp;&nbsp; fa-github</option><option value="fa fa-unlock">&#xf09c; &nbsp;&nbsp;&nbsp; fa-unlock</option><option value="fa fa-credit-card">&#xf09d; &nbsp;&nbsp;&nbsp; fa-credit-card</option><option value="fa fa-rss">&#xf09e; &nbsp;&nbsp;&nbsp; fa-rss</option><option value="fa fa-hdd">&#xf0a0; &nbsp;&nbsp;&nbsp; fa-hdd</option><option value="fa fa-bullhorn">&#xf0a1; &nbsp;&nbsp;&nbsp; fa-bullhorn</option><option value="fa fa-bell">&#xf0f3; &nbsp;&nbsp;&nbsp; fa-bell</option><option value="fa fa-certificate">&#xf0a3; &nbsp;&nbsp;&nbsp; fa-certificate</option><option value="fa fa-hand-o-right">&#xf0a4; &nbsp;&nbsp;&nbsp; fa-hand-o-right</option><option value="fa fa-hand-o-left">&#xf0a5; &nbsp;&nbsp;&nbsp; fa-hand-o-left</option><option value="fa fa-hand-o-up">&#xf0a6; &nbsp;&nbsp;&nbsp; fa-hand-o-up</option><option value="fa fa-hand-o-down">&#xf0a7; &nbsp;&nbsp;&nbsp; fa-hand-o-down</option><option value="fa fa-arrow-circle-left">&#xf0a8; &nbsp;&nbsp;&nbsp; fa-arrow-circle-left</option><option value="fa fa-arrow-circle-right">&#xf0a9; &nbsp;&nbsp;&nbsp; fa-arrow-circle-right</option><option value="fa fa-arrow-circle-up">&#xf0aa; &nbsp;&nbsp;&nbsp; fa-arrow-circle-up</option><option value="fa fa-arrow-circle-down">&#xf0ab; &nbsp;&nbsp;&nbsp; fa-arrow-circle-down</option><option value="fa fa-globe">&#xf0ac; &nbsp;&nbsp;&nbsp; fa-globe</option><option value="fa fa-wrench">&#xf0ad; &nbsp;&nbsp;&nbsp; fa-wrench</option><option value="fa fa-tasks">&#xf0ae; &nbsp;&nbsp;&nbsp; fa-tasks</option><option value="fa fa-filter">&#xf0b0; &nbsp;&nbsp;&nbsp; fa-filter</option><option value="fa fa-briefcase">&#xf0b1; &nbsp;&nbsp;&nbsp;fa-briefcase </option><option value="fa fa-arrows-alt">&#xf0b2; &nbsp;&nbsp;&nbsp; fa-arrows-alt</option><option value="fa fa-users">&#xf0c0; &nbsp;&nbsp;&nbsp; fa-users</option><option value="fa fa-link">&#xf0c1; &nbsp;&nbsp;&nbsp; fa-link</option><option value="fa fa-cloud">&#xf0c2; &nbsp;&nbsp;&nbsp; fa-cloud</option><option value="fa fa-flask">&#xf0c3; &nbsp;&nbsp;&nbsp; fa-flask</option><option value="fa fa-scissors">&#xf0c4; &nbsp;&nbsp;&nbsp; fa-scissors</option><option value="fa fa-files">&#xf0c5; &nbsp;&nbsp;&nbsp; fa-files</option><option value="fa fa-paperclip">&#xf0c6; &nbsp;&nbsp;&nbsp; fa-paperclip</option><option value="fa fa-floppy">&#xf0c7; &nbsp;&nbsp;&nbsp; fa-floppy</option><option value="fa fa-square">&#xf0c8; &nbsp;&nbsp;&nbsp; fa-square</option><option value="fa fa-bars">&#xf0c9; &nbsp;&nbsp;&nbsp; fa-bars</option><option value="fa fa-list-ul">&#xf0ca; &nbsp;&nbsp;&nbsp; fa-list-ul</option><option value="fa fa-list-ol">&#xf0cb; &nbsp;&nbsp;&nbsp; fa-list-ol</option><option value="fa fa-strikethrough">&#xf0cc; &nbsp;&nbsp;&nbsp; fa-strikethrough</option><option value="fa fa-underline">&#xf0cd; &nbsp;&nbsp;&nbsp; fa-underline</option><option value="fa fa-table">&#xf0ce; &nbsp;&nbsp;&nbsp; fa-table</option><option value="fa fa-magic">&#xf0d0; &nbsp;&nbsp;&nbsp; fa-magic</option><option value="fa fa-truck">&#xf0d1; &nbsp;&nbsp;&nbsp; fa-truck</option><option value="fa fa-pinterest">&#xf0d2; &nbsp;&nbsp;&nbsp;fa-pinterest </option><option value="fa fa-pinterest-square">&#xf0d3; &nbsp;&nbsp;&nbsp; fa-pinterest-square</option><option value="fa fa-google-plus-square">&#xf0d4; &nbsp;&nbsp;&nbsp; fa-google-plus-square</option><option value="fa fa-google-plus">&#xf0d5; &nbsp;&nbsp;&nbsp; fa-google-plus</option><option value="fa fa-money">&#xf0d6; &nbsp;&nbsp;&nbsp; fa-money</option><option value="fa fa-caret-down">&#xf0d7; &nbsp;&nbsp;&nbsp; fa-caret-down</option><option value="fa fa-caret-up">&#xf0d8; &nbsp;&nbsp;&nbsp; fa-caret-up</option><option value="fa fa-caret-left">&#xf0d9; &nbsp;&nbsp;&nbsp; fa-caret-left</option><option value="fa fa-caret-right">&#xf0da; &nbsp;&nbsp;&nbsp; fa-caret-right</option><option value="fa fa-columns">&#xf0db; &nbsp;&nbsp;&nbsp; fa-columns</option><option value="fa fa-sort">&#xf0dc; &nbsp;&nbsp;&nbsp; fa-sort</option><option value="fa fa-sort-desc">&#xf0dd; &nbsp;&nbsp;&nbsp; fa-sort-desc</option><option value="fa fa-sort-asc">&#xf0de; &nbsp;&nbsp;&nbsp; fa-sort-asc</option><option value="fa fa-envelope">&#xf0e0; &nbsp;&nbsp;&nbsp; fa-envelope</option><option value="fa fa-linkedin">&#xf0e1; &nbsp;&nbsp;&nbsp; fa-linkedin</option><option value="fa fa-undo">&#xf0e2; &nbsp;&nbsp;&nbsp; fa-undo</option><option value="fa fa-gavel">&#xf0e3; &nbsp;&nbsp;&nbsp; fa-gavel</option><option value="fa fa-tachometer">&#xf0e4; &nbsp;&nbsp;&nbsp; fa-tachometer</option><option value="fa fa-comment">&#xf0e5; &nbsp;&nbsp;&nbsp;fa-comment-o </option><option value="fa fa-comments">&#xf0e6; &nbsp;&nbsp;&nbsp; fa-comments</option><option value="fa fa-bolt">&#xf0e7; &nbsp;&nbsp;&nbsp; fa-bolt</option><option value="fa fa-sitemap">&#xf0e8; &nbsp;&nbsp;&nbsp; fa-sitemap</option><option value="fa fa-umbrella">&#xf0e9; &nbsp;&nbsp;&nbsp; fa-umbrella</option><option value="fa fa-clipboard">&#xf0ea; &nbsp;&nbsp;&nbsp; fa-clipboard</option><option value="fa fa-lightbulb">&#xf0eb; &nbsp;&nbsp;&nbsp; fa-lightbulb</option><option value="fa fa-exchange">&#xf0ec; &nbsp;&nbsp;&nbsp; fa-exchange</option><option value="fa fa-cloud-download">&#xf0ed; &nbsp;&nbsp;&nbsp; fa-cloud-download</option><option value="fa fa-cloud-upload">&#xf0ee; &nbsp;&nbsp;&nbsp; fa-cloud-upload</option><option value="fa fa-user-md">&#xf0f0; &nbsp;&nbsp;&nbsp; fa-user-md</option><option value="fa fa-stethoscope">&#xf0f1; &nbsp;&nbsp;&nbsp; fa-stethoscope</option><option value="fa fa-suitcase">&#xf0f2; &nbsp;&nbsp;&nbsp; fa-suitcase</option><option value="fa fa-bell">&#xf0a2; &nbsp;&nbsp;&nbsp; fa-bell</option><option value="fa fa-coffee">&#xf0f4; &nbsp;&nbsp;&nbsp; fa-coffee</option><option value="fa fa-cutlery">&#xf0f5; &nbsp;&nbsp;&nbsp; fa-cutlery</option><option value="fa fa-file-text">&#xf0f6; &nbsp;&nbsp;&nbsp; fa-file-text</option><option value="fa fa-building">&#xf0f7; &nbsp;&nbsp;&nbsp; fa-building</option><option value="fa fa-hospital">&#xf0f8; &nbsp;&nbsp;&nbsp; fa-hospital</option><option value="fa fa-ambulance">&#xf0f9; &nbsp;&nbsp;&nbsp; fa-ambulance</option><option value="fa fa-medkit">&#xf0fa; &nbsp;&nbsp;&nbsp; fa-medkit</option><option value="fa fa-fighter-jet">&#xf0fb; &nbsp;&nbsp;&nbsp; fa-fighter-jet</option><option value="fa fa-beer">&#xf0fc; &nbsp;&nbsp;&nbsp; fa-beer</option><option value="fa fa-h-square">&#xf0fd; &nbsp;&nbsp;&nbsp; fa-h-square</option><option value="fa fa-plus-square">&#xf0fe; &nbsp;&nbsp;&nbsp; fa-plus-square</option><option value="fa fa-angle-double-left">&#xf100; &nbsp;&nbsp;&nbsp; fa-angle-double-left</option><option value="fa fa-angle-double-right">&#xf101; &nbsp;&nbsp;&nbsp; fa-angle-double-right</option><option value="fa fa-angle-double-up">&#xf102; &nbsp;&nbsp;&nbsp; fa-angle-double-up</option><option value="fa fa-angle-double-down">&#xf103; &nbsp;&nbsp;&nbsp; fa-angle-double-down</option><option value="fa fa-angle-left">&#xf104; &nbsp;&nbsp;&nbsp; fa-angle-left</option><option value="fa fa-angle-right">&#xf105; &nbsp;&nbsp;&nbsp; fa-angle-right</option><option value="fa fa-angle-up">&#xf106; &nbsp;&nbsp;&nbsp; fa-angle-up</option><option value="fa fa-angle-down">&#xf107; &nbsp;&nbsp;&nbsp; fa-angle-down</option><option value="fa fa-desktop">&#xf108; &nbsp;&nbsp;&nbsp; fa-desktop</option><option value="fa fa-laptop">&#xf109; &nbsp;&nbsp;&nbsp; fa-laptop</option><option value="fa fa-tablet">&#xf10a; &nbsp;&nbsp;&nbsp; fa-tablet</option><option value="fa fa-mobile">&#xf10b; &nbsp;&nbsp;&nbsp; fa-mobile</option><option value="fa fa-circle">&#xf10c; &nbsp;&nbsp;&nbsp;fa-circle-o </option><option value="fa fa-quote-left">&#xf10d; &nbsp;&nbsp;&nbsp; fa-quote-left</option><option value="fa fa-quote-right">&#xf10e; &nbsp;&nbsp;&nbsp; fa-quote-right</option><option value="fa fa-spinner">&#xf110; &nbsp;&nbsp;&nbsp; fa-spinner</option><option value="fa fa-circle">&#xf111; &nbsp;&nbsp;&nbsp; fa-circle</option><option value="fa fa-reply">&#xf112; &nbsp;&nbsp;&nbsp; fa-reply</option><option value="fa fa-github-alt">&#xf113; &nbsp;&nbsp;&nbsp; fa-github-alt</option><option value="fa fa-folder">&#xf114; &nbsp;&nbsp;&nbsp; fa-folder</option><option value="fa fa-folder-open">&#xf115; &nbsp;&nbsp;&nbsp; fa-folder-open</option><option value="fa fa-smile">&#xf118; &nbsp;&nbsp;&nbsp; fa-smile</option><option value="fa fa-frown">&#xf119; &nbsp;&nbsp;&nbsp; fa-frown</option><option value="fa fa-meh">&#xf11a; &nbsp;&nbsp;&nbsp; fa-meh</option><option value="fa fa-gamepad">&#xf11b; &nbsp;&nbsp;&nbsp; fa-gamepad</option><option value="fa fa-keyboard">&#xf11c; &nbsp;&nbsp;&nbsp; fa-keyboard</option><option value="fa fa-flag">&#xf11d; &nbsp;&nbsp;&nbsp; fa-flag</option><option value="fa fa-flag-checkered">&#xf11e; &nbsp;&nbsp;&nbsp; fa-flag-checkered</option><option value="fa fa-terminal">&#xf120; &nbsp;&nbsp;&nbsp; fa-terminal</option><option value="fa fa-code">&#xf121; &nbsp;&nbsp;&nbsp; fa-code</option><option value="fa fa-reply-all">&#xf122; &nbsp;&nbsp;&nbsp; fa-reply-all</option><option value="fa fa-location-arrow">&#xf124; &nbsp;&nbsp;&nbsp; fa-location-arrow</option><option value="fa fa-crop">&#xf125; &nbsp;&nbsp;&nbsp; fa-crop</option><option value="fa fa-code-fork">&#xf126; &nbsp;&nbsp;&nbsp; fa-code-fork</option><option value="fa fa-chain-broken">&#xf127; &nbsp;&nbsp;&nbsp; fa-chain-broken</option><option value="fa fa-question">&#xf128; &nbsp;&nbsp;&nbsp; fa-question</option><option value="fa fa-info">&#xf129; &nbsp;&nbsp;&nbsp; fa-info</option><option value="fa fa-exclamation">&#xf12a; &nbsp;&nbsp;&nbsp; fa-exclamation</option><option value="fa fa-superscript">&#xf12b; &nbsp;&nbsp;&nbsp; fa-superscript</option><option value="fa fa-subscript">&#xf12c; &nbsp;&nbsp;&nbsp; fa-subscript</option><option value="fa fa-eraser">&#xf12d; &nbsp;&nbsp;&nbsp; fa-eraser</option><option value="fa fa-puzzle-piece">&#xf12e; &nbsp;&nbsp;&nbsp; fa-puzzle-piece</option><option value="fa fa-microphone">&#xf130; &nbsp;&nbsp;&nbsp; fa-microphone</option><option value="fa fa-microphone-slash">&#xf131; &nbsp;&nbsp;&nbsp; fa-microphone-slash</option><option value="fa fa-shield">&#xf132; &nbsp;&nbsp;&nbsp; fa-shield</option><option value="fa fa-calendar">&#xf133; &nbsp;&nbsp;&nbsp; fa-calendar</option><option value="fa fa-fire-extinguisher">&#xf134; &nbsp;&nbsp;&nbsp; fa-fire-extinguisher</option><option value="fa fa-rocket">&#xf135; &nbsp;&nbsp;&nbsp; fa-rocket</option><option value="fa fa-maxcdn">&#xf136; &nbsp;&nbsp;&nbsp; fa-maxcdn</option><option value="fa fa-chevron-circle-left">&#xf137; &nbsp;&nbsp;&nbsp; fa-chevron-circle-left</option><option value="fa fa-chevron-circle-right">&#xf138; &nbsp;&nbsp;&nbsp; fa-chevron-circle-right</option><option value="fa fa-chevron-circle-up">&#xf139; &nbsp;&nbsp;&nbsp; fa-chevron-circle-up</option><option value="fa fa-chevron-circle-down">&#xf13a; &nbsp;&nbsp;&nbsp; fa-chevron-circle-down</option><option value="fa fa-html5">&#xf13b; &nbsp;&nbsp;&nbsp; fa-html5</option><option value="fa fa-css3">&#xf13c; &nbsp;&nbsp;&nbsp; fa-css3</option><option value="fa fa-anchor">&#xf13d; &nbsp;&nbsp;&nbsp; fa-anchor</option><option value="fa fa-unlock-alt">&#xf13e; &nbsp;&nbsp;&nbsp; fa-unlock-alt</option><option value="fa fa-bullseye">&#xf140; &nbsp;&nbsp;&nbsp; fa-bullseye</option><option value="fa fa-ellipsis-h">&#xf141; &nbsp;&nbsp;&nbsp; fa-ellipsis-h</option><option value="fa fa-ellipsis-v">&#xf142; &nbsp;&nbsp;&nbsp; fa-ellipsis-v</option><option value="fa fa-rss-square">&#xf143; &nbsp;&nbsp;&nbsp; fa-rss-square</option><option value="fa fa-play-circle">&#xf144; &nbsp;&nbsp;&nbsp; fa-play-circle</option><option value="fa fa-ticket">&#xf145; &nbsp;&nbsp;&nbsp; fa-ticket</option><option value="fa fa-minus-square">&#xf146; &nbsp;&nbsp;&nbsp; fa-minus-square</option><option value="fa fa-level-up">&#xf148; &nbsp;&nbsp;&nbsp; fa-level-up</option><option value="fa fa-level-down">&#xf149; &nbsp;&nbsp;&nbsp; fa-level-down</option><option value="fa fa-check-square">&#xf14a; &nbsp;&nbsp;&nbsp; fa-check-square</option><option value="fa fa-pencil-square">&#xf14b; &nbsp;&nbsp;&nbsp; fa-pencil-square</option><option value="fa fa-external-link-square">&#xf14c; &nbsp;&nbsp;&nbsp; fa-external-link-square</option><option value="fa fa-share-square">&#xf14d; &nbsp;&nbsp;&nbsp; fa-share-square</option><option value="fa fa-compass">&#xf14e; &nbsp;&nbsp;&nbsp; fa-compass</option><option value="fa fa-caret-square-o-down">&#xf150; &nbsp;&nbsp;&nbsp; fa-caret-square-o-down</option><option value="fa fa-caret-square-o-up">&#xf151; &nbsp;&nbsp;&nbsp; fa-caret-square-o-up</option><option value="fa fa-caret-square-o-right">&#xf152; &nbsp;&nbsp;&nbsp; fa-caret-square-o-right</option><option value="fa fa-eur">&#xf153; &nbsp;&nbsp;&nbsp; fa-eur</option><option value="fa fa-gbp">&#xf154; &nbsp;&nbsp;&nbsp; fa-gbp</option><option value="fa fa-usd">&#xf155; &nbsp;&nbsp;&nbsp; fa-usd</option><option value="fa fa-inr">&#xf156; &nbsp;&nbsp;&nbsp; fa-inr</option><option value="fa fa-jpy">&#xf157; &nbsp;&nbsp;&nbsp; fa-jpy</option><option value="fa fa-rub">&#xf158; &nbsp;&nbsp;&nbsp; fa-rub</option><option value="fa fa-krw">&#xf159; &nbsp;&nbsp;&nbsp; fa-krw</option><option value="fa fa-btc">&#xf15a; &nbsp;&nbsp;&nbsp; fa-btc</option><option value="fa fa-file">&#xf15b; &nbsp;&nbsp;&nbsp; fa-file</option><option value="fa fa-file-text">&#xf15c; &nbsp;&nbsp;&nbsp; fa-file-text</option><option value="fa fa-sort-alpha-asc">&#xf15d; &nbsp;&nbsp;&nbsp; fa-sort-alpha-asc</option><option value="fa fa-sort-alpha-desc">&#xf15e; &nbsp;&nbsp;&nbsp; fa-sort-alpha-desc</option><option value="fa fa-sort-amount-asc">&#xf160; &nbsp;&nbsp;&nbsp; fa-sort-amount-asc</option><option value="fa fa-sort-amount-desc">&#xf161; &nbsp;&nbsp;&nbsp; fa-sort-amount-desc</option><option value="fa fa-sort-numeric-asc">&#xf162; &nbsp;&nbsp;&nbsp; fa-sort-numeric-asc</option><option value="fa fa-sort-numeric-desc">&#xf163; &nbsp;&nbsp;&nbsp; fa-sort-numeric-desc</option><option value="fa fa-thumbs-up">&#xf164; &nbsp;&nbsp;&nbsp; fa-thumbs-up</option><option value="fa fa-thumbs-down">&#xf165; &nbsp;&nbsp;&nbsp; fa-thumbs-down</option><option value="fa fa-youtube-square">&#xf166; &nbsp;&nbsp;&nbsp; fa-youtube-square</option><option value="fa fa-youtube">&#xf167; &nbsp;&nbsp;&nbsp; fa-youtube</option><option value="fa fa-xing">&#xf168; &nbsp;&nbsp;&nbsp; fa-xing</option><option value="fa fa-xing-square">&#xf169; &nbsp;&nbsp;&nbsp; fa-xing-square</option><option value="fa fa-youtube-play">&#xf16a; &nbsp;&nbsp;&nbsp; fa-youtube-play</option><option value="fa fa-dropbox">&#xf16b; &nbsp;&nbsp;&nbsp; fa-dropbox</option><option value="fa fa-stack-overflow">&#xf16c; &nbsp;&nbsp;&nbsp; fa-stack-overflow</option><option value="fa fa-instagram">&#xf16d; &nbsp;&nbsp;&nbsp; fa-instagram</option><option value="fa fa-flickr">&#xf16e; &nbsp;&nbsp;&nbsp; fa-flickr</option><option value="fa fa-adn">&#xf170; &nbsp;&nbsp;&nbsp; fa-adn</option><option value="fa fa-bitbucket">&#xf171; &nbsp;&nbsp;&nbsp; fa-bitbucket</option><option value="fa fa-bitbucket-square">&#xf172; &nbsp;&nbsp;&nbsp; fa-bitbucket-square</option><option value="fa fa-tumblr">&#xf173; &nbsp;&nbsp;&nbsp; fa-tumblr</option><option value="fa fa-tumblr-square">&#xf174; &nbsp;&nbsp;&nbsp; fa-tumblr-square</option><option value="fa fa-long-arrow-down">&#xf175; &nbsp;&nbsp;&nbsp; fa-long-arrow-down</option><option value="fa fa-long-arrow-up">&#xf176; &nbsp;&nbsp;&nbsp; fa-long-arrow-up</option><option value="fa fa-long-arrow-left">&#xf177; &nbsp;&nbsp;&nbsp; fa-long-arrow-left</option><option value="fa fa-long-arrow-right">&#xf178; &nbsp;&nbsp;&nbsp; fa-long-arrow-right</option><option value="fa fa-apple">&#xf179; &nbsp;&nbsp;&nbsp; fa-apple</option><option value="fa fa-windows">&#xf17a; &nbsp;&nbsp;&nbsp; fa-windows</option><option value="fa fa-android">&#xf17b; &nbsp;&nbsp;&nbsp; fa-android</option><option value="fa fa-linux">&#xf17c; &nbsp;&nbsp;&nbsp; fa-linux</option><option value="fa fa-dribbble">&#xf17d; &nbsp;&nbsp;&nbsp; fa-dribbble</option><option value="fa fa-skype">&#xf17e; &nbsp;&nbsp;&nbsp; fa-skype</option><option value="fa fa-foursquare">&#xf180; &nbsp;&nbsp;&nbsp; fa-foursquare</option><option value="fa fa-trello">&#xf181; &nbsp;&nbsp;&nbsp; fa-trello</option><option value="fa fa-female">&#xf182; &nbsp;&nbsp;&nbsp; fa-female</option><option value="fa fa-male">&#xf183; &nbsp;&nbsp;&nbsp; fa-male</option><option value="fa fa-gratipay">&#xf184; &nbsp;&nbsp;&nbsp; fa-gratipay</option><option value="fa fa-sun">&#xf185; &nbsp;&nbsp;&nbsp; fa-sun</option><option value="fa fa-moo">&#xf186; &nbsp;&nbsp;&nbsp; fa-moon</option><option value="fa fa-archive">&#xf187; &nbsp;&nbsp;&nbsp; fa-archive</option><option value="fa fa-bug">&#xf188; &nbsp;&nbsp;&nbsp; fa-bug</option><option value="fa fa-vk">&#xf189; &nbsp;&nbsp;&nbsp; fa-vk</option><option value="fa fa-weibo">&#xf18a; &nbsp;&nbsp;&nbsp; fa-weibo</option><option value="fa fa-renren">&#xf18b; &nbsp;&nbsp;&nbsp; fa-renren</option><option value="fa fa-pagelines">&#xf18c; &nbsp;&nbsp;&nbsp; fa-pagelines</option><option value="fa fa-stack-exchange">&#xf18d; &nbsp;&nbsp;&nbsp; fa-stack-exchange</option><option value="fa fa-arrow-circle-o-right">&#xf18e; &nbsp;&nbsp;&nbsp; fa-arrow-circle-o-right</option><option value="fa fa-arrow-circle-o-left">&#xf190; &nbsp;&nbsp;&nbsp; fa-arrow-circle-o-left</option><option value="fa fa-caret-square-o-left">&#xf191; &nbsp;&nbsp;&nbsp; fa-caret-square-o-left</option><option value="fa fa-dot-circle">&#xf192; &nbsp;&nbsp;&nbsp; fa-dot-circle</option><option value="fa fa-wheelchair">&#xf193; &nbsp;&nbsp;&nbsp; fa-wheelchair</option><option value="fa fa-vimeo-square">&#xf194; &nbsp;&nbsp;&nbsp; fa-vimeo-square</option><option value="fa fa-try">&#xf195; &nbsp;&nbsp;&nbsp; fa-try</option><option value="fa fa-space-shuttle">&#xf197; &nbsp;&nbsp;&nbsp; fa-space-shuttle</option><option value="fa fa-slack">&#xf198; &nbsp;&nbsp;&nbsp; fa-slack</option><option value="fa fa-envelope-square">&#xf199; &nbsp;&nbsp;&nbsp; fa-envelope-square</option><option value="fa fa-wordpress">&#xf19a; &nbsp;&nbsp;&nbsp; fa-wordpress</option><option value="fa fa-openid">&#xf19b; &nbsp;&nbsp;&nbsp; fa-openid</option><option value="fa fa-university">&#xf19c; &nbsp;&nbsp;&nbsp; fa-university</option><option value="fa fa-graduation-cap">&#xf19d; &nbsp;&nbsp;&nbsp; fa-graduation-cap</option><option value="fa fa-yahoo">&#xf19e; &nbsp;&nbsp;&nbsp; fa-yahoo</option><option value="fa fa-google">&#xf1a0; &nbsp;&nbsp;&nbsp; fa-google</option><option value="fa fa-reddit">&#xf1a1; &nbsp;&nbsp;&nbsp; fa-reddit</option><option value="fa fa-reddit-square">&#xf1a2; &nbsp;&nbsp;&nbsp; fa-reddit-square</option><option value="fa fa-stumbleupon-circle">&#xf1a3; &nbsp;&nbsp;&nbsp; fa-stumbleupon-circle</option><option value="fa fa-stumbleupon">&#xf1a4; &nbsp;&nbsp;&nbsp; fa-stumbleupon</option><option value="fa fa-delicious">&#xf1a5; &nbsp;&nbsp;&nbsp; fa-delicious</option><option value="fa fa-digg">&#xf1a6; &nbsp;&nbsp;&nbsp; fa-digg</option><option value="fa fa-pied-piper-pp">&#xf1a7; &nbsp;&nbsp;&nbsp; fa-pied-piper-pp</option><option value="fa fa-pied-piper-alt">&#xf1a8; &nbsp;&nbsp;&nbsp; fa-pied-piper-alt</option><option value="fa fa-drupal">&#xf1a9; &nbsp;&nbsp;&nbsp; fa-drupal</option><option value="fa fa-joomla">&#xf1aa; &nbsp;&nbsp;&nbsp; fa-joomla</option><option value="fa fa-language">&#xf1ab; &nbsp;&nbsp;&nbsp; fa-language</option><option value="fa fa-fax">&#xf1ac; &nbsp;&nbsp;&nbsp; fa-fax</option><option value="fa fa-building">&#xf1ad; &nbsp;&nbsp;&nbsp; fa-building</option><option value="fa fa-child">&#xf1ae; &nbsp;&nbsp;&nbsp; fa-child</option><option value="fa fa-paw">&#xf1b0; &nbsp;&nbsp;&nbsp; fa-paw</option><option value="fa fa-spoon">&#xf1b1; &nbsp;&nbsp;&nbsp; fa-spoon</option><option value="fa fa-cube">&#xf1b2; &nbsp;&nbsp;&nbsp; fa-cube</option><option value="fa fa-cubes">&#xf1b3; &nbsp;&nbsp;&nbsp; fa-cubes</option><option value="fa fa-behance">&#xf1b4; &nbsp;&nbsp;&nbsp; fa-behance</option><option value="fa fa-behance-square">&#xf1b5; &nbsp;&nbsp;&nbsp; fa-behance-square</option><option value="fa fa-steam">&#xf1b6; &nbsp;&nbsp;&nbsp; fa-steam</option><option value="fa fa-steam-square">&#xf1b7; &nbsp;&nbsp;&nbsp; fa-steam-square</option><option value="fa fa-recycle">&#xf1b8; &nbsp;&nbsp;&nbsp; fa-recycle</option><option value="fa fa-car">&#xf1b9; &nbsp;&nbsp;&nbsp; fa-car</option><option value="fa fa-taxi">&#xf1ba; &nbsp;&nbsp;&nbsp; fa-taxi</option><option value="fa fa-tree">&#xf1bb; &nbsp;&nbsp;&nbsp; fa-tree</option><option value="fa fa-spotify">&#xf1bc; &nbsp;&nbsp;&nbsp; fa-spotify</option><option value="fa fa-deviantart">&#xf1bd; &nbsp;&nbsp;&nbsp; fa-deviantart</option><option value="fa fa-soundcloud">&#xf1be; &nbsp;&nbsp;&nbsp; fa-soundcloud</option><option value="fa fa-database">&#xf1c0; &nbsp;&nbsp;&nbsp; fa-database</option><option value="fa fa-file-pdf">&#xf1c1; &nbsp;&nbsp;&nbsp; fa-file-pdf</option><option value="fa fa-file-word">&#xf1c2; &nbsp;&nbsp;&nbsp; fa-file-word</option><option value="fa fa-file-excel">&#xf1c3; &nbsp;&nbsp;&nbsp; fa-file-excel</option><option value="fa fa-file-powerpoint">&#xf1c4; &nbsp;&nbsp;&nbsp; fa-file-powerpoint</option><option value="fa fa-file-image">&#xf1c5; &nbsp;&nbsp;&nbsp; fa-file-image</option><option value="fa fa-file-archive">&#xf1c6; &nbsp;&nbsp;&nbsp; fa-file-archive</option><option value="fa fa-file-audio">&#xf1c7; &nbsp;&nbsp;&nbsp; fa-file-audio</option><option value="fa fa-file-video">&#xf1c8; &nbsp;&nbsp;&nbsp; fa-file-video</option><option value="fa fa-file-code">&#xf1c9; &nbsp;&nbsp;&nbsp; fa-file-code</option><option value="fa fa-vine">&#xf1ca; &nbsp;&nbsp;&nbsp; fa-vine</option><option value="fa fa-codepen">&#xf1cb; &nbsp;&nbsp;&nbsp; fa-codepen</option><option value="fa fa-jsfiddle">&#xf1cc; &nbsp;&nbsp;&nbsp; fa-jsfiddle</option><option value="fa fa-life-ring">&#xf1cd; &nbsp;&nbsp;&nbsp; fa-life-ring</option><option value="fa fa-circle-o-notch">&#xf1ce; &nbsp;&nbsp;&nbsp; fa-circle-o-notch</option><option value="fa fa-rebel">&#xf1d0; &nbsp;&nbsp;&nbsp; fa-rebel</option><option value="fa fa-empire">&#xf1d1; &nbsp;&nbsp;&nbsp; fa-empire</option><option value="fa fa-git-square">&#xf1d2; &nbsp;&nbsp;&nbsp; fa-git-square</option><option value="fa fa-git">&#xf1d3; &nbsp;&nbsp;&nbsp; fa-git</option><option value="fa fa-hacker-news">&#xf1d4; &nbsp;&nbsp;&nbsp; fa-hacker-news</option><option value="fa fa-tencent-weibo">&#xf1d5; &nbsp;&nbsp;&nbsp; fa-tencent-weibo</option><option value="fa fa-qq">&#xf1d6; &nbsp;&nbsp;&nbsp; fa-qq</option><option value="fa fa-weixin">&#xf1d7; &nbsp;&nbsp;&nbsp; fa-weixin</option><option value="fa fa-paper-plane">&#xf1d8; &nbsp;&nbsp;&nbsp; fa-paper-plane</option><option value="fa fa-history">&#xf1da; &nbsp;&nbsp;&nbsp; fa-history</option><option value="fa fa-circle-thin">&#xf1db; &nbsp;&nbsp;&nbsp; fa-circle-thin</option><option value="fa fa-header">&#xf1dc; &nbsp;&nbsp;&nbsp; fa-header</option><option value="fa fa-paragraph">&#xf1dd; &nbsp;&nbsp;&nbsp; fa-paragraph</option><option value="fa fa-sliders">&#xf1de; &nbsp;&nbsp;&nbsp; fa-sliders</option><option value="fa fa-share-alt">&#xf1e0; &nbsp;&nbsp;&nbsp; fa-share-alt</option><option value="fa fa-share-alt-square">&#xf1e1; &nbsp;&nbsp;&nbsp; fa-share-alt-square</option><option value="fa fa-bomb">&#xf1e2; &nbsp;&nbsp;&nbsp; fa-bomb</option><option value="fa fa-futbol">&#xf1e3; &nbsp;&nbsp;&nbsp; fa-futbol</option><option value="fa fa-tty">&#xf1e4; &nbsp;&nbsp;&nbsp; fa-tty</option><option value="fa fa-binoculars">&#xf1e5; &nbsp;&nbsp;&nbsp; fa-binoculars</option><option value="fa fa-plug">&#xf1e6; &nbsp;&nbsp;&nbsp; fa-plug</option><option value="fa fa-slideshare">&#xf1e7; &nbsp;&nbsp;&nbsp; fa-slideshare</option><option value="fa fa-twitch">&#xf1e8; &nbsp;&nbsp;&nbsp; fa-twitch</option><option value="fa fa-yelp">&#xf1e9; &nbsp;&nbsp;&nbsp; fa-yelp</option><option value="fa fa-newspaper">&#xf1ea; &nbsp;&nbsp;&nbsp; fa-newspaper</option><option value="fa fa-wifi">&#xf1eb; &nbsp;&nbsp;&nbsp; fa-wifi</option><option value="fa fa-calculator">&#xf1ec; &nbsp;&nbsp;&nbsp; fa-calculator</option><option value="fa fa-paypal">&#xf1ed; &nbsp;&nbsp;&nbsp; fa-paypal</option><option value="fa fa-google-wallet">&#xf1ee; &nbsp;&nbsp;&nbsp; fa-google-wallet</option><option value="fa fa-cc-visa">&#xf1f0; &nbsp;&nbsp;&nbsp; fa-cc-visa</option><option value="fa fa-cc-mastercard">&#xf1f1; &nbsp;&nbsp;&nbsp; fa-cc-mastercard</option><option value="fa fa-cc-discover">&#xf1f2; &nbsp;&nbsp;&nbsp; fa-cc-discover</option><option value="fa fa-cc-amex">&#xf1f3; &nbsp;&nbsp;&nbsp; fa-cc-amex</option><option value="fa fa-cc-paypal">&#xf1f4; &nbsp;&nbsp;&nbsp; fa-cc-paypal</option><option value="fa fa-cc-stripe">&#xf1f5; &nbsp;&nbsp;&nbsp; fa-cc-stripe</option><option value="fa fa-bell-slash">&#xf1f6; &nbsp;&nbsp;&nbsp; fa-bell-slash</option><option value="fa fa-trash">&#xf1f8; &nbsp;&nbsp;&nbsp; fa-trash</option><option value="fa fa-copyright">&#xf1f9; &nbsp;&nbsp;&nbsp; fa-copyright</option><option value="fa fa-at">&#xf1fa; &nbsp;&nbsp;&nbsp; fa-at</option><option value="fa fa-eyedropper">&#xf1fb; &nbsp;&nbsp;&nbsp; fa-eyedropper</option><option value="fa fa-paint-brush">&#xf1fc; &nbsp;&nbsp;&nbsp; fa-paint-brush</option><option value="fa fa-birthday-cake">&#xf1fd; &nbsp;&nbsp;&nbsp; fa-birthday-cake</option><option value="fa fa-area-chart">&#xf1fe; &nbsp;&nbsp;&nbsp; fa-area-chart</option><option value="fa fa-pie-chart">&#xf200; &nbsp;&nbsp;&nbsp; fa-pie-chart</option><option value="fa fa-line-chart">&#xf201; &nbsp;&nbsp;&nbsp; fa-line-chart</option><option value="fa fa-lastfm">&#xf202; &nbsp;&nbsp;&nbsp; fa-lastfm</option><option value="fa fa-lastfm-square">&#xf203; &nbsp;&nbsp;&nbsp; fa-lastfm-square</option><option value="fa fa-toggle-off">&#xf204; &nbsp;&nbsp;&nbsp; fa-toggle-off</option><option value="fa fa-toggle-on">&#xf205; &nbsp;&nbsp;&nbsp; fa-toggle-on</option><option value="fa fa-bicycle">&#xf206; &nbsp;&nbsp;&nbsp; fa-bicycle</option><option value="fa fa-bus">&#xf207; &nbsp;&nbsp;&nbsp; fa-bus</option><option value="fa fa-ioxhost">&#xf208; &nbsp;&nbsp;&nbsp; fa-ioxhost</option><option value="fa fa-angellist">&#xf209; &nbsp;&nbsp;&nbsp; fa-angellist</option><option value="fa fa-cc">&#xf20a; &nbsp;&nbsp;&nbsp; fa-cc</option><option value="fa fa-ils">&#xf20b; &nbsp;&nbsp;&nbsp; fa-ils</option><option value="fa fa-meanpath">&#xf20c; &nbsp;&nbsp;&nbsp; fa-meanpath</option><option value="fa fa-buysellads">&#xf20d; &nbsp;&nbsp;&nbsp; fa-buysellads</option><option value="fa fa-connectdevelop">&#xf20e; &nbsp;&nbsp;&nbsp; fa-connectdevelop</option><option value="fa fa-dashcube">&#xf210; &nbsp;&nbsp;&nbsp; fa-dashcube</option><option value="fa fa-forumbee">&#xf211; &nbsp;&nbsp;&nbsp; fa-forumbee</option><option value="fa fa-leanpub">&#xf212; &nbsp;&nbsp;&nbsp; fa-leanpub</option><option value="fa fa-sellsy">&#xf213; &nbsp;&nbsp;&nbsp; fa-sellsy</option><option value="fa fa-shirtsinbulk">&#xf214; &nbsp;&nbsp;&nbsp; fa-shirtsinbulk</option><option value="fa fa-simplybuilt">&#xf215; &nbsp;&nbsp;&nbsp; fa-simplybuilt</option><option value="fa fa-skyatlas">&#xf216; &nbsp;&nbsp;&nbsp; fa-skyatlas</option><option value="fa fa-cart-plus">&#xf217; &nbsp;&nbsp;&nbsp; fa-cart-plus</option><option value="fa fa-cart-arrow-down">&#xf218; &nbsp;&nbsp;&nbsp; fa-cart-arrow-down</option><option value="fa fa-diamond">&#xf219; &nbsp;&nbsp;&nbsp; fa-diamond</option><option value="fa fa-ship">&#xf21a; &nbsp;&nbsp;&nbsp; fa-ship</option><option value="fa fa-user-secret">&#xf21b; &nbsp;&nbsp;&nbsp; fa-user-secret</option><option value="fa fa-motorcycle">&#xf21c; &nbsp;&nbsp;&nbsp; fa-motorcycle</option><option value="fa fa-street-view">&#xf21d; &nbsp;&nbsp;&nbsp; fa-street-view</option><option value="fa fa-heartbeat">&#xf21e; &nbsp;&nbsp;&nbsp; fa-heartbeat</option><option value="fa fa-venus">&#xf221; &nbsp;&nbsp;&nbsp; fa-venus</option><option value="fa fa-mars">&#xf222; &nbsp;&nbsp;&nbsp; fa-mars</option><option value="fa fa-mercury">&#xf223; &nbsp;&nbsp;&nbsp; fa-mercury</option><option value="fa fa-transgender">&#xf224; &nbsp;&nbsp;&nbsp; fa-transgender</option><option value="fa fa-transgender-alt">&#xf225; &nbsp;&nbsp;&nbsp; fa-transgender-alt</option><option value="fa fa-venus-double">&#xf226; &nbsp;&nbsp;&nbsp; fa-venus-double</option><option value="fa fa-mars-double">&#xf227; &nbsp;&nbsp;&nbsp; fa-mars-double</option><option value="fa fa-venus-mars">&#xf228; &nbsp;&nbsp;&nbsp; fa-venus-mars</option><option value="fa fa-mars-stroke">&#xf229; &nbsp;&nbsp;&nbsp; fa-mars-stroke</option><option value="fa fa-mars-stroke-v">&#xf22a; &nbsp;&nbsp;&nbsp; fa-mars-stroke-v</option><option value="fa fa-mars-stroke-h">&#xf22b; &nbsp;&nbsp;&nbsp; fa-mars-stroke-h</option><option value="fa fa-neuter">&#xf22c; &nbsp;&nbsp;&nbsp; fa-neuter</option><option value="fa fa-genderless">&#xf22d; &nbsp;&nbsp;&nbsp; fa-genderless</option><option value="fa fa-facebook-official">&#xf230; &nbsp;&nbsp;&nbsp; fa-facebook-official</option><option value="fa fa-pinterest-p">&#xf231; &nbsp;&nbsp;&nbsp; fa-pinterest-p</option><option value="fa fa-whatsapp">&#xf232; &nbsp;&nbsp;&nbsp; fa-whatsapp</option><option value="fa fa-server">&#xf233; &nbsp;&nbsp;&nbsp; fa-server</option><option value="fa fa-user-plus">&#xf234; &nbsp;&nbsp;&nbsp; fa-user-plus</option><option value="fa fa-user-times">&#xf235; &nbsp;&nbsp;&nbsp; fa-user-times</option><option value="fa fa-bed">&#xf236; &nbsp;&nbsp;&nbsp; fa-bed</option><option value="fa fa-viacoin">&#xf237; &nbsp;&nbsp;&nbsp; fa-viacoin</option><option value="fa fa-train">&#xf238; &nbsp;&nbsp;&nbsp; fa-train</option><option value="fa fa-subway">&#xf239; &nbsp;&nbsp;&nbsp; fa-subway</option><option value="fa fa-medium">&#xf23a; &nbsp;&nbsp;&nbsp; fa-medium</option><option value="fa fa-y-combinator">&#xf23b; &nbsp;&nbsp;&nbsp; fa-y-combinator</option><option value="fa fa-optin-monster">&#xf23c; &nbsp;&nbsp;&nbsp; fa-optin-monster</option><option value="fa fa-opencart">&#xf23d; &nbsp;&nbsp;&nbsp; fa-opencart</option><option value="fa fa-expeditedssl">&#xf23e; &nbsp;&nbsp;&nbsp; fa-expeditedssl</option><option value="fa fa-battery-full">&#xf240; &nbsp;&nbsp;&nbsp; fa-battery-full</option><option value="fa fa-battery-three-quarters">&#xf241; &nbsp;&nbsp;&nbsp; fa-battery-three-quarters</option><option value="fa fa-battery-half">&#xf242; &nbsp;&nbsp;&nbsp; fa-battery-half</option><option value="fa fa-battery-quarter">&#xf243; &nbsp;&nbsp;&nbsp; fa-battery-quarter</option><option value="fa fa-battery-empty">&#xf244; &nbsp;&nbsp;&nbsp; fa-battery-empty</option><option value="fa fa-mouse-pointer">&#xf245; &nbsp;&nbsp;&nbsp; fa-mouse-pointer</option><option value="fa fa-i-cursor">&#xf246; &nbsp;&nbsp;&nbsp; fa-i-cursor</option><option value="fa fa-object-group">&#xf247; &nbsp;&nbsp;&nbsp; fa-object-group</option><option value="fa fa-object-ungroup">&#xf248; &nbsp;&nbsp;&nbsp; fa-object-ungroup</option><option value="fa fa-sticky-note">&#xf249; &nbsp;&nbsp;&nbsp; fa-sticky-note</option><option value="fa fa-cc-jcb">&#xf24b; &nbsp;&nbsp;&nbsp; fa-cc-jcb</option><option value="fa fa-cc-diners-club">&#xf24c; &nbsp;&nbsp;&nbsp; fa-cc-diners-club</option><option value="fa fa-clone">&#xf24d; &nbsp;&nbsp;&nbsp; fa-clone</option><option value="fa fa-balance-scale">&#xf24e; &nbsp;&nbsp;&nbsp; fa-balance-scale</option><option value="fa fa-hourglass">&#xf250; &nbsp;&nbsp;&nbsp; fa-hourglass</option><option value="fa fa-hourglass-start">&#xf251; &nbsp;&nbsp;&nbsp; fa-hourglass-start</option><option value="fa fa-hourglass-half">&#xf252; &nbsp;&nbsp;&nbsp; fa-hourglass-half</option><option value="fa fa-hourglass-end">&#xf253; &nbsp;&nbsp;&nbsp; fa-hourglass-end</option><option value="fa fa-hourglass">&#xf254; &nbsp;&nbsp;&nbsp; fa-hourglass</option><option value="fa fa-hand-rock">&#xf255; &nbsp;&nbsp;&nbsp; fa-hand-rock</option><option value="fa fa-hand-paper">&#xf256; &nbsp;&nbsp;&nbsp; fa-hand-paper</option><option value="fa fa-hand-scissors">&#xf257; &nbsp;&nbsp;&nbsp; fa-hand-scissors</option><option value="fa fa-hand-lizard">&#xf258; &nbsp;&nbsp;&nbsp; fa-hand-lizard</option><option value="fa fa-hand-spock">&#xf259; &nbsp;&nbsp;&nbsp; fa-hand-spock</option><option value="fa fa-hand-pointer">&#xf25a; &nbsp;&nbsp;&nbsp; fa-hand-pointer</option><option value="fa fa-hand-peace">&#xf25b; &nbsp;&nbsp;&nbsp; fa-hand-peace</option><option value="fa fa-trademark">&#xf25c; &nbsp;&nbsp;&nbsp; fa-trademark</option><option value="fa fa-registered">&#xf25d; &nbsp;&nbsp;&nbsp; fa-registered</option><option value="fa fa-creative-commons">&#xf25e; &nbsp;&nbsp;&nbsp; fa-creative-commons</option><option value="fa fa-gg">&#xf260; &nbsp;&nbsp;&nbsp; fa-gg</option><option value="fa fa-gg-circle">&#xf261; &nbsp;&nbsp;&nbsp; fa-gg-circle</option><option value="fa fa-tripadvisor">&#xf262; &nbsp;&nbsp;&nbsp; fa-tripadvisor</option><option value="fa fa-odnoklassniki">&#xf263; &nbsp;&nbsp;&nbsp; fa-odnoklassniki</option><option value="fa fa-odnoklassniki-square">&#xf264; &nbsp;&nbsp;&nbsp; fa-odnoklassniki-square</option><option value="fa fa-get-pocket">&#xf265; &nbsp;&nbsp;&nbsp; fa-get-pocket</option><option value="fa fa-wikipedia-w">&#xf266; &nbsp;&nbsp;&nbsp; fa-wikipedia-w</option><option value="fa fa-safari">&#xf267; &nbsp;&nbsp;&nbsp; fa-safari</option><option value="fa fa-chrome">&#xf268; &nbsp;&nbsp;&nbsp; fa-chrome</option><option value="fa fa-firefox">&#xf269; &nbsp;&nbsp;&nbsp; fa-firefox</option><option value="fa fa-opera">&#xf26a; &nbsp;&nbsp;&nbsp; fa-opera</option><option value="fa fa-internet-explorer">&#xf26b; &nbsp;&nbsp;&nbsp; fa-internet-explorer</option><option value="fa fa-television">&#xf26c; &nbsp;&nbsp;&nbsp; fa-television</option><option value="fa fa-contao">&#xf26d; &nbsp;&nbsp;&nbsp; fa-contao</option><option value="fa fa-500px">&#xf26e; &nbsp;&nbsp;&nbsp; fa-500px</option><option value="fa fa-amazon">&#xf270; &nbsp;&nbsp;&nbsp; fa-amazon</option><option value="fa fa-calendar-plus">&#xf271; &nbsp;&nbsp;&nbsp; fa-calendar-plus</option><option value="fa fa-calendar-minus">&#xf272; &nbsp;&nbsp;&nbsp; fa-calendar-minus</option><option value="fa fa-calendar-times">&#xf273; &nbsp;&nbsp;&nbsp; fa-calendar-times</option><option value="fa fa-calendar-check">&#xf274; &nbsp;&nbsp;&nbsp; fa-calendar-check</option><option value="fa fa-industry">&#xf275; &nbsp;&nbsp;&nbsp; fa-industry</option><option value="fa fa-map-pin">&#xf276; &nbsp;&nbsp;&nbsp; fa-map-pin</option><option value="fa fa-map-signs">&#xf277; &nbsp;&nbsp;&nbsp; fa-map-signs</option><option value="fa fa-map">&#xf279; &nbsp;&nbsp;&nbsp; fa-map</option><option value="fa fa-commenting">&#xf27a; &nbsp;&nbsp;&nbsp; fa-commenting</option><option value="fa fa-houzz">&#xf27c; &nbsp;&nbsp;&nbsp; fa-houzz</option><option value="fa fa-vimeo">&#xf27d; &nbsp;&nbsp;&nbsp; fa-vimeo</option><option value="fa fa-black-tie">&#xf27e; &nbsp;&nbsp;&nbsp; fa-black-tie</option><option value="fa fa-fonticons">&#xf280; &nbsp;&nbsp;&nbsp; fa-fonticons</option><option value="fa fa-reddit-alien">&#xf281; &nbsp;&nbsp;&nbsp; fa-reddit-alien</option><option value="fa fa-edge">&#xf282; &nbsp;&nbsp;&nbsp; fa-edge</option><option value="fa fa-credit-card-alt">&#xf283; &nbsp;&nbsp;&nbsp; fa-credit-card-alt</option><option value="fa fa-codiepie">&#xf284; &nbsp;&nbsp;&nbsp; fa-codiepie</option><option value="fa fa-modx">&#xf285; &nbsp;&nbsp;&nbsp; fa-modx</option><option value="fa fa-fort-awesome">&#xf286; &nbsp;&nbsp;&nbsp; fa-fort-awesome</option><option value="fa fa-usb">&#xf287; &nbsp;&nbsp;&nbsp; fa-usb</option><option value="fa fa-product-hunt">&#xf288; &nbsp;&nbsp;&nbsp; fa-product-hunt</option><option value="fa fa-mixcloud">&#xf289; &nbsp;&nbsp;&nbsp; fa-mixcloud</option><option value="fa fa-scribd">&#xf28a; &nbsp;&nbsp;&nbsp; fa-scribd</option><option value="fa fa-pause-circle">&#xf28b; &nbsp;&nbsp;&nbsp; fa-pause-circle</option><option value="fa fa-stop-circle">&#xf28d; &nbsp;&nbsp;&nbsp; fa-stop-circle</option><option value="fa fa-shopping-bag">&#xf290; &nbsp;&nbsp;&nbsp; fa-shopping-bag</option><option value="fa fa-shopping-basket">&#xf291; &nbsp;&nbsp;&nbsp; fa-shopping-basket</option><option value="fa fa-hashtag">&#xf292; &nbsp;&nbsp;&nbsp; fa-hashtag</option><option value="fa fa-bluetooth">&#xf293; &nbsp;&nbsp;&nbsp; fa-bluetooth</option><option value="fa fa-bluetooth-b">&#xf294; &nbsp;&nbsp;&nbsp; fa-bluetooth-b</option><option value="fa fa-percent">&#xf295; &nbsp;&nbsp;&nbsp; fa-percent</option><option value="fa fa-gitlab">&#xf296; &nbsp;&nbsp;&nbsp; fa-gitlab</option><option value="fa fa-wpbeginner">&#xf297; &nbsp;&nbsp;&nbsp; fa-wpbeginner</option><option value="fa fa-wpforms">&#xf298; &nbsp;&nbsp;&nbsp; fa-wpforms</option><option value="fa fa-envira">&#xf299; &nbsp;&nbsp;&nbsp; fa-envira</option><option value="fa fa-universal-access">&#xf29a; &nbsp;&nbsp;&nbsp; fa-universal-access</option><option value="fa fa-wheelchair-alt">&#xf29b; &nbsp;&nbsp;&nbsp; fa-wheelchair-alt</option><option value="fa fa-question-circle">&#xf29c; &nbsp;&nbsp;&nbsp; fa-question-circle</option><option value="fa fa-blind">&#xf29d; &nbsp;&nbsp;&nbsp; fa-blind</option><option value="fa fa-audio-description">&#xf29e; &nbsp;&nbsp;&nbsp; fa-audio-description</option><option value="fa fa-volume-control-phone">&#xf2a0; &nbsp;&nbsp;&nbsp; fa-volume-control-phone</option><option value="fa fa-braille">&#xf2a1; &nbsp;&nbsp;&nbsp; fa-braille</option><option value="fa fa-assistive-listening-systems">&#xf2a2; &nbsp;&nbsp;&nbsp; fa-assistive-listening-systems</option><option value="fa fa-american-sign-language-interpreting">&#xf2a3; &nbsp;&nbsp;&nbsp; fa-american-sign-language-interpreting</option><option value="fa fa-deaf">&#xf2a4; &nbsp;&nbsp;&nbsp; fa-deaf</option><option value="fa fa-glide">&#xf2a5; &nbsp;&nbsp;&nbsp; fa-glide</option><option value="fa fa-glide-g">&#xf2a6; &nbsp;&nbsp;&nbsp; fa-glide-g</option><option value="fa fa-sign-language">&#xf2a7; &nbsp;&nbsp;&nbsp; fa-sign-language</option><option value="fa fa-low-vision">&#xf2a8; &nbsp;&nbsp;&nbsp; fa-low-vision</option><option value="fa fa-viadeo">&#xf2a9; &nbsp;&nbsp;&nbsp; fa-viadeo</option><option value="fa fa-viadeo-square">&#xf2aa; &nbsp;&nbsp;&nbsp; fa-viadeo-square</option><option value="fa fa-snapchat">&#xf2ab; &nbsp;&nbsp;&nbsp; fa-snapchat</option><option value="fa fa-snapchat-ghost">&#xf2ac; &nbsp;&nbsp;&nbsp; fa-snapchat-ghost</option><option value="fa fa-snapchat-square">&#xf2ad; &nbsp;&nbsp;&nbsp; fa-snapchat-square</option><option value="fa fa-pied-piper">&#xf2ae; &nbsp;&nbsp;&nbsp; fa-pied-piper</option><option value="fa fa-first-order">&#xf2b0; &nbsp;&nbsp;&nbsp; fa-first-order</option><option value="fa fa-yoast">&#xf2b1; &nbsp;&nbsp;&nbsp; fa-yoast</option><option value="fa fa-themeisle">&#xf2b2; &nbsp;&nbsp;&nbsp; fa-themeisle</option><option value="fa fa-google-plus-official">&#xf2b3; &nbsp;&nbsp;&nbsp; fa-google-plus-official</option><option value="fa fa-font-awesome">&#xf2b4; &nbsp;&nbsp;&nbsp; fa-font-awesome</option><option value="fa fa-handshake">&#xf2b5; &nbsp;&nbsp;&nbsp; fa-handshake</option><option value="fa fa-envelope-open">&#xf2b6; &nbsp;&nbsp;&nbsp; fa-envelope-open</option><option value="fa fa-linode">&#xf2b8; &nbsp;&nbsp;&nbsp; fa-linode</option><option value="fa fa-address-book">&#xf2b9; &nbsp;&nbsp;&nbsp; fa-address-book</option><option value="fa fa-address-card">&#xf2bb; &nbsp;&nbsp;&nbsp; fa-address-card</option><option value="fa fa-user-circle">&#xf2bd; &nbsp;&nbsp;&nbsp; fa-user-circle</option><option value="fa fa-id-badge">&#xf2c1; &nbsp;&nbsp;&nbsp; fa-id-badge</option><option value="fa fa-id-card">&#xf2c2; &nbsp;&nbsp;&nbsp; fa-id-card</option><option value="fa fa-quora">&#xf2c4; &nbsp;&nbsp;&nbsp; fa-quora</option><option value="fa fa-free-code-camp">&#xf2c5; &nbsp;&nbsp;&nbsp; fa-free-code-camp</option><option value="fa fa-telegram">&#xf2c6; &nbsp;&nbsp;&nbsp; fa-telegram</option><option value="fa fa-thermometer-full">&#xf2c7; &nbsp;&nbsp;&nbsp; fa-thermometer-full</option><option value="fa fa-thermometer-three-quarters">&#xf2c8; &nbsp;&nbsp;&nbsp; fa-thermometer-three-quarters</option><option value="fa fa-thermometer-half">&#xf2c9; &nbsp;&nbsp;&nbsp; fa-thermometer-half</option><option value="fa fa-thermometer-quarter">&#xf2ca; &nbsp;&nbsp;&nbsp; fa-thermometer-quarter</option><option value="fa fa-thermometer-empty">&#xf2cb; &nbsp;&nbsp;&nbsp; fa-thermometer-empty</option><option value="fa fa-shower">&#xf2cc; &nbsp;&nbsp;&nbsp; fa-shower</option><option value="fa fa-bath">&#xf2cd; &nbsp;&nbsp;&nbsp; fa-bath</option><option value="fa fa-podcast">&#xf2ce; &nbsp;&nbsp;&nbsp; fa-podcast</option><option value="fa fa-window-maximize">&#xf2d0; &nbsp;&nbsp;&nbsp; fa-window-maximize</option><option value="fa fa-window-minimize">&#xf2d1; &nbsp;&nbsp;&nbsp; fa-window-minimize</option><option value="fa fa-window-restore">&#xf2d2; &nbsp;&nbsp;&nbsp; fa-window-restore</option><option value="fa fa-window-close">&#xf2d3; &nbsp;&nbsp;&nbsp; fa-window-close</option><option value="fa fa-bandcamp">&#xf2d5; &nbsp;&nbsp;&nbsp; fa-bandcamp</option><option value="fa fa-grav">&#xf2d6; &nbsp;&nbsp;&nbsp; fa-grav</option><option value="fa fa-etsy">&#xf2d7; &nbsp;&nbsp;&nbsp; fa-etsy</option><option value="fa fa-imdb">&#xf2d8; &nbsp;&nbsp;&nbsp; fa-imdb</option><option value="fa fa-ravelry">&#xf2d9; &nbsp;&nbsp;&nbsp; fa-ravelry</option><option value="fa fa-eercast">&#xf2da; &nbsp;&nbsp;&nbsp; fa-eercast</option><option value="fa fa-microchip">&#xf2db; &nbsp;&nbsp;&nbsp; fa-microchip</option><option value="fa fa-snowflake">&#xf2dc; &nbsp;&nbsp;&nbsp; fa-snowflake</option><option value="fa fa-superpowers">&#xf2dd; &nbsp;&nbsp;&nbsp; fa-superpowers</option><option value="fa fa-wpexplorer">&#xf2de; &nbsp;&nbsp;&nbsp; fa-wpexplorer</option><option value="fa fa-meetup">&#xf2e0; &nbsp;&nbsp;&nbsp; fa-meetup</option></select></div><div class="col-2 ms-3"><input type="text" class="form-control fs-14" id="sub_menu_route_'+i1+'" name="sub_menu_route['+i1+']" placeholder="Submenu Route" /></div><div class="col-2 ms-1 mt-1 px-2"><div class="form-check-label fs-12 float-start w-85">Publish Submenu</div><div class="mb-0 mh-0"><div class="form-check form-check-inline fs-12 rdo-align"><input class="form-check-input" id="inlineRadio_'+i1+'" type="radio" name="submenu_publish['+i1+']" value="1" checked><label class="form-check-label" for="inlineRadio_'+i1+'">Yes</label></div><div class="form-check form-check-inline fs-12 rdo-align"><input class="form-check-input" id="inlineRadio_'+i1+'" type="radio" name="submenu_publish['+i1+']" value="0"><label class="form-check-label" for="inlineRadio_'+i1+'">No</label></div></div></div><div class="col-2 ms-0 mt-1 px-2"><div class="form-check-label fs-12 float-start w-75">Only Admin <br/>Access</div><div class="mb-0"><div class="form-check form-check-inline fs-12 rdo-align"><input class="form-check-input" id="inlineRadio_'+i1+'" type="radio" name="admin_submenu['+i1+']" value="1"><label class="form-check-label" for="inlineRadio_'+i1+'">Yes</label></div><div class="form-check form-check-inline fs-12 rdo-align"><input class="form-check-input" id="inlineRadio_'+i1+'" type="radio" name="admin_submenu['+i1+']" value="0" checked><label class="form-check-label" for="inlineRadio_'+i1+'">No</label></div></div></div></li>');
+    $('#addr'+i1).html('<li class="row ui-state-default move-cursor m-0 mb-2 flex_nowrap radius-5" ><div class="col-1"><input class="form-check-input no-radius select-item" type="checkbox" name="delSubMenu"><label class="form-check-label"></label><span class="position fs-14 p-0">'+j1+'</span><input type="hidden" name="sub_menu_old_order[]" id="sub_menu_old_order_'+i1+'" value="'+j1+'"/><input type="hidden" name="sub_menu_order[]" id="sub_menu_order_'+i1+'" value="'+j1+'"/><input type="hidden" name="sub_menu_sequence['+i1+']" class="sub_menu_sequence" value="'+j1+'" /></div><div class="col-3"><input type="text" class="form-control fs-14" id="sub_menu_title_'+i1+'" name="sub_menu_title['+i1+']" placeholder="Submenu Title" /></div><div class="col-2"><select class="form-select select2" name="sub_menu_icon['+i1+']" id="sub_menu_icon_'+i1+'"><option value="" style="text-transform: capitalize!important;">Select Icon</option><option value="fa fa-glass">&#xf000; &nbsp;&nbsp;&nbsp; fa-glass</option><option value="fa fa-music">&#xf001; &nbsp;&nbsp;&nbsp; fa-music</option><option value="fa fa-search">&#xf002; &nbsp;&nbsp;&nbsp; fa-search</option><option value="fa fa-envelope">&#xf003; &nbsp;&nbsp;&nbsp; fa-envelope</option><option value="fa fa-heart">&#xf004; &nbsp;&nbsp;&nbsp; fa-heart</option><option value="fa fa-star">&#xf005; &nbsp;&nbsp;&nbsp; fa-star</option><option value="fa fa-user">&#xf007; &nbsp;&nbsp;&nbsp; fa-user</option><option value="fa fa-film">&#xf008; &nbsp;&nbsp;&nbsp; fa-film</option><option value="fa fa-th-large">&#xf009; &nbsp;&nbsp;&nbsp; fa-th-large</option><option value="fa fa-th">&#xf00a; &nbsp;&nbsp;&nbsp; fa-th</option><option value="fa fa-th-list">&#xf00b; &nbsp;&nbsp;&nbsp; fa-th-list</option><option value="fa fa-check">&#xf00c; &nbsp;&nbsp;&nbsp; fa-check</option><option value="fa fa-times">&#xf00d; &nbsp;&nbsp;&nbsp; fa-times</option><option value="fa fa-search-plus">&#xf00e; &nbsp;&nbsp;&nbsp; fa-search-plus</option><option value="fa fa-search-minus">&#xf010; &nbsp;&nbsp;&nbsp; fa-search-minus</option><option value="fa fa-power-off">&#xf011; &nbsp;&nbsp;&nbsp; fa-power-off</option><option value="fa fa-signal">&#xf012; &nbsp;&nbsp;&nbsp; fa-signal</option><option value="fa fa-cog">&#xf013; &nbsp;&nbsp;&nbsp; fa-cog</option><option value="fa fa-home">&#xf015; &nbsp;&nbsp;&nbsp; fa-home</option><option value="fa fa-file">&#xf016; &nbsp;&nbsp;&nbsp; fa-file</option><option value="fa fa-clock">&#xf017; &nbsp;&nbsp;&nbsp; fa-clock</option><option value="fa fa-road">&#xf018; &nbsp;&nbsp;&nbsp; fa-road</option><option value="fa fa-download">&#xf019; &nbsp;&nbsp;&nbsp; fa-download</option><option value="fa fa-arrow-circle-o-down">&#xf01a; &nbsp;&nbsp;&nbsp; fa-arrow-circle-o-down</option><option value="fa fa-arrow-circle-o-up">&#xf01b; &nbsp;&nbsp;&nbsp; fa-arrow-circle-o-up</option><option value="fa fa-inbox">&#xf01c; &nbsp;&nbsp;&nbsp; fa-inbox</option><option value="fa fa-play-circle">&#xf01d; &nbsp;&nbsp;&nbsp; fa-play-circle</option><option value="fa fa-repeat">&#xf01e; &nbsp;&nbsp;&nbsp; fa-repeat</option><option value="fa fa-refresh">&#xf021; &nbsp;&nbsp;&nbsp; fa-refresh</option><option value="fa fa-list-alt">&#xf022; &nbsp;&nbsp;&nbsp; fa-list-alt</option><option value="fa fa-lock">&#xf023; &nbsp;&nbsp;&nbsp; fa-lock</option><option value="fa fa-flag">&#xf024; &nbsp;&nbsp;&nbsp; fa-flag</option><option value="fa fa-headphones">&#xf025; &nbsp;&nbsp;&nbsp; fa-headphones</option><option value="fa fa-volume-off">&#xf026; &nbsp;&nbsp;&nbsp; fa-volume-off</option><option value="fa fa-volume-down">&#xf027; &nbsp;&nbsp;&nbsp; fa-volume-down</option><option value="fa fa-volume-up">&#xf028; &nbsp;&nbsp;&nbsp; fa-volume-up</option><option value="fa fa-qrcode">&#xf029; &nbsp;&nbsp;&nbsp; fa-qrcode</option><option value="fa fa-barcode">&#xf02a; &nbsp;&nbsp;&nbsp; fa-barcode</option><option value="fa fa-tag">&#xf02b; &nbsp;&nbsp;&nbsp; fa-tag</option><option value="fa fa-tags">&#xf02c; &nbsp;&nbsp;&nbsp; fa-tags</option><option value="fa fa-book">&#xf02d; &nbsp;&nbsp;&nbsp; fa-book</option><option value="fa fa-bookmark">&#xf02e; &nbsp;&nbsp;&nbsp; fa-bookmark</option><option value="fa fa-print">&#xf02f; &nbsp;&nbsp;&nbsp; fa-print</option><option value="fa fa-camera">&#xf030; &nbsp;&nbsp;&nbsp; fa-camera</option><option value="fa fa-font">&#xf031; &nbsp;&nbsp;&nbsp; fa-font</option><option value="fa fa-bold">&#xf032; &nbsp;&nbsp;&nbsp; fa-bold</option><option value="fa fa-italic">&#xf033; &nbsp;&nbsp;&nbsp; fa-italic</option><option value="fa fa-text-height">&#xf034; &nbsp;&nbsp;&nbsp; fa-text-height</option><option value="fa fa-text-width">&#xf035; &nbsp;&nbsp;&nbsp; fa-text-width</option><option value="fa fa-align-left">&#xf036; &nbsp;&nbsp;&nbsp; fa-align-left</option><option value="fa fa-align-center">&#xf037; &nbsp;&nbsp;&nbsp; fa-align-center</option><option value="fa fa-align-right">&#xf038; &nbsp;&nbsp;&nbsp; fa-align-right</option><option value="fa fa-align-justify">&#xf039; &nbsp;&nbsp;&nbsp; fa-align-justify</option><option value="fa fa-list">&#xf03a; &nbsp;&nbsp;&nbsp; fa-list</option><option value="fa fa-outdent">&#xf03b; &nbsp;&nbsp;&nbsp; fa-outdent</option><option value="fa fa-indent">&#xf03c; &nbsp;&nbsp;&nbsp; fa-indent</option><option value="fa fa-video-camera">&#xf03d; &nbsp;&nbsp;&nbsp; fa-video-camera</option><option value="fa fa-picture">&#xf03e; &nbsp;&nbsp;&nbsp; fa-picture</option><option value="fa fa-pencil">&#xf040; &nbsp;&nbsp;&nbsp; fa-pencil</option><option value="fa fa-map-marker">&#xf041; &nbsp;&nbsp;&nbsp; fa-map-marker</option><option value="fa fa-adjust">&#xf042; &nbsp;&nbsp;&nbsp; fa-adjust</option><option value="fa fa-tint">&#xf043; &nbsp;&nbsp;&nbsp; fa-tint</option><option value="fa fa-pencil-square">&#xf044; &nbsp;&nbsp;&nbsp; fa-pencil-square</option><option value="fa fa-share-square">&#xf045; &nbsp;&nbsp;&nbsp; fa-share-square</option><option value="fa fa-check-square">&#xf046; &nbsp;&nbsp;&nbsp; fa-check-square</option><option value="fa fa-arrows">&#xf047; &nbsp;&nbsp;&nbsp; fa-arrows</option><option value="fa fa-step-backward">&#xf048; &nbsp;&nbsp;&nbsp; fa-step-backward</option><option value="fa fa-fast-backward">&#xf049; &nbsp;&nbsp;&nbsp; fa-fast-backward</option><option value="fa fa-backward">&#xf04a; &nbsp;&nbsp;&nbsp; fa-backward</option><option value="fa fa-play">&#xf04b; &nbsp;&nbsp;&nbsp; fa-play</option><option value="fa fa-pause">&#xf04c; &nbsp;&nbsp;&nbsp; fa-pause</option><option value="fa fa-stop">&#xf04d; &nbsp;&nbsp;&nbsp; fa-stop</option><option value="fa fa-forward">&#xf04e; &nbsp;&nbsp;&nbsp; fa-forward</option><option value="fa fa-fast-forward">&#xf050; &nbsp;&nbsp;&nbsp; fa-fast-forward</option><option value="fa fa-step-forward">&#xf051; &nbsp;&nbsp;&nbsp; fa-step-forward</option><option value="fa fa-eject">&#xf052; &nbsp;&nbsp;&nbsp; fa-eject</option><option value="fa fa-chevron-left">&#xf053; &nbsp;&nbsp;&nbsp; fa-chevron-left</option><option value="fa fa-chevron-right">&#xf054; &nbsp;&nbsp;&nbsp; fa-chevron-right</option><option value="fa fa-plus-circle">&#xf055; &nbsp;&nbsp;&nbsp; fa-plus-circle</option><option value="fa fa-minus-circle">&#xf056; &nbsp;&nbsp;&nbsp; fa-minus-circle</option><option value="fa fa-times-circle">&#xf057; &nbsp;&nbsp;&nbsp; fa-times-circle</option><option value="fa fa-check-circle">&#xf058; &nbsp;&nbsp;&nbsp; fa-check-circle</option><option value="fa fa-question-circle">&#xf059; &nbsp;&nbsp;&nbsp; fa-question-circle</option><option value="fa fa-info-circle">&#xf05a; &nbsp;&nbsp;&nbsp; fa-info-circle</option><option value="fa fa-crosshairs">&#xf05b; &nbsp;&nbsp;&nbsp; fa-crosshairs</option><option value="fa fa-times-circle">&#xf05c; &nbsp;&nbsp;&nbsp; fa-times-circle</option><option value="fa fa-check-circle">&#xf05d; &nbsp;&nbsp;&nbsp; fa-check-circle</option><option value="fa fa-ban">&#xf05e; &nbsp;&nbsp;&nbsp; fa-ban</option><option value="fa fa-arrow-left">&#xf060; &nbsp;&nbsp;&nbsp; fa-arrow-left</option><option value="fa fa-arrow-right">&#xf061; &nbsp;&nbsp;&nbsp; fa-arrow-right</option><option value="fa fa-arrow-up">&#xf062; &nbsp;&nbsp;&nbsp; fa-arrow-up</option><option value="fa fa-arrow-down">&#xf063; &nbsp;&nbsp;&nbsp; fa-arrow-down</option><option value="fa fa-share">&#xf064; &nbsp;&nbsp;&nbsp; fa-share</option><option value="fa fa-expand">&#xf065; &nbsp;&nbsp;&nbsp; fa-expand</option><option value="fa fa-compress">&#xf066; &nbsp;&nbsp;&nbsp; fa-compress</option><option value="fa fa-plus">&#xf067; &nbsp;&nbsp;&nbsp; fa-plus</option><option value="fa fa-minus">&#xf068; &nbsp;&nbsp;&nbsp; fa-minus</option><option value="fa fa-asterisk">&#xf069; &nbsp;&nbsp;&nbsp; fa-asterisk</option><option value="fa fa-exclamation-circle">&#xf06a; &nbsp;&nbsp;&nbsp; fa-exclamation-circle</option><option value="fa fa-gift">&#xf06b; &nbsp;&nbsp;&nbsp; fa-gift</option><option value="fa fa-leaf">&#xf06c; &nbsp;&nbsp;&nbsp; fa-leaf</option><option value="fa fa-fire">&#xf06d; &nbsp;&nbsp;&nbsp; fa-fire</option><option value="fa fa-eye">&#xf06e; &nbsp;&nbsp;&nbsp; fa-eye</option><option value="fa fa-eye-slash">&#xf070; &nbsp;&nbsp;&nbsp; fa-eye-slash</option><option value="fa fa-exclamation-triangle">&#xf071; &nbsp;&nbsp;&nbsp; fa-exclamation-triangle</option><option value="fa fa-plane">&#xf072; &nbsp;&nbsp;&nbsp; fa-plane</option><option value="fa fa-calendar">&#xf073; &nbsp;&nbsp;&nbsp; fa-calendar</option><option value="fa fa-random">&#xf074; &nbsp;&nbsp;&nbsp; fa-random</option><option value="fa fa-comment">&#xf075; &nbsp;&nbsp;&nbsp; fa-comment</option><option value="fa fa-magnet">&#xf076; &nbsp;&nbsp;&nbsp; fa-magnet</option><option value="fa fa-chevron-up">&#xf077; &nbsp;&nbsp;&nbsp; fa-chevron-up</option><option value="fa fa-chevron-down">&#xf078; &nbsp;&nbsp;&nbsp; fa-chevron-down</option><option value="fa fa-retweet">&#xf079; &nbsp;&nbsp;&nbsp; fa-retweet</option><option value="fa fa-shopping-cart">&#xf07a; &nbsp;&nbsp;&nbsp; fa-shopping-cart</option><option value="fa fa-folder">&#xf07b; &nbsp;&nbsp;&nbsp; fa-folder</option><option value="fa fa-folder-open">&#xf07c; &nbsp;&nbsp;&nbsp; fa-folder-open</option><option value="fa fa-arrows-v">&#xf07d; &nbsp;&nbsp;&nbsp; fa-arrows-v</option><option value="fa fa-arrows-h">&#xf07e; &nbsp;&nbsp;&nbsp; fa-arrows-h</option><option value="fa fa-bar-chart">&#xf080; &nbsp;&nbsp;&nbsp; fa-bar-chart</option><option value="fa fa-twitter-square">&#xf081; &nbsp;&nbsp;&nbsp; fa-twitter-square</option><option value="fa fa-facebook-square">&#xf082; &nbsp;&nbsp;&nbsp; fa-facebook-square</option><option value="fa fa-camera-retro">&#xf083; &nbsp;&nbsp;&nbsp; fa-camera-retro</option><option value="fa fa-key">&#xf084; &nbsp;&nbsp;&nbsp; fa-key</option><option value="fa fa-cogs">&#xf085; &nbsp;&nbsp;&nbsp; fa-cogs</option><option value="fa fa-comments">&#xf086; &nbsp;&nbsp;&nbsp;fa-comments </option><option value="fa fa-thumbs-o-up">&#xf087; &nbsp;&nbsp;&nbsp; fa-thumbs-o-up</option><option value="fa fa-thumbs-o-down">&#xf088; &nbsp;&nbsp;&nbsp; fa-thumbs-o-down</option><option value="fa fa-star-half">&#xf089; &nbsp;&nbsp;&nbsp; fa-star-half</option><option value="fa fa-heart">&#xf08a; &nbsp;&nbsp;&nbsp; fa-heart</option><option value="fa fa-sign-out">&#xf08b; &nbsp;&nbsp;&nbsp; fa-sign-out</option><option value="fa fa-linkedin-square">&#xf08c; &nbsp;&nbsp;&nbsp; fa-linkedin-square</option><option value="fa fa-thumb-tack">&#xf08d; &nbsp;&nbsp;&nbsp; fa-thumb-tack</option><option value="fa fa-external-link">&#xf08e; &nbsp;&nbsp;&nbsp; fa-external-link</option><option value="fa fa-sign-in">&#xf090; &nbsp;&nbsp;&nbsp; fa-sign-in</option><option value="fa fa-trophy">&#xf091; &nbsp;&nbsp;&nbsp; fa-trophy</option><option value="fa fa-github-square">&#xf092; &nbsp;&nbsp;&nbsp; fa-github-square</option><option value="fa fa-upload">&#xf093; &nbsp;&nbsp;&nbsp; fa-upload</option><option value="fa fa-lemon">&#xf094; &nbsp;&nbsp;&nbsp; fa-lemon</option><option value="fa fa-phone">&#xf095; &nbsp;&nbsp;&nbsp; fa-phone</option><option value="fa fa-square">&#xf096; &nbsp;&nbsp;&nbsp; fa-square</option><option value="fa fa-bookmark">&#xf097; &nbsp;&nbsp;&nbsp; fa-bookmark</option><option value="fa fa-phone-square">&#xf098; &nbsp;&nbsp;&nbsp; fa-phone-square</option><option value="fa fa-twitter">&#xf099; &nbsp;&nbsp;&nbsp; fa-twitter</option><option value="fa fa-facebook">&#xf09a; &nbsp;&nbsp;&nbsp; fa-facebook</option><option value="fa fa-github">&#xf09b; &nbsp;&nbsp;&nbsp; fa-github</option><option value="fa fa-unlock">&#xf09c; &nbsp;&nbsp;&nbsp; fa-unlock</option><option value="fa fa-credit-card">&#xf09d; &nbsp;&nbsp;&nbsp; fa-credit-card</option><option value="fa fa-rss">&#xf09e; &nbsp;&nbsp;&nbsp; fa-rss</option><option value="fa fa-hdd">&#xf0a0; &nbsp;&nbsp;&nbsp; fa-hdd</option><option value="fa fa-bullhorn">&#xf0a1; &nbsp;&nbsp;&nbsp; fa-bullhorn</option><option value="fa fa-bell">&#xf0f3; &nbsp;&nbsp;&nbsp; fa-bell</option><option value="fa fa-certificate">&#xf0a3; &nbsp;&nbsp;&nbsp; fa-certificate</option><option value="fa fa-hand-o-right">&#xf0a4; &nbsp;&nbsp;&nbsp; fa-hand-o-right</option><option value="fa fa-hand-o-left">&#xf0a5; &nbsp;&nbsp;&nbsp; fa-hand-o-left</option><option value="fa fa-hand-o-up">&#xf0a6; &nbsp;&nbsp;&nbsp; fa-hand-o-up</option><option value="fa fa-hand-o-down">&#xf0a7; &nbsp;&nbsp;&nbsp; fa-hand-o-down</option><option value="fa fa-arrow-circle-left">&#xf0a8; &nbsp;&nbsp;&nbsp; fa-arrow-circle-left</option><option value="fa fa-arrow-circle-right">&#xf0a9; &nbsp;&nbsp;&nbsp; fa-arrow-circle-right</option><option value="fa fa-arrow-circle-up">&#xf0aa; &nbsp;&nbsp;&nbsp; fa-arrow-circle-up</option><option value="fa fa-arrow-circle-down">&#xf0ab; &nbsp;&nbsp;&nbsp; fa-arrow-circle-down</option><option value="fa fa-globe">&#xf0ac; &nbsp;&nbsp;&nbsp; fa-globe</option><option value="fa fa-wrench">&#xf0ad; &nbsp;&nbsp;&nbsp; fa-wrench</option><option value="fa fa-tasks">&#xf0ae; &nbsp;&nbsp;&nbsp; fa-tasks</option><option value="fa fa-filter">&#xf0b0; &nbsp;&nbsp;&nbsp; fa-filter</option><option value="fa fa-briefcase">&#xf0b1; &nbsp;&nbsp;&nbsp;fa-briefcase </option><option value="fa fa-arrows-alt">&#xf0b2; &nbsp;&nbsp;&nbsp; fa-arrows-alt</option><option value="fa fa-users">&#xf0c0; &nbsp;&nbsp;&nbsp; fa-users</option><option value="fa fa-link">&#xf0c1; &nbsp;&nbsp;&nbsp; fa-link</option><option value="fa fa-cloud">&#xf0c2; &nbsp;&nbsp;&nbsp; fa-cloud</option><option value="fa fa-flask">&#xf0c3; &nbsp;&nbsp;&nbsp; fa-flask</option><option value="fa fa-scissors">&#xf0c4; &nbsp;&nbsp;&nbsp; fa-scissors</option><option value="fa fa-files">&#xf0c5; &nbsp;&nbsp;&nbsp; fa-files</option><option value="fa fa-paperclip">&#xf0c6; &nbsp;&nbsp;&nbsp; fa-paperclip</option><option value="fa fa-floppy">&#xf0c7; &nbsp;&nbsp;&nbsp; fa-floppy</option><option value="fa fa-square">&#xf0c8; &nbsp;&nbsp;&nbsp; fa-square</option><option value="fa fa-bars">&#xf0c9; &nbsp;&nbsp;&nbsp; fa-bars</option><option value="fa fa-list-ul">&#xf0ca; &nbsp;&nbsp;&nbsp; fa-list-ul</option><option value="fa fa-list-ol">&#xf0cb; &nbsp;&nbsp;&nbsp; fa-list-ol</option><option value="fa fa-strikethrough">&#xf0cc; &nbsp;&nbsp;&nbsp; fa-strikethrough</option><option value="fa fa-underline">&#xf0cd; &nbsp;&nbsp;&nbsp; fa-underline</option><option value="fa fa-table">&#xf0ce; &nbsp;&nbsp;&nbsp; fa-table</option><option value="fa fa-magic">&#xf0d0; &nbsp;&nbsp;&nbsp; fa-magic</option><option value="fa fa-truck">&#xf0d1; &nbsp;&nbsp;&nbsp; fa-truck</option><option value="fa fa-pinterest">&#xf0d2; &nbsp;&nbsp;&nbsp;fa-pinterest </option><option value="fa fa-pinterest-square">&#xf0d3; &nbsp;&nbsp;&nbsp; fa-pinterest-square</option><option value="fa fa-google-plus-square">&#xf0d4; &nbsp;&nbsp;&nbsp; fa-google-plus-square</option><option value="fa fa-google-plus">&#xf0d5; &nbsp;&nbsp;&nbsp; fa-google-plus</option><option value="fa fa-money">&#xf0d6; &nbsp;&nbsp;&nbsp; fa-money</option><option value="fa fa-caret-down">&#xf0d7; &nbsp;&nbsp;&nbsp; fa-caret-down</option><option value="fa fa-caret-up">&#xf0d8; &nbsp;&nbsp;&nbsp; fa-caret-up</option><option value="fa fa-caret-left">&#xf0d9; &nbsp;&nbsp;&nbsp; fa-caret-left</option><option value="fa fa-caret-right">&#xf0da; &nbsp;&nbsp;&nbsp; fa-caret-right</option><option value="fa fa-columns">&#xf0db; &nbsp;&nbsp;&nbsp; fa-columns</option><option value="fa fa-sort">&#xf0dc; &nbsp;&nbsp;&nbsp; fa-sort</option><option value="fa fa-sort-desc">&#xf0dd; &nbsp;&nbsp;&nbsp; fa-sort-desc</option><option value="fa fa-sort-asc">&#xf0de; &nbsp;&nbsp;&nbsp; fa-sort-asc</option><option value="fa fa-envelope">&#xf0e0; &nbsp;&nbsp;&nbsp; fa-envelope</option><option value="fa fa-linkedin">&#xf0e1; &nbsp;&nbsp;&nbsp; fa-linkedin</option><option value="fa fa-undo">&#xf0e2; &nbsp;&nbsp;&nbsp; fa-undo</option><option value="fa fa-gavel">&#xf0e3; &nbsp;&nbsp;&nbsp; fa-gavel</option><option value="fa fa-tachometer">&#xf0e4; &nbsp;&nbsp;&nbsp; fa-tachometer</option><option value="fa fa-comment">&#xf0e5; &nbsp;&nbsp;&nbsp;fa-comment-o </option><option value="fa fa-comments">&#xf0e6; &nbsp;&nbsp;&nbsp; fa-comments</option><option value="fa fa-bolt">&#xf0e7; &nbsp;&nbsp;&nbsp; fa-bolt</option><option value="fa fa-sitemap">&#xf0e8; &nbsp;&nbsp;&nbsp; fa-sitemap</option><option value="fa fa-umbrella">&#xf0e9; &nbsp;&nbsp;&nbsp; fa-umbrella</option><option value="fa fa-clipboard">&#xf0ea; &nbsp;&nbsp;&nbsp; fa-clipboard</option><option value="fa fa-lightbulb">&#xf0eb; &nbsp;&nbsp;&nbsp; fa-lightbulb</option><option value="fa fa-exchange">&#xf0ec; &nbsp;&nbsp;&nbsp; fa-exchange</option><option value="fa fa-cloud-download">&#xf0ed; &nbsp;&nbsp;&nbsp; fa-cloud-download</option><option value="fa fa-cloud-upload">&#xf0ee; &nbsp;&nbsp;&nbsp; fa-cloud-upload</option><option value="fa fa-user-md">&#xf0f0; &nbsp;&nbsp;&nbsp; fa-user-md</option><option value="fa fa-stethoscope">&#xf0f1; &nbsp;&nbsp;&nbsp; fa-stethoscope</option><option value="fa fa-suitcase">&#xf0f2; &nbsp;&nbsp;&nbsp; fa-suitcase</option><option value="fa fa-bell">&#xf0a2; &nbsp;&nbsp;&nbsp; fa-bell</option><option value="fa fa-coffee">&#xf0f4; &nbsp;&nbsp;&nbsp; fa-coffee</option><option value="fa fa-cutlery">&#xf0f5; &nbsp;&nbsp;&nbsp; fa-cutlery</option><option value="fa fa-file-text">&#xf0f6; &nbsp;&nbsp;&nbsp; fa-file-text</option><option value="fa fa-building">&#xf0f7; &nbsp;&nbsp;&nbsp; fa-building</option><option value="fa fa-hospital">&#xf0f8; &nbsp;&nbsp;&nbsp; fa-hospital</option><option value="fa fa-ambulance">&#xf0f9; &nbsp;&nbsp;&nbsp; fa-ambulance</option><option value="fa fa-medkit">&#xf0fa; &nbsp;&nbsp;&nbsp; fa-medkit</option><option value="fa fa-fighter-jet">&#xf0fb; &nbsp;&nbsp;&nbsp; fa-fighter-jet</option><option value="fa fa-beer">&#xf0fc; &nbsp;&nbsp;&nbsp; fa-beer</option><option value="fa fa-h-square">&#xf0fd; &nbsp;&nbsp;&nbsp; fa-h-square</option><option value="fa fa-plus-square">&#xf0fe; &nbsp;&nbsp;&nbsp; fa-plus-square</option><option value="fa fa-angle-double-left">&#xf100; &nbsp;&nbsp;&nbsp; fa-angle-double-left</option><option value="fa fa-angle-double-right">&#xf101; &nbsp;&nbsp;&nbsp; fa-angle-double-right</option><option value="fa fa-angle-double-up">&#xf102; &nbsp;&nbsp;&nbsp; fa-angle-double-up</option><option value="fa fa-angle-double-down">&#xf103; &nbsp;&nbsp;&nbsp; fa-angle-double-down</option><option value="fa fa-angle-left">&#xf104; &nbsp;&nbsp;&nbsp; fa-angle-left</option><option value="fa fa-angle-right">&#xf105; &nbsp;&nbsp;&nbsp; fa-angle-right</option><option value="fa fa-angle-up">&#xf106; &nbsp;&nbsp;&nbsp; fa-angle-up</option><option value="fa fa-angle-down">&#xf107; &nbsp;&nbsp;&nbsp; fa-angle-down</option><option value="fa fa-desktop">&#xf108; &nbsp;&nbsp;&nbsp; fa-desktop</option><option value="fa fa-laptop">&#xf109; &nbsp;&nbsp;&nbsp; fa-laptop</option><option value="fa fa-tablet">&#xf10a; &nbsp;&nbsp;&nbsp; fa-tablet</option><option value="fa fa-mobile">&#xf10b; &nbsp;&nbsp;&nbsp; fa-mobile</option><option value="fa fa-circle">&#xf10c; &nbsp;&nbsp;&nbsp;fa-circle-o </option><option value="fa fa-quote-left">&#xf10d; &nbsp;&nbsp;&nbsp; fa-quote-left</option><option value="fa fa-quote-right">&#xf10e; &nbsp;&nbsp;&nbsp; fa-quote-right</option><option value="fa fa-spinner">&#xf110; &nbsp;&nbsp;&nbsp; fa-spinner</option><option value="fa fa-circle">&#xf111; &nbsp;&nbsp;&nbsp; fa-circle</option><option value="fa fa-reply">&#xf112; &nbsp;&nbsp;&nbsp; fa-reply</option><option value="fa fa-github-alt">&#xf113; &nbsp;&nbsp;&nbsp; fa-github-alt</option><option value="fa fa-folder">&#xf114; &nbsp;&nbsp;&nbsp; fa-folder</option><option value="fa fa-folder-open">&#xf115; &nbsp;&nbsp;&nbsp; fa-folder-open</option><option value="fa fa-smile">&#xf118; &nbsp;&nbsp;&nbsp; fa-smile</option><option value="fa fa-frown">&#xf119; &nbsp;&nbsp;&nbsp; fa-frown</option><option value="fa fa-meh">&#xf11a; &nbsp;&nbsp;&nbsp; fa-meh</option><option value="fa fa-gamepad">&#xf11b; &nbsp;&nbsp;&nbsp; fa-gamepad</option><option value="fa fa-keyboard">&#xf11c; &nbsp;&nbsp;&nbsp; fa-keyboard</option><option value="fa fa-flag">&#xf11d; &nbsp;&nbsp;&nbsp; fa-flag</option><option value="fa fa-flag-checkered">&#xf11e; &nbsp;&nbsp;&nbsp; fa-flag-checkered</option><option value="fa fa-terminal">&#xf120; &nbsp;&nbsp;&nbsp; fa-terminal</option><option value="fa fa-code">&#xf121; &nbsp;&nbsp;&nbsp; fa-code</option><option value="fa fa-reply-all">&#xf122; &nbsp;&nbsp;&nbsp; fa-reply-all</option><option value="fa fa-location-arrow">&#xf124; &nbsp;&nbsp;&nbsp; fa-location-arrow</option><option value="fa fa-crop">&#xf125; &nbsp;&nbsp;&nbsp; fa-crop</option><option value="fa fa-code-fork">&#xf126; &nbsp;&nbsp;&nbsp; fa-code-fork</option><option value="fa fa-chain-broken">&#xf127; &nbsp;&nbsp;&nbsp; fa-chain-broken</option><option value="fa fa-question">&#xf128; &nbsp;&nbsp;&nbsp; fa-question</option><option value="fa fa-info">&#xf129; &nbsp;&nbsp;&nbsp; fa-info</option><option value="fa fa-exclamation">&#xf12a; &nbsp;&nbsp;&nbsp; fa-exclamation</option><option value="fa fa-superscript">&#xf12b; &nbsp;&nbsp;&nbsp; fa-superscript</option><option value="fa fa-subscript">&#xf12c; &nbsp;&nbsp;&nbsp; fa-subscript</option><option value="fa fa-eraser">&#xf12d; &nbsp;&nbsp;&nbsp; fa-eraser</option><option value="fa fa-puzzle-piece">&#xf12e; &nbsp;&nbsp;&nbsp; fa-puzzle-piece</option><option value="fa fa-microphone">&#xf130; &nbsp;&nbsp;&nbsp; fa-microphone</option><option value="fa fa-microphone-slash">&#xf131; &nbsp;&nbsp;&nbsp; fa-microphone-slash</option><option value="fa fa-shield">&#xf132; &nbsp;&nbsp;&nbsp; fa-shield</option><option value="fa fa-calendar">&#xf133; &nbsp;&nbsp;&nbsp; fa-calendar</option><option value="fa fa-fire-extinguisher">&#xf134; &nbsp;&nbsp;&nbsp; fa-fire-extinguisher</option><option value="fa fa-rocket">&#xf135; &nbsp;&nbsp;&nbsp; fa-rocket</option><option value="fa fa-maxcdn">&#xf136; &nbsp;&nbsp;&nbsp; fa-maxcdn</option><option value="fa fa-chevron-circle-left">&#xf137; &nbsp;&nbsp;&nbsp; fa-chevron-circle-left</option><option value="fa fa-chevron-circle-right">&#xf138; &nbsp;&nbsp;&nbsp; fa-chevron-circle-right</option><option value="fa fa-chevron-circle-up">&#xf139; &nbsp;&nbsp;&nbsp; fa-chevron-circle-up</option><option value="fa fa-chevron-circle-down">&#xf13a; &nbsp;&nbsp;&nbsp; fa-chevron-circle-down</option><option value="fa fa-html5">&#xf13b; &nbsp;&nbsp;&nbsp; fa-html5</option><option value="fa fa-css3">&#xf13c; &nbsp;&nbsp;&nbsp; fa-css3</option><option value="fa fa-anchor">&#xf13d; &nbsp;&nbsp;&nbsp; fa-anchor</option><option value="fa fa-unlock-alt">&#xf13e; &nbsp;&nbsp;&nbsp; fa-unlock-alt</option><option value="fa fa-bullseye">&#xf140; &nbsp;&nbsp;&nbsp; fa-bullseye</option><option value="fa fa-ellipsis-h">&#xf141; &nbsp;&nbsp;&nbsp; fa-ellipsis-h</option><option value="fa fa-ellipsis-v">&#xf142; &nbsp;&nbsp;&nbsp; fa-ellipsis-v</option><option value="fa fa-rss-square">&#xf143; &nbsp;&nbsp;&nbsp; fa-rss-square</option><option value="fa fa-play-circle">&#xf144; &nbsp;&nbsp;&nbsp; fa-play-circle</option><option value="fa fa-ticket">&#xf145; &nbsp;&nbsp;&nbsp; fa-ticket</option><option value="fa fa-minus-square">&#xf146; &nbsp;&nbsp;&nbsp; fa-minus-square</option><option value="fa fa-level-up">&#xf148; &nbsp;&nbsp;&nbsp; fa-level-up</option><option value="fa fa-level-down">&#xf149; &nbsp;&nbsp;&nbsp; fa-level-down</option><option value="fa fa-check-square">&#xf14a; &nbsp;&nbsp;&nbsp; fa-check-square</option><option value="fa fa-pencil-square">&#xf14b; &nbsp;&nbsp;&nbsp; fa-pencil-square</option><option value="fa fa-external-link-square">&#xf14c; &nbsp;&nbsp;&nbsp; fa-external-link-square</option><option value="fa fa-share-square">&#xf14d; &nbsp;&nbsp;&nbsp; fa-share-square</option><option value="fa fa-compass">&#xf14e; &nbsp;&nbsp;&nbsp; fa-compass</option><option value="fa fa-caret-square-o-down">&#xf150; &nbsp;&nbsp;&nbsp; fa-caret-square-o-down</option><option value="fa fa-caret-square-o-up">&#xf151; &nbsp;&nbsp;&nbsp; fa-caret-square-o-up</option><option value="fa fa-caret-square-o-right">&#xf152; &nbsp;&nbsp;&nbsp; fa-caret-square-o-right</option><option value="fa fa-eur">&#xf153; &nbsp;&nbsp;&nbsp; fa-eur</option><option value="fa fa-gbp">&#xf154; &nbsp;&nbsp;&nbsp; fa-gbp</option><option value="fa fa-usd">&#xf155; &nbsp;&nbsp;&nbsp; fa-usd</option><option value="fa fa-inr">&#xf156; &nbsp;&nbsp;&nbsp; fa-inr</option><option value="fa fa-jpy">&#xf157; &nbsp;&nbsp;&nbsp; fa-jpy</option><option value="fa fa-rub">&#xf158; &nbsp;&nbsp;&nbsp; fa-rub</option><option value="fa fa-krw">&#xf159; &nbsp;&nbsp;&nbsp; fa-krw</option><option value="fa fa-btc">&#xf15a; &nbsp;&nbsp;&nbsp; fa-btc</option><option value="fa fa-file">&#xf15b; &nbsp;&nbsp;&nbsp; fa-file</option><option value="fa fa-file-text">&#xf15c; &nbsp;&nbsp;&nbsp; fa-file-text</option><option value="fa fa-sort-alpha-asc">&#xf15d; &nbsp;&nbsp;&nbsp; fa-sort-alpha-asc</option><option value="fa fa-sort-alpha-desc">&#xf15e; &nbsp;&nbsp;&nbsp; fa-sort-alpha-desc</option><option value="fa fa-sort-amount-asc">&#xf160; &nbsp;&nbsp;&nbsp; fa-sort-amount-asc</option><option value="fa fa-sort-amount-desc">&#xf161; &nbsp;&nbsp;&nbsp; fa-sort-amount-desc</option><option value="fa fa-sort-numeric-asc">&#xf162; &nbsp;&nbsp;&nbsp; fa-sort-numeric-asc</option><option value="fa fa-sort-numeric-desc">&#xf163; &nbsp;&nbsp;&nbsp; fa-sort-numeric-desc</option><option value="fa fa-thumbs-up">&#xf164; &nbsp;&nbsp;&nbsp; fa-thumbs-up</option><option value="fa fa-thumbs-down">&#xf165; &nbsp;&nbsp;&nbsp; fa-thumbs-down</option><option value="fa fa-youtube-square">&#xf166; &nbsp;&nbsp;&nbsp; fa-youtube-square</option><option value="fa fa-youtube">&#xf167; &nbsp;&nbsp;&nbsp; fa-youtube</option><option value="fa fa-xing">&#xf168; &nbsp;&nbsp;&nbsp; fa-xing</option><option value="fa fa-xing-square">&#xf169; &nbsp;&nbsp;&nbsp; fa-xing-square</option><option value="fa fa-youtube-play">&#xf16a; &nbsp;&nbsp;&nbsp; fa-youtube-play</option><option value="fa fa-dropbox">&#xf16b; &nbsp;&nbsp;&nbsp; fa-dropbox</option><option value="fa fa-stack-overflow">&#xf16c; &nbsp;&nbsp;&nbsp; fa-stack-overflow</option><option value="fa fa-instagram">&#xf16d; &nbsp;&nbsp;&nbsp; fa-instagram</option><option value="fa fa-flickr">&#xf16e; &nbsp;&nbsp;&nbsp; fa-flickr</option><option value="fa fa-adn">&#xf170; &nbsp;&nbsp;&nbsp; fa-adn</option><option value="fa fa-bitbucket">&#xf171; &nbsp;&nbsp;&nbsp; fa-bitbucket</option><option value="fa fa-bitbucket-square">&#xf172; &nbsp;&nbsp;&nbsp; fa-bitbucket-square</option><option value="fa fa-tumblr">&#xf173; &nbsp;&nbsp;&nbsp; fa-tumblr</option><option value="fa fa-tumblr-square">&#xf174; &nbsp;&nbsp;&nbsp; fa-tumblr-square</option><option value="fa fa-long-arrow-down">&#xf175; &nbsp;&nbsp;&nbsp; fa-long-arrow-down</option><option value="fa fa-long-arrow-up">&#xf176; &nbsp;&nbsp;&nbsp; fa-long-arrow-up</option><option value="fa fa-long-arrow-left">&#xf177; &nbsp;&nbsp;&nbsp; fa-long-arrow-left</option><option value="fa fa-long-arrow-right">&#xf178; &nbsp;&nbsp;&nbsp; fa-long-arrow-right</option><option value="fa fa-apple">&#xf179; &nbsp;&nbsp;&nbsp; fa-apple</option><option value="fa fa-windows">&#xf17a; &nbsp;&nbsp;&nbsp; fa-windows</option><option value="fa fa-android">&#xf17b; &nbsp;&nbsp;&nbsp; fa-android</option><option value="fa fa-linux">&#xf17c; &nbsp;&nbsp;&nbsp; fa-linux</option><option value="fa fa-dribbble">&#xf17d; &nbsp;&nbsp;&nbsp; fa-dribbble</option><option value="fa fa-skype">&#xf17e; &nbsp;&nbsp;&nbsp; fa-skype</option><option value="fa fa-foursquare">&#xf180; &nbsp;&nbsp;&nbsp; fa-foursquare</option><option value="fa fa-trello">&#xf181; &nbsp;&nbsp;&nbsp; fa-trello</option><option value="fa fa-female">&#xf182; &nbsp;&nbsp;&nbsp; fa-female</option><option value="fa fa-male">&#xf183; &nbsp;&nbsp;&nbsp; fa-male</option><option value="fa fa-gratipay">&#xf184; &nbsp;&nbsp;&nbsp; fa-gratipay</option><option value="fa fa-sun">&#xf185; &nbsp;&nbsp;&nbsp; fa-sun</option><option value="fa fa-moo">&#xf186; &nbsp;&nbsp;&nbsp; fa-moon</option><option value="fa fa-archive">&#xf187; &nbsp;&nbsp;&nbsp; fa-archive</option><option value="fa fa-bug">&#xf188; &nbsp;&nbsp;&nbsp; fa-bug</option><option value="fa fa-vk">&#xf189; &nbsp;&nbsp;&nbsp; fa-vk</option><option value="fa fa-weibo">&#xf18a; &nbsp;&nbsp;&nbsp; fa-weibo</option><option value="fa fa-renren">&#xf18b; &nbsp;&nbsp;&nbsp; fa-renren</option><option value="fa fa-pagelines">&#xf18c; &nbsp;&nbsp;&nbsp; fa-pagelines</option><option value="fa fa-stack-exchange">&#xf18d; &nbsp;&nbsp;&nbsp; fa-stack-exchange</option><option value="fa fa-arrow-circle-o-right">&#xf18e; &nbsp;&nbsp;&nbsp; fa-arrow-circle-o-right</option><option value="fa fa-arrow-circle-o-left">&#xf190; &nbsp;&nbsp;&nbsp; fa-arrow-circle-o-left</option><option value="fa fa-caret-square-o-left">&#xf191; &nbsp;&nbsp;&nbsp; fa-caret-square-o-left</option><option value="fa fa-dot-circle">&#xf192; &nbsp;&nbsp;&nbsp; fa-dot-circle</option><option value="fa fa-wheelchair">&#xf193; &nbsp;&nbsp;&nbsp; fa-wheelchair</option><option value="fa fa-vimeo-square">&#xf194; &nbsp;&nbsp;&nbsp; fa-vimeo-square</option><option value="fa fa-try">&#xf195; &nbsp;&nbsp;&nbsp; fa-try</option><option value="fa fa-space-shuttle">&#xf197; &nbsp;&nbsp;&nbsp; fa-space-shuttle</option><option value="fa fa-slack">&#xf198; &nbsp;&nbsp;&nbsp; fa-slack</option><option value="fa fa-envelope-square">&#xf199; &nbsp;&nbsp;&nbsp; fa-envelope-square</option><option value="fa fa-wordpress">&#xf19a; &nbsp;&nbsp;&nbsp; fa-wordpress</option><option value="fa fa-openid">&#xf19b; &nbsp;&nbsp;&nbsp; fa-openid</option><option value="fa fa-university">&#xf19c; &nbsp;&nbsp;&nbsp; fa-university</option><option value="fa fa-graduation-cap">&#xf19d; &nbsp;&nbsp;&nbsp; fa-graduation-cap</option><option value="fa fa-yahoo">&#xf19e; &nbsp;&nbsp;&nbsp; fa-yahoo</option><option value="fa fa-google">&#xf1a0; &nbsp;&nbsp;&nbsp; fa-google</option><option value="fa fa-reddit">&#xf1a1; &nbsp;&nbsp;&nbsp; fa-reddit</option><option value="fa fa-reddit-square">&#xf1a2; &nbsp;&nbsp;&nbsp; fa-reddit-square</option><option value="fa fa-stumbleupon-circle">&#xf1a3; &nbsp;&nbsp;&nbsp; fa-stumbleupon-circle</option><option value="fa fa-stumbleupon">&#xf1a4; &nbsp;&nbsp;&nbsp; fa-stumbleupon</option><option value="fa fa-delicious">&#xf1a5; &nbsp;&nbsp;&nbsp; fa-delicious</option><option value="fa fa-digg">&#xf1a6; &nbsp;&nbsp;&nbsp; fa-digg</option><option value="fa fa-pied-piper-pp">&#xf1a7; &nbsp;&nbsp;&nbsp; fa-pied-piper-pp</option><option value="fa fa-pied-piper-alt">&#xf1a8; &nbsp;&nbsp;&nbsp; fa-pied-piper-alt</option><option value="fa fa-drupal">&#xf1a9; &nbsp;&nbsp;&nbsp; fa-drupal</option><option value="fa fa-joomla">&#xf1aa; &nbsp;&nbsp;&nbsp; fa-joomla</option><option value="fa fa-language">&#xf1ab; &nbsp;&nbsp;&nbsp; fa-language</option><option value="fa fa-fax">&#xf1ac; &nbsp;&nbsp;&nbsp; fa-fax</option><option value="fa fa-building">&#xf1ad; &nbsp;&nbsp;&nbsp; fa-building</option><option value="fa fa-child">&#xf1ae; &nbsp;&nbsp;&nbsp; fa-child</option><option value="fa fa-paw">&#xf1b0; &nbsp;&nbsp;&nbsp; fa-paw</option><option value="fa fa-spoon">&#xf1b1; &nbsp;&nbsp;&nbsp; fa-spoon</option><option value="fa fa-cube">&#xf1b2; &nbsp;&nbsp;&nbsp; fa-cube</option><option value="fa fa-cubes">&#xf1b3; &nbsp;&nbsp;&nbsp; fa-cubes</option><option value="fa fa-behance">&#xf1b4; &nbsp;&nbsp;&nbsp; fa-behance</option><option value="fa fa-behance-square">&#xf1b5; &nbsp;&nbsp;&nbsp; fa-behance-square</option><option value="fa fa-steam">&#xf1b6; &nbsp;&nbsp;&nbsp; fa-steam</option><option value="fa fa-steam-square">&#xf1b7; &nbsp;&nbsp;&nbsp; fa-steam-square</option><option value="fa fa-recycle">&#xf1b8; &nbsp;&nbsp;&nbsp; fa-recycle</option><option value="fa fa-car">&#xf1b9; &nbsp;&nbsp;&nbsp; fa-car</option><option value="fa fa-taxi">&#xf1ba; &nbsp;&nbsp;&nbsp; fa-taxi</option><option value="fa fa-tree">&#xf1bb; &nbsp;&nbsp;&nbsp; fa-tree</option><option value="fa fa-spotify">&#xf1bc; &nbsp;&nbsp;&nbsp; fa-spotify</option><option value="fa fa-deviantart">&#xf1bd; &nbsp;&nbsp;&nbsp; fa-deviantart</option><option value="fa fa-soundcloud">&#xf1be; &nbsp;&nbsp;&nbsp; fa-soundcloud</option><option value="fa fa-database">&#xf1c0; &nbsp;&nbsp;&nbsp; fa-database</option><option value="fa fa-file-pdf">&#xf1c1; &nbsp;&nbsp;&nbsp; fa-file-pdf</option><option value="fa fa-file-word">&#xf1c2; &nbsp;&nbsp;&nbsp; fa-file-word</option><option value="fa fa-file-excel">&#xf1c3; &nbsp;&nbsp;&nbsp; fa-file-excel</option><option value="fa fa-file-powerpoint">&#xf1c4; &nbsp;&nbsp;&nbsp; fa-file-powerpoint</option><option value="fa fa-file-image">&#xf1c5; &nbsp;&nbsp;&nbsp; fa-file-image</option><option value="fa fa-file-archive">&#xf1c6; &nbsp;&nbsp;&nbsp; fa-file-archive</option><option value="fa fa-file-audio">&#xf1c7; &nbsp;&nbsp;&nbsp; fa-file-audio</option><option value="fa fa-file-video">&#xf1c8; &nbsp;&nbsp;&nbsp; fa-file-video</option><option value="fa fa-file-code">&#xf1c9; &nbsp;&nbsp;&nbsp; fa-file-code</option><option value="fa fa-vine">&#xf1ca; &nbsp;&nbsp;&nbsp; fa-vine</option><option value="fa fa-codepen">&#xf1cb; &nbsp;&nbsp;&nbsp; fa-codepen</option><option value="fa fa-jsfiddle">&#xf1cc; &nbsp;&nbsp;&nbsp; fa-jsfiddle</option><option value="fa fa-life-ring">&#xf1cd; &nbsp;&nbsp;&nbsp; fa-life-ring</option><option value="fa fa-circle-o-notch">&#xf1ce; &nbsp;&nbsp;&nbsp; fa-circle-o-notch</option><option value="fa fa-rebel">&#xf1d0; &nbsp;&nbsp;&nbsp; fa-rebel</option><option value="fa fa-empire">&#xf1d1; &nbsp;&nbsp;&nbsp; fa-empire</option><option value="fa fa-git-square">&#xf1d2; &nbsp;&nbsp;&nbsp; fa-git-square</option><option value="fa fa-git">&#xf1d3; &nbsp;&nbsp;&nbsp; fa-git</option><option value="fa fa-hacker-news">&#xf1d4; &nbsp;&nbsp;&nbsp; fa-hacker-news</option><option value="fa fa-tencent-weibo">&#xf1d5; &nbsp;&nbsp;&nbsp; fa-tencent-weibo</option><option value="fa fa-qq">&#xf1d6; &nbsp;&nbsp;&nbsp; fa-qq</option><option value="fa fa-weixin">&#xf1d7; &nbsp;&nbsp;&nbsp; fa-weixin</option><option value="fa fa-paper-plane">&#xf1d8; &nbsp;&nbsp;&nbsp; fa-paper-plane</option><option value="fa fa-history">&#xf1da; &nbsp;&nbsp;&nbsp; fa-history</option><option value="fa fa-circle-thin">&#xf1db; &nbsp;&nbsp;&nbsp; fa-circle-thin</option><option value="fa fa-header">&#xf1dc; &nbsp;&nbsp;&nbsp; fa-header</option><option value="fa fa-paragraph">&#xf1dd; &nbsp;&nbsp;&nbsp; fa-paragraph</option><option value="fa fa-sliders">&#xf1de; &nbsp;&nbsp;&nbsp; fa-sliders</option><option value="fa fa-share-alt">&#xf1e0; &nbsp;&nbsp;&nbsp; fa-share-alt</option><option value="fa fa-share-alt-square">&#xf1e1; &nbsp;&nbsp;&nbsp; fa-share-alt-square</option><option value="fa fa-bomb">&#xf1e2; &nbsp;&nbsp;&nbsp; fa-bomb</option><option value="fa fa-futbol">&#xf1e3; &nbsp;&nbsp;&nbsp; fa-futbol</option><option value="fa fa-tty">&#xf1e4; &nbsp;&nbsp;&nbsp; fa-tty</option><option value="fa fa-binoculars">&#xf1e5; &nbsp;&nbsp;&nbsp; fa-binoculars</option><option value="fa fa-plug">&#xf1e6; &nbsp;&nbsp;&nbsp; fa-plug</option><option value="fa fa-slideshare">&#xf1e7; &nbsp;&nbsp;&nbsp; fa-slideshare</option><option value="fa fa-twitch">&#xf1e8; &nbsp;&nbsp;&nbsp; fa-twitch</option><option value="fa fa-yelp">&#xf1e9; &nbsp;&nbsp;&nbsp; fa-yelp</option><option value="fa fa-newspaper">&#xf1ea; &nbsp;&nbsp;&nbsp; fa-newspaper</option><option value="fa fa-wifi">&#xf1eb; &nbsp;&nbsp;&nbsp; fa-wifi</option><option value="fa fa-calculator">&#xf1ec; &nbsp;&nbsp;&nbsp; fa-calculator</option><option value="fa fa-paypal">&#xf1ed; &nbsp;&nbsp;&nbsp; fa-paypal</option><option value="fa fa-google-wallet">&#xf1ee; &nbsp;&nbsp;&nbsp; fa-google-wallet</option><option value="fa fa-cc-visa">&#xf1f0; &nbsp;&nbsp;&nbsp; fa-cc-visa</option><option value="fa fa-cc-mastercard">&#xf1f1; &nbsp;&nbsp;&nbsp; fa-cc-mastercard</option><option value="fa fa-cc-discover">&#xf1f2; &nbsp;&nbsp;&nbsp; fa-cc-discover</option><option value="fa fa-cc-amex">&#xf1f3; &nbsp;&nbsp;&nbsp; fa-cc-amex</option><option value="fa fa-cc-paypal">&#xf1f4; &nbsp;&nbsp;&nbsp; fa-cc-paypal</option><option value="fa fa-cc-stripe">&#xf1f5; &nbsp;&nbsp;&nbsp; fa-cc-stripe</option><option value="fa fa-bell-slash">&#xf1f6; &nbsp;&nbsp;&nbsp; fa-bell-slash</option><option value="fa fa-trash">&#xf1f8; &nbsp;&nbsp;&nbsp; fa-trash</option><option value="fa fa-copyright">&#xf1f9; &nbsp;&nbsp;&nbsp; fa-copyright</option><option value="fa fa-at">&#xf1fa; &nbsp;&nbsp;&nbsp; fa-at</option><option value="fa fa-eyedropper">&#xf1fb; &nbsp;&nbsp;&nbsp; fa-eyedropper</option><option value="fa fa-paint-brush">&#xf1fc; &nbsp;&nbsp;&nbsp; fa-paint-brush</option><option value="fa fa-birthday-cake">&#xf1fd; &nbsp;&nbsp;&nbsp; fa-birthday-cake</option><option value="fa fa-area-chart">&#xf1fe; &nbsp;&nbsp;&nbsp; fa-area-chart</option><option value="fa fa-pie-chart">&#xf200; &nbsp;&nbsp;&nbsp; fa-pie-chart</option><option value="fa fa-line-chart">&#xf201; &nbsp;&nbsp;&nbsp; fa-line-chart</option><option value="fa fa-lastfm">&#xf202; &nbsp;&nbsp;&nbsp; fa-lastfm</option><option value="fa fa-lastfm-square">&#xf203; &nbsp;&nbsp;&nbsp; fa-lastfm-square</option><option value="fa fa-toggle-off">&#xf204; &nbsp;&nbsp;&nbsp; fa-toggle-off</option><option value="fa fa-toggle-on">&#xf205; &nbsp;&nbsp;&nbsp; fa-toggle-on</option><option value="fa fa-bicycle">&#xf206; &nbsp;&nbsp;&nbsp; fa-bicycle</option><option value="fa fa-bus">&#xf207; &nbsp;&nbsp;&nbsp; fa-bus</option><option value="fa fa-ioxhost">&#xf208; &nbsp;&nbsp;&nbsp; fa-ioxhost</option><option value="fa fa-angellist">&#xf209; &nbsp;&nbsp;&nbsp; fa-angellist</option><option value="fa fa-cc">&#xf20a; &nbsp;&nbsp;&nbsp; fa-cc</option><option value="fa fa-ils">&#xf20b; &nbsp;&nbsp;&nbsp; fa-ils</option><option value="fa fa-meanpath">&#xf20c; &nbsp;&nbsp;&nbsp; fa-meanpath</option><option value="fa fa-buysellads">&#xf20d; &nbsp;&nbsp;&nbsp; fa-buysellads</option><option value="fa fa-connectdevelop">&#xf20e; &nbsp;&nbsp;&nbsp; fa-connectdevelop</option><option value="fa fa-dashcube">&#xf210; &nbsp;&nbsp;&nbsp; fa-dashcube</option><option value="fa fa-forumbee">&#xf211; &nbsp;&nbsp;&nbsp; fa-forumbee</option><option value="fa fa-leanpub">&#xf212; &nbsp;&nbsp;&nbsp; fa-leanpub</option><option value="fa fa-sellsy">&#xf213; &nbsp;&nbsp;&nbsp; fa-sellsy</option><option value="fa fa-shirtsinbulk">&#xf214; &nbsp;&nbsp;&nbsp; fa-shirtsinbulk</option><option value="fa fa-simplybuilt">&#xf215; &nbsp;&nbsp;&nbsp; fa-simplybuilt</option><option value="fa fa-skyatlas">&#xf216; &nbsp;&nbsp;&nbsp; fa-skyatlas</option><option value="fa fa-cart-plus">&#xf217; &nbsp;&nbsp;&nbsp; fa-cart-plus</option><option value="fa fa-cart-arrow-down">&#xf218; &nbsp;&nbsp;&nbsp; fa-cart-arrow-down</option><option value="fa fa-diamond">&#xf219; &nbsp;&nbsp;&nbsp; fa-diamond</option><option value="fa fa-ship">&#xf21a; &nbsp;&nbsp;&nbsp; fa-ship</option><option value="fa fa-user-secret">&#xf21b; &nbsp;&nbsp;&nbsp; fa-user-secret</option><option value="fa fa-motorcycle">&#xf21c; &nbsp;&nbsp;&nbsp; fa-motorcycle</option><option value="fa fa-street-view">&#xf21d; &nbsp;&nbsp;&nbsp; fa-street-view</option><option value="fa fa-heartbeat">&#xf21e; &nbsp;&nbsp;&nbsp; fa-heartbeat</option><option value="fa fa-venus">&#xf221; &nbsp;&nbsp;&nbsp; fa-venus</option><option value="fa fa-mars">&#xf222; &nbsp;&nbsp;&nbsp; fa-mars</option><option value="fa fa-mercury">&#xf223; &nbsp;&nbsp;&nbsp; fa-mercury</option><option value="fa fa-transgender">&#xf224; &nbsp;&nbsp;&nbsp; fa-transgender</option><option value="fa fa-transgender-alt">&#xf225; &nbsp;&nbsp;&nbsp; fa-transgender-alt</option><option value="fa fa-venus-double">&#xf226; &nbsp;&nbsp;&nbsp; fa-venus-double</option><option value="fa fa-mars-double">&#xf227; &nbsp;&nbsp;&nbsp; fa-mars-double</option><option value="fa fa-venus-mars">&#xf228; &nbsp;&nbsp;&nbsp; fa-venus-mars</option><option value="fa fa-mars-stroke">&#xf229; &nbsp;&nbsp;&nbsp; fa-mars-stroke</option><option value="fa fa-mars-stroke-v">&#xf22a; &nbsp;&nbsp;&nbsp; fa-mars-stroke-v</option><option value="fa fa-mars-stroke-h">&#xf22b; &nbsp;&nbsp;&nbsp; fa-mars-stroke-h</option><option value="fa fa-neuter">&#xf22c; &nbsp;&nbsp;&nbsp; fa-neuter</option><option value="fa fa-genderless">&#xf22d; &nbsp;&nbsp;&nbsp; fa-genderless</option><option value="fa fa-facebook-official">&#xf230; &nbsp;&nbsp;&nbsp; fa-facebook-official</option><option value="fa fa-pinterest-p">&#xf231; &nbsp;&nbsp;&nbsp; fa-pinterest-p</option><option value="fa fa-whatsapp">&#xf232; &nbsp;&nbsp;&nbsp; fa-whatsapp</option><option value="fa fa-server">&#xf233; &nbsp;&nbsp;&nbsp; fa-server</option><option value="fa fa-user-plus">&#xf234; &nbsp;&nbsp;&nbsp; fa-user-plus</option><option value="fa fa-user-times">&#xf235; &nbsp;&nbsp;&nbsp; fa-user-times</option><option value="fa fa-bed">&#xf236; &nbsp;&nbsp;&nbsp; fa-bed</option><option value="fa fa-viacoin">&#xf237; &nbsp;&nbsp;&nbsp; fa-viacoin</option><option value="fa fa-train">&#xf238; &nbsp;&nbsp;&nbsp; fa-train</option><option value="fa fa-subway">&#xf239; &nbsp;&nbsp;&nbsp; fa-subway</option><option value="fa fa-medium">&#xf23a; &nbsp;&nbsp;&nbsp; fa-medium</option><option value="fa fa-y-combinator">&#xf23b; &nbsp;&nbsp;&nbsp; fa-y-combinator</option><option value="fa fa-optin-monster">&#xf23c; &nbsp;&nbsp;&nbsp; fa-optin-monster</option><option value="fa fa-opencart">&#xf23d; &nbsp;&nbsp;&nbsp; fa-opencart</option><option value="fa fa-expeditedssl">&#xf23e; &nbsp;&nbsp;&nbsp; fa-expeditedssl</option><option value="fa fa-battery-full">&#xf240; &nbsp;&nbsp;&nbsp; fa-battery-full</option><option value="fa fa-battery-three-quarters">&#xf241; &nbsp;&nbsp;&nbsp; fa-battery-three-quarters</option><option value="fa fa-battery-half">&#xf242; &nbsp;&nbsp;&nbsp; fa-battery-half</option><option value="fa fa-battery-quarter">&#xf243; &nbsp;&nbsp;&nbsp; fa-battery-quarter</option><option value="fa fa-battery-empty">&#xf244; &nbsp;&nbsp;&nbsp; fa-battery-empty</option><option value="fa fa-mouse-pointer">&#xf245; &nbsp;&nbsp;&nbsp; fa-mouse-pointer</option><option value="fa fa-i-cursor">&#xf246; &nbsp;&nbsp;&nbsp; fa-i-cursor</option><option value="fa fa-object-group">&#xf247; &nbsp;&nbsp;&nbsp; fa-object-group</option><option value="fa fa-object-ungroup">&#xf248; &nbsp;&nbsp;&nbsp; fa-object-ungroup</option><option value="fa fa-sticky-note">&#xf249; &nbsp;&nbsp;&nbsp; fa-sticky-note</option><option value="fa fa-cc-jcb">&#xf24b; &nbsp;&nbsp;&nbsp; fa-cc-jcb</option><option value="fa fa-cc-diners-club">&#xf24c; &nbsp;&nbsp;&nbsp; fa-cc-diners-club</option><option value="fa fa-clone">&#xf24d; &nbsp;&nbsp;&nbsp; fa-clone</option><option value="fa fa-balance-scale">&#xf24e; &nbsp;&nbsp;&nbsp; fa-balance-scale</option><option value="fa fa-hourglass">&#xf250; &nbsp;&nbsp;&nbsp; fa-hourglass</option><option value="fa fa-hourglass-start">&#xf251; &nbsp;&nbsp;&nbsp; fa-hourglass-start</option><option value="fa fa-hourglass-half">&#xf252; &nbsp;&nbsp;&nbsp; fa-hourglass-half</option><option value="fa fa-hourglass-end">&#xf253; &nbsp;&nbsp;&nbsp; fa-hourglass-end</option><option value="fa fa-hourglass">&#xf254; &nbsp;&nbsp;&nbsp; fa-hourglass</option><option value="fa fa-hand-rock">&#xf255; &nbsp;&nbsp;&nbsp; fa-hand-rock</option><option value="fa fa-hand-paper">&#xf256; &nbsp;&nbsp;&nbsp; fa-hand-paper</option><option value="fa fa-hand-scissors">&#xf257; &nbsp;&nbsp;&nbsp; fa-hand-scissors</option><option value="fa fa-hand-lizard">&#xf258; &nbsp;&nbsp;&nbsp; fa-hand-lizard</option><option value="fa fa-hand-spock">&#xf259; &nbsp;&nbsp;&nbsp; fa-hand-spock</option><option value="fa fa-hand-pointer">&#xf25a; &nbsp;&nbsp;&nbsp; fa-hand-pointer</option><option value="fa fa-hand-peace">&#xf25b; &nbsp;&nbsp;&nbsp; fa-hand-peace</option><option value="fa fa-trademark">&#xf25c; &nbsp;&nbsp;&nbsp; fa-trademark</option><option value="fa fa-registered">&#xf25d; &nbsp;&nbsp;&nbsp; fa-registered</option><option value="fa fa-creative-commons">&#xf25e; &nbsp;&nbsp;&nbsp; fa-creative-commons</option><option value="fa fa-gg">&#xf260; &nbsp;&nbsp;&nbsp; fa-gg</option><option value="fa fa-gg-circle">&#xf261; &nbsp;&nbsp;&nbsp; fa-gg-circle</option><option value="fa fa-tripadvisor">&#xf262; &nbsp;&nbsp;&nbsp; fa-tripadvisor</option><option value="fa fa-odnoklassniki">&#xf263; &nbsp;&nbsp;&nbsp; fa-odnoklassniki</option><option value="fa fa-odnoklassniki-square">&#xf264; &nbsp;&nbsp;&nbsp; fa-odnoklassniki-square</option><option value="fa fa-get-pocket">&#xf265; &nbsp;&nbsp;&nbsp; fa-get-pocket</option><option value="fa fa-wikipedia-w">&#xf266; &nbsp;&nbsp;&nbsp; fa-wikipedia-w</option><option value="fa fa-safari">&#xf267; &nbsp;&nbsp;&nbsp; fa-safari</option><option value="fa fa-chrome">&#xf268; &nbsp;&nbsp;&nbsp; fa-chrome</option><option value="fa fa-firefox">&#xf269; &nbsp;&nbsp;&nbsp; fa-firefox</option><option value="fa fa-opera">&#xf26a; &nbsp;&nbsp;&nbsp; fa-opera</option><option value="fa fa-internet-explorer">&#xf26b; &nbsp;&nbsp;&nbsp; fa-internet-explorer</option><option value="fa fa-television">&#xf26c; &nbsp;&nbsp;&nbsp; fa-television</option><option value="fa fa-contao">&#xf26d; &nbsp;&nbsp;&nbsp; fa-contao</option><option value="fa fa-500px">&#xf26e; &nbsp;&nbsp;&nbsp; fa-500px</option><option value="fa fa-amazon">&#xf270; &nbsp;&nbsp;&nbsp; fa-amazon</option><option value="fa fa-calendar-plus">&#xf271; &nbsp;&nbsp;&nbsp; fa-calendar-plus</option><option value="fa fa-calendar-minus">&#xf272; &nbsp;&nbsp;&nbsp; fa-calendar-minus</option><option value="fa fa-calendar-times">&#xf273; &nbsp;&nbsp;&nbsp; fa-calendar-times</option><option value="fa fa-calendar-check">&#xf274; &nbsp;&nbsp;&nbsp; fa-calendar-check</option><option value="fa fa-industry">&#xf275; &nbsp;&nbsp;&nbsp; fa-industry</option><option value="fa fa-map-pin">&#xf276; &nbsp;&nbsp;&nbsp; fa-map-pin</option><option value="fa fa-map-signs">&#xf277; &nbsp;&nbsp;&nbsp; fa-map-signs</option><option value="fa fa-map">&#xf279; &nbsp;&nbsp;&nbsp; fa-map</option><option value="fa fa-commenting">&#xf27a; &nbsp;&nbsp;&nbsp; fa-commenting</option><option value="fa fa-houzz">&#xf27c; &nbsp;&nbsp;&nbsp; fa-houzz</option><option value="fa fa-vimeo">&#xf27d; &nbsp;&nbsp;&nbsp; fa-vimeo</option><option value="fa fa-black-tie">&#xf27e; &nbsp;&nbsp;&nbsp; fa-black-tie</option><option value="fa fa-fonticons">&#xf280; &nbsp;&nbsp;&nbsp; fa-fonticons</option><option value="fa fa-reddit-alien">&#xf281; &nbsp;&nbsp;&nbsp; fa-reddit-alien</option><option value="fa fa-edge">&#xf282; &nbsp;&nbsp;&nbsp; fa-edge</option><option value="fa fa-credit-card-alt">&#xf283; &nbsp;&nbsp;&nbsp; fa-credit-card-alt</option><option value="fa fa-codiepie">&#xf284; &nbsp;&nbsp;&nbsp; fa-codiepie</option><option value="fa fa-modx">&#xf285; &nbsp;&nbsp;&nbsp; fa-modx</option><option value="fa fa-fort-awesome">&#xf286; &nbsp;&nbsp;&nbsp; fa-fort-awesome</option><option value="fa fa-usb">&#xf287; &nbsp;&nbsp;&nbsp; fa-usb</option><option value="fa fa-product-hunt">&#xf288; &nbsp;&nbsp;&nbsp; fa-product-hunt</option><option value="fa fa-mixcloud">&#xf289; &nbsp;&nbsp;&nbsp; fa-mixcloud</option><option value="fa fa-scribd">&#xf28a; &nbsp;&nbsp;&nbsp; fa-scribd</option><option value="fa fa-pause-circle">&#xf28b; &nbsp;&nbsp;&nbsp; fa-pause-circle</option><option value="fa fa-stop-circle">&#xf28d; &nbsp;&nbsp;&nbsp; fa-stop-circle</option><option value="fa fa-shopping-bag">&#xf290; &nbsp;&nbsp;&nbsp; fa-shopping-bag</option><option value="fa fa-shopping-basket">&#xf291; &nbsp;&nbsp;&nbsp; fa-shopping-basket</option><option value="fa fa-hashtag">&#xf292; &nbsp;&nbsp;&nbsp; fa-hashtag</option><option value="fa fa-bluetooth">&#xf293; &nbsp;&nbsp;&nbsp; fa-bluetooth</option><option value="fa fa-bluetooth-b">&#xf294; &nbsp;&nbsp;&nbsp; fa-bluetooth-b</option><option value="fa fa-percent">&#xf295; &nbsp;&nbsp;&nbsp; fa-percent</option><option value="fa fa-gitlab">&#xf296; &nbsp;&nbsp;&nbsp; fa-gitlab</option><option value="fa fa-wpbeginner">&#xf297; &nbsp;&nbsp;&nbsp; fa-wpbeginner</option><option value="fa fa-wpforms">&#xf298; &nbsp;&nbsp;&nbsp; fa-wpforms</option><option value="fa fa-envira">&#xf299; &nbsp;&nbsp;&nbsp; fa-envira</option><option value="fa fa-universal-access">&#xf29a; &nbsp;&nbsp;&nbsp; fa-universal-access</option><option value="fa fa-wheelchair-alt">&#xf29b; &nbsp;&nbsp;&nbsp; fa-wheelchair-alt</option><option value="fa fa-question-circle">&#xf29c; &nbsp;&nbsp;&nbsp; fa-question-circle</option><option value="fa fa-blind">&#xf29d; &nbsp;&nbsp;&nbsp; fa-blind</option><option value="fa fa-audio-description">&#xf29e; &nbsp;&nbsp;&nbsp; fa-audio-description</option><option value="fa fa-volume-control-phone">&#xf2a0; &nbsp;&nbsp;&nbsp; fa-volume-control-phone</option><option value="fa fa-braille">&#xf2a1; &nbsp;&nbsp;&nbsp; fa-braille</option><option value="fa fa-assistive-listening-systems">&#xf2a2; &nbsp;&nbsp;&nbsp; fa-assistive-listening-systems</option><option value="fa fa-american-sign-language-interpreting">&#xf2a3; &nbsp;&nbsp;&nbsp; fa-american-sign-language-interpreting</option><option value="fa fa-deaf">&#xf2a4; &nbsp;&nbsp;&nbsp; fa-deaf</option><option value="fa fa-glide">&#xf2a5; &nbsp;&nbsp;&nbsp; fa-glide</option><option value="fa fa-glide-g">&#xf2a6; &nbsp;&nbsp;&nbsp; fa-glide-g</option><option value="fa fa-sign-language">&#xf2a7; &nbsp;&nbsp;&nbsp; fa-sign-language</option><option value="fa fa-low-vision">&#xf2a8; &nbsp;&nbsp;&nbsp; fa-low-vision</option><option value="fa fa-viadeo">&#xf2a9; &nbsp;&nbsp;&nbsp; fa-viadeo</option><option value="fa fa-viadeo-square">&#xf2aa; &nbsp;&nbsp;&nbsp; fa-viadeo-square</option><option value="fa fa-snapchat">&#xf2ab; &nbsp;&nbsp;&nbsp; fa-snapchat</option><option value="fa fa-snapchat-ghost">&#xf2ac; &nbsp;&nbsp;&nbsp; fa-snapchat-ghost</option><option value="fa fa-snapchat-square">&#xf2ad; &nbsp;&nbsp;&nbsp; fa-snapchat-square</option><option value="fa fa-pied-piper">&#xf2ae; &nbsp;&nbsp;&nbsp; fa-pied-piper</option><option value="fa fa-first-order">&#xf2b0; &nbsp;&nbsp;&nbsp; fa-first-order</option><option value="fa fa-yoast">&#xf2b1; &nbsp;&nbsp;&nbsp; fa-yoast</option><option value="fa fa-themeisle">&#xf2b2; &nbsp;&nbsp;&nbsp; fa-themeisle</option><option value="fa fa-google-plus-official">&#xf2b3; &nbsp;&nbsp;&nbsp; fa-google-plus-official</option><option value="fa fa-font-awesome">&#xf2b4; &nbsp;&nbsp;&nbsp; fa-font-awesome</option><option value="fa fa-handshake">&#xf2b5; &nbsp;&nbsp;&nbsp; fa-handshake</option><option value="fa fa-envelope-open">&#xf2b6; &nbsp;&nbsp;&nbsp; fa-envelope-open</option><option value="fa fa-linode">&#xf2b8; &nbsp;&nbsp;&nbsp; fa-linode</option><option value="fa fa-address-book">&#xf2b9; &nbsp;&nbsp;&nbsp; fa-address-book</option><option value="fa fa-address-card">&#xf2bb; &nbsp;&nbsp;&nbsp; fa-address-card</option><option value="fa fa-user-circle">&#xf2bd; &nbsp;&nbsp;&nbsp; fa-user-circle</option><option value="fa fa-id-badge">&#xf2c1; &nbsp;&nbsp;&nbsp; fa-id-badge</option><option value="fa fa-id-card">&#xf2c2; &nbsp;&nbsp;&nbsp; fa-id-card</option><option value="fa fa-quora">&#xf2c4; &nbsp;&nbsp;&nbsp; fa-quora</option><option value="fa fa-free-code-camp">&#xf2c5; &nbsp;&nbsp;&nbsp; fa-free-code-camp</option><option value="fa fa-telegram">&#xf2c6; &nbsp;&nbsp;&nbsp; fa-telegram</option><option value="fa fa-thermometer-full">&#xf2c7; &nbsp;&nbsp;&nbsp; fa-thermometer-full</option><option value="fa fa-thermometer-three-quarters">&#xf2c8; &nbsp;&nbsp;&nbsp; fa-thermometer-three-quarters</option><option value="fa fa-thermometer-half">&#xf2c9; &nbsp;&nbsp;&nbsp; fa-thermometer-half</option><option value="fa fa-thermometer-quarter">&#xf2ca; &nbsp;&nbsp;&nbsp; fa-thermometer-quarter</option><option value="fa fa-thermometer-empty">&#xf2cb; &nbsp;&nbsp;&nbsp; fa-thermometer-empty</option><option value="fa fa-shower">&#xf2cc; &nbsp;&nbsp;&nbsp; fa-shower</option><option value="fa fa-bath">&#xf2cd; &nbsp;&nbsp;&nbsp; fa-bath</option><option value="fa fa-podcast">&#xf2ce; &nbsp;&nbsp;&nbsp; fa-podcast</option><option value="fa fa-window-maximize">&#xf2d0; &nbsp;&nbsp;&nbsp; fa-window-maximize</option><option value="fa fa-window-minimize">&#xf2d1; &nbsp;&nbsp;&nbsp; fa-window-minimize</option><option value="fa fa-window-restore">&#xf2d2; &nbsp;&nbsp;&nbsp; fa-window-restore</option><option value="fa fa-window-close">&#xf2d3; &nbsp;&nbsp;&nbsp; fa-window-close</option><option value="fa fa-bandcamp">&#xf2d5; &nbsp;&nbsp;&nbsp; fa-bandcamp</option><option value="fa fa-grav">&#xf2d6; &nbsp;&nbsp;&nbsp; fa-grav</option><option value="fa fa-etsy">&#xf2d7; &nbsp;&nbsp;&nbsp; fa-etsy</option><option value="fa fa-imdb">&#xf2d8; &nbsp;&nbsp;&nbsp; fa-imdb</option><option value="fa fa-ravelry">&#xf2d9; &nbsp;&nbsp;&nbsp; fa-ravelry</option><option value="fa fa-eercast">&#xf2da; &nbsp;&nbsp;&nbsp; fa-eercast</option><option value="fa fa-microchip">&#xf2db; &nbsp;&nbsp;&nbsp; fa-microchip</option><option value="fa fa-snowflake">&#xf2dc; &nbsp;&nbsp;&nbsp; fa-snowflake</option><option value="fa fa-superpowers">&#xf2dd; &nbsp;&nbsp;&nbsp; fa-superpowers</option><option value="fa fa-wpexplorer">&#xf2de; &nbsp;&nbsp;&nbsp; fa-wpexplorer</option><option value="fa fa-meetup">&#xf2e0; &nbsp;&nbsp;&nbsp; fa-meetup</option></select></div><div class="col-2 ms-3"><input type="text" class="form-control fs-14" id="sub_menu_route_'+i1+'" name="sub_menu_route['+i1+']" placeholder="Submenu Route" /></div><div class="col-2 ms-1 mt-1 px-2"><div class="form-check-label fs-12 float-start w-85">Publish Submenu</div><div class="mb-0 mh-0"><div class="form-check form-check-inline fs-12 rdo-align"><input class="form-check-input" id="inlineRadio_'+i1+'" type="radio" name="submenu_publish['+i1+']" value="1" checked><label class="form-check-label" for="inlineRadio_'+i1+'">Yes</label></div><div class="form-check form-check-inline fs-12 rdo-align"><input class="form-check-input" id="inlineRadio_'+i1+'" type="radio" name="submenu_publish['+i1+']" value="0"><label class="form-check-label" for="inlineRadio_'+i1+'">No</label></div></div></div><div class="col-2 ms-0 mt-1 px-2"><div class="form-check-label fs-12 float-start w-75">Only Admin <br/>Access</div><div class="mb-0"><div class="form-check form-check-inline fs-12 rdo-align"><input class="form-check-input" id="inlineRadio_'+i1+'" type="radio" name="admin_submenu['+i1+']" value="1"><label class="form-check-label" for="inlineRadio_'+i1+'">Yes</label></div><div class="form-check form-check-inline fs-12 rdo-align"><input class="form-check-input" id="inlineRadio_'+i1+'" type="radio" name="admin_submenu['+i1+']" value="0" checked><label class="form-check-label" for="inlineRadio_'+i1+'">No</label></div></div></div></li>');
     $('.tab_logic').append('<div class="ui-sortable-handle" id="addr'+(j1)+'"></div>');
     $("#sub_menu_order_"+j1).val(j1);   
     i1++; 
@@ -3004,12 +3556,15 @@ function addNewRow_Submenu(mode){
 $(function() {
     $("#sortable_submenu").sortable({
         update: function(event, ui) {
-            $('#sortable_submenu li').each(function(index) {  
+            $('#sortable_submenu li').each(function(index) { 
+                console.log("sortable_submenu li UPDATE ");
                 $(this).find('.position').text(index + 1);
                 $(this).find('input[name="sub_menu_order[]"]').val(index + 1);
                 Array.from(document.getElementsByClassName("sub_menu_sequence")).forEach((v, i) => {
                     console.log(i, v);
                     v.value=i+1;
+                    //v.value=i;
+                    console.log("sortable_submenu li UPDATE "+v.value);
                 });
             });
         }        
@@ -3073,7 +3628,8 @@ function delSubMenuRow(){
             method: 'POST',
             data: {
                 _token: '{{ csrf_token() }}', // CSRF token for security
-                menu_ids: idsToDelete
+                //menu_ids: idsToDelete
+                sub_menu_ids : idsToDelete
             },
             success: function(response) {
                 // Remove the checked items from the DOM
@@ -3083,11 +3639,13 @@ function delSubMenuRow(){
 
                 // Reindex the remaining items
                 $('#sortable_submenu li').each(function(index) {  
+                    console.log("sortable_submenu li 111");
                     $(this).find('.position').text(index + 1);
                     $(this).find('input[name="sub_menu_order[]"]').val(index + 1);
 
                     Array.from(document.getElementsByClassName("sub_menu_sequence")).forEach((v, i) => {
                         v.value = i + 1;
+                        console.log("sortable_submenu li 111 "+v.value);
                     });
                 });
 
@@ -3116,11 +3674,13 @@ function delSubMenuRow(){
 
         // Reindex the remaining items
         $('#sortable_submenu li').each(function(index) {  
+            console.log("sortable_submenu li 222");
             $(this).find('.position').text(index + 1);
             $(this).find('input[name="sub_menu_order[]"]').val(index + 1);
 
             Array.from(document.getElementsByClassName("sub_menu_sequence")).forEach((v, i) => {
                 v.value = i + 1;
+                console.log("sortable_submenu li 222 "+v.value);
             });
         });
 
@@ -3142,52 +3702,101 @@ $('#addSubMenuForm,#editSubMenuForm').on('submit', function(event) {
     let actionUrl = form.attr('action');
     let method = form.attr('method');
     let formData = form.serialize();
+
+    $(".spinner_loader").removeClass('display-none').addClass('display-flex');
+    $('.savebtn').attr('disabled', 'disabled');
+
     $.ajax({
         url: actionUrl,
         method: method,
         data: formData,
         success: function(response) {
-            window.location.href = '/menu/menus';  
+            $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            window.location.href = '/submenu/submenus';  
         },
         error: function(response) { 
             console.log(response); 
             let errors = response.responseJSON.errors; 
-            if(errors.sub_menu_title){
-                $('#SubMenuTitleError').html('<i class="fa fa-exclamation-circle me-2"></i>'+errors.sub_menu_title[0]);
-                for (let i = 0; i <= $('.tab_logic li').length; i++) {
-                    //if (errors['menu_title.' + (i - 1)]) {
-                        $('#sub_menu_title_' + i).removeClass("border-success");
-                        $('#sub_menu_title_' + i).addClass("border-danger");
-                    //} 
+            console.log("errors   ==>"+errors);
+            if(errors!==undefined){
+                if(errors.sub_menu_title){
+                    $('#SubMenuTitleError').html('<i class="fa fa-exclamation-circle me-2"></i>'+errors.sub_menu_title[0]);
+                    for (let i = 0; i <= $('.tab_logic li').length; i++) {
+                        //if (errors['menu_title.' + (i - 1)]) {
+                            $('#sub_menu_title_' + i).removeClass("border-success");
+                            $('#sub_menu_title_' + i).addClass("border-danger");
+                        //} 
+                    }
+                    $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+                    $(".savebtn").removeAttr('disabled');
+                }else{
+                    $('#SubMenuTitleError').html(''); 
+                    for (let i = 0; i <= $('.tab_logic li').length; i++) {                   
+                        $('#sub_menu_title_' + i).removeClass("border-danger");
+                        $('#sub_menu_title_' + i).addClass("border-success");                    
+                    }
+                }   
+                if(errors.sub_menu_icon){
+                    $('#SubMenuIconError').html('<i class="fa fa-exclamation-circle me-2"></i>'+errors.sub_menu_icon[0]);
+                    for (let i = 0; i <= $('.tab_logic li').length; i++) {
+                        //if (errors['menu_title.' + (i - 1)]) {
+                            $('#sub_menu_icon_' + i).removeClass("border-success");
+                            $('#sub_menu_icon_' + i).addClass("border-danger");
+                        //} 
+                    }
+                    $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+                    $(".savebtn").removeAttr('disabled');
+                }else{
+                    $('#SubMenuIconError').html('');
+                    for (let i = 0; i <= $('.tab_logic li').length; i++) {                   
+                        $('#sub_menu_icon_' + i).removeClass("border-danger");
+                        $('#sub_menu_icon_' + i).addClass("border-success");                    
+                    }
                 }
-            }else{
-                $('#SubMenuTitleError').html(''); 
-                for (let i = 0; i <= $('.tab_logic li').length; i++) {                   
-                    $('#sub_menu_title_' + i).removeClass("border-danger");
-                    $('#sub_menu_title_' + i).addClass("border-success");                    
-                }
-            }   
-            if(errors.sub_menu_icon){
-                $('#SubMenuIconError').html('<i class="fa fa-exclamation-circle me-2"></i>'+errors.sub_menu_icon[0]);
-                for (let i = 0; i <= $('.tab_logic li').length; i++) {
-                    //if (errors['menu_title.' + (i - 1)]) {
-                        $('#sub_menu_icon_' + i).removeClass("border-success");
-                        $('#sub_menu_icon_' + i).addClass("border-danger");
-                    //} 
-                }
-            }else{
-                $('#SubMenuIconError').html('');
-                for (let i = 0; i <= $('.tab_logic li').length; i++) {                   
-                    $('#sub_menu_icon_' + i).removeClass("border-danger");
-                    $('#sub_menu_icon_' + i).addClass("border-success");                    
-                }
-            }
+            }            
         }
     });
 });
 
 // submenu search //
+//let displayedMenuLabels = new Set(); // Moved outside to persist across calls
+//let displayedMenus = new Set(); // Moved outside to persist across calls
+
+/*$('#sub_menu_search_data').on('keyup', function() { 
+    let sub_menu_search_data = $('#sub_menu_search_data').val();
+    if (sub_menu_search_data === '') {
+        // Reset Sets when search is cleared to start fresh
+        displayedMenuLabels.clear();
+        displayedMenus.clear();
+        fetchSubMenu();
+    } else {
+        fetchSubMenu(1); // Fetch filtered categories
+    }
+});
+*/
+/*let displayedMenuLabels = new Set(); // Moved outside to persist across calls
+let displayedMenus = new Set(); // Moved outside to persist across calls
 $('#sub_menu_search_data').on('keyup', function() { 
+    let sub_menu_search_data = $('#sub_menu_search_data').val();
+    if (sub_menu_search_data === '') {
+        displayedMenuLabels.clear();
+        displayedMenus.clear();
+        fetchSubMenu();
+    } else {
+//        displayedMenuLabels.clear();
+//        displayedMenus.clear();
+        fetchSubMenu(1);
+    }
+});
+$(document).on('click', '.pagination.submenus a', function(e) {
+    e.preventDefault();
+    let page = $(this).attr('href').split('page=')[1];
+//    displayedMenuLabels.clear(); // Reset Sets on page change
+//    displayedMenus.clear();
+    fetchSubMenu(page);
+});*/
+
+/**************$('#sub_menu_search_data').on('keyup', function() { 
     let sub_menu_search_data = $('#sub_menu_search_data').val();
     if (sub_menu_search_data === '') {
         fetchSubMenu(); // Fetch all categories if search box is empty
@@ -3207,96 +3816,360 @@ function fetchSubMenu(page = 1) {
         type: 'GET',
         data: { sub_menu_search_data: sub_menu_search_data, page: page },
         success: function(data) {
+            console.log('Submenus length:', data.submenus.data.length, 'Page:', data.submenus.current_page); // Debug
             let rows_lbl = '';
             $('#sub-menu-data').html('');
             $('.totalSubMenus').html('');
-            $('#sub-menu-data').html(data);
+
             if (data.submenus.data.length === 0) {
-                rows_lbl = '<tr class="text-center fs-12"><td colspan="10" class="text-danger">No Data Available.</td></tr>';
+                rows_lbl = '<tr class="text-center fs-12"><td colspan="9" class="text-danger">No Data Available.</td></tr>';
             } else {
-                let currentLabel = null;
-                let currentMenu = null;
+                let displayedMenuLabels = new Set(); // Track displayed menulabels
+                let displayedMenus = new Set(); // Track displayed menus
+
+                // Render all menulabels and their menus based on paginated submenus
                 $.each(data.submenus.data, function(index, submenu) {
-                    /*if (currentLabel !== submenu.menu.menulabel.menu_label) {
-                        currentLabel = submenu.menu.menulabel.menu_label;
-                        rows_lbl += `<tr class="align-middle"><td colspan="10" class="fs-14 text-uppercase p-1 green_td"><div class="mx-2 teal-green"><span class="text-blue font-500 ">${currentLabel} : </span>${currentMenu !== submenu.menu.menu_title ? submenu.menu.menu_title : ""}</div></td></tr>`;
-                    }*/
-                    /*if (currentLabel !== submenu.menu.menulabel.menu_label) {
-                        currentLabel = submenu.menu.menulabel.menu_label;
+                    let menuLabel = submenu.menu.menulabel;
+                    let menu = submenu.menu;
+
+                    if (!displayedMenuLabels.has(menuLabel.menu_label_id)) {
                         rows_lbl += `
                             <tr class="align-middle">
-                                <td colspan="10" class="fs-14 text-uppercase p-1 green_td">
+                                <td colspan="9" class="fs-14 text-uppercase p-1 submenu_menu_clr">
                                     <div class="mx-2 teal-green">
-                                        <span class="text-blue font-500 ">${currentLabel} : </span>
-                                        ${currentMenu !== submenu.menu.menu_title ? submenu.menu.menu_title}
+                                        <span class="text-blue font-500">${menuLabel.menu_label} :</span>
                                     </div>
                                 </td>
                             </tr>
                         `;
-                        currentMenu = submenu.menu.menu_title;
-                    } else if (currentMenu !== submenu.menu.menu_title) {
-                        currentMenu = submenu.menu.menu_title;
+                        displayedMenuLabels.add(menuLabel.menu_label_id);
+                    }
+
+                    if (!displayedMenus.has(menu.menu_id)) {
                         rows_lbl += `
                             <tr class="align-middle">
-                                <td colspan="10" class="fs-14 text-uppercase p-1 green_td">
+                                <td colspan="9" class="fs-14 text-uppercase p-1 green_td">
                                     <div class="mx-2 teal-green">
-                                        ${currentMenu}
+                                        ${menu.menu_title}
+                                        <span class="badge tg-badge text-white fs-10 text-capitalize mt-5p float-end ms-2">${menu.submenus ? menu.submenus.length : 0}</span>
+                                        <span class="float-end text-capitalize fs-12 text-dark my-1">Submenu(s): </span>
+                                        <div class="line_seperator h-100 mx-2 text-body float-end text-opacity-100"></div>
+                                        ${menu.submenus && menu.submenus.length > 0 ? 
+                                            `<a href="/submenu/editSubMenu/${menu.menu_id}" class="btn btn-secondary ms-1 btn-sm text-white fs-10 float-end" title="Edit SubMenu(s)">
+                                                <span class="nav-icon"><i class="fa fa-pencil-square"></i></span>SubMenu(s)
+                                            </a>` : 
+                                            `<a href="/submenu/addSubMenu/${menu.menu_id}" class="btn btn-warning ms-1 btn-sm text-white fs-10 float-end" title="Add SubMenu(s)">
+                                                <span class="nav-icon"><i class="icon-md cil-plus"></i></span>SubMenu(s)
+                                            </a>`
+                                        }
                                     </div>
                                 </td>
                             </tr>
                         `;
-                    }*/
-                    if (currentLabel !== submenu.menu.menulabel.menu_label) {
-                currentLabel = submenu.menu.menulabel.menu_label;
-                currentMenu = null; // Reset currentMenu when the label changes
-                rows_lbl += `
-                    <tr class="align-middle">
-                        <td colspan="10" class="fs-14 text-uppercase p-1 green_td">
-                            <div class="mx-2 teal-green">
-                                <span class="text-blue font-500 ">${currentLabel} : </span>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }
-            if (currentMenu !== submenu.menu.menu_title) {
-                currentMenu = submenu.menu.menu_title;
-                rows_lbl += `
-                    <tr class="align-middle">
-                        <td colspan="10" class="fs-14 text-uppercase p-1 green_td">
-                            <div class="mx-2 teal-green">
-                                ${currentMenu}
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }
+                        displayedMenus.add(menu.menu_id);
+                    }
+
                     let createdAt = submenu.created_on ? formatDate(new Date(submenu.created_on)) : '-';
                     let updatedAt = submenu.updated_on ? formatDate(new Date(submenu.updated_on)) : '-';
-                    let checkbox = '<input class="form-check-input no-radius select-item" type="checkbox" name="sub_menu_ids[]" value="' + submenu.encrypted_id + '"><label class="form-check-label" for="flexCheckDefault"></label>';                                    
-                        
-                    let updatedBy = submenu.updated_by ? submenu.updater.name : '-';
-
+                    let updatedBy = submenu.updated_by ? (submenu.updater ? submenu.updater.name : '-') : '-';
                     let publishIcon = submenu.publish_submenu 
-                                    ? '<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>' 
-                                    : '<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>';  
-                                    
+                        ? '<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>' 
+                        : '<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>';
                     let adminsubmenuIcon = submenu.only_admin_submenu 
-                                    ? '<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>' 
-                                    : '<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>';
+                        ? '<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>' 
+                        : '<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>';
 
-                    // Encrypt the category_id using Blade templating                  
+                    rows_lbl += `
+                        <tr class="align-middle">
+                            <td class="text-center">
+                                <input class="form-check-input no-radius select-item" type="checkbox" name="sub_menu_ids[]" value="${submenu.encrypted_id}">
+                                <label class="form-check-label" for="flexCheckDefault"></label>
+                            </td>
+                            <td class="fs-12 text-capitalize"><div>${submenu.sub_menu_title}</div></td>
+                            <td class="text-nowrap fs-16 text-center text-secondary"><i class="${submenu.sub_menu_icon}"></i></td>
+                            <td class="fs-12 text-center">${submenu.sub_menu_order}</td>
+                            <td class="text-center">${publishIcon}</td>
+                            <td class="text-center">${adminsubmenuIcon}</td>
+                            <td>
+                                <div class="small text-body-secondary fs-13">${createdAt}</div>
+                                <div class="fs-12 text-nowrap">Created By: ${submenu.creator ? submenu.creator.name ?? '-' : '-'}</div>
+                            </td>
+                            <td>
+                                <div class="small text-body-secondary fs-13">${updatedAt}</div>
+                                <div class="fs-12 text-nowrap">Updated By: ${updatedBy}</div>
+                            </td>
+                            <td><!-- Add action buttons if needed --></td>
+                        </tr>
+                    `;
+                });
 
-                    rows_lbl +='<tr class="align-middle"><td class="text-center">' + checkbox + '</td><td class="fs-12 text-capitalize"><div class="">'+ submenu.sub_menu_title +'</div></td><td class="text-nowrap fs-16 text-center text-secondary"><i class="'+ submenu.sub_menu_icon +'"></i></td><td class="fs-12 text-center">'+ submenu.sub_menu_order +'</td><td class="text-center">'+publishIcon+'</td><td class="text-center">'+adminsubmenuIcon+'</td><td><div class="small text-body-secondary fs-13">' + createdAt + '</div><div class="fs-12 text-nowrap"> Created By : ' + submenu.creator.name + '</div></td><td><div class="small text-body-secondary fs-13">' + updatedAt + '</div><div class="fs-12 text-nowrap"> Updated By : ' + updatedBy + '</div></td></tr>';
+                // Render all menulabels and menus without submenus, avoiding repetition
+                $.each(data.menuLabels, function(index, menuLabel) {
+                    if (!displayedMenuLabels.has(menuLabel.menu_label_id)) {
+                        rows_lbl += `
+                            <tr class="align-middle">
+                                <td colspan="9" class="fs-14 text-uppercase p-1 submenu_menu_clr">
+                                    <div class="mx-2 teal-green">
+                                        <span class="text-blue font-500">${menuLabel.menu_label} :</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                        displayedMenuLabels.add(menuLabel.menu_label_id);
+                    }
+                    $.each(menuLabel.menus, function(index, menu) {
+                        if (!displayedMenus.has(menu.menu_id)) {
+                            rows_lbl += `
+                                <tr class="align-middle">
+                                    <td colspan="9" class="fs-14 text-uppercase p-1 green_td">
+                                        <div class="mx-2 teal-green">
+                                            ${menu.menu_title}
+                                            <span class="badge tg-badge text-white fs-10 text-capitalize mt-5p float-end ms-2">${menu.submenus ? menu.submenus.length : 0}</span>
+                                            <span class="float-end text-capitalize fs-12 text-dark my-1">Submenu(s): </span>
+                                            <div class="line_seperator h-100 mx-2 text-body float-end text-opacity-100"></div>
+                                            <a href="/submenu/addSubMenu/${menu.menu_id}" class="btn btn-warning ms-1 btn-sm text-white fs-10 float-end" title="Add SubMenu(s)">
+                                                <span class="nav-icon"><i class="icon-md cil-plus"></i></span>SubMenu(s)
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                            displayedMenus.add(menu.menu_id);
+                        }
+                    });
                 });
             }
+
             $('#sub-menu-data').html(rows_lbl);
             $('#pagination-links').html(data.pagination);
-            if(sub_menu_search_data!=''){
+            if (sub_menu_search_data !== '') {
                 $('.totalSubMenus').html('Search Result(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalSubMenus + '</span>');
-            }else{
+            } else {
                 $('.totalSubMenus').html('Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalSubMenus + '</span>');
             }
+        },
+        error: function(xhr, status, error) {
+            console.error('AJAX Error: ', status, error);
+        }
+    });
+}*********** */
+
+// Helper function to format date
+/*function formatDate(date) {
+    return date.toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/,/, '');
+}*/
+$('#sub_menu_search_data').on('keyup', function() {
+    let sub_menu_search_data = $(this).val();
+    fetchSubMenu(1, sub_menu_search_data); // Always fetch from page 1 on search
+});
+
+$(document).on('click', '.pagination.submenus a', function(e) {
+    e.preventDefault();
+    $('#loader-overlay').show();
+    let page = $(this).attr('href').split('page=')[1];
+    let sub_menu_search_data = $('#sub_menu_search_data').val();
+    fetchSubMenu(page, sub_menu_search_data);
+});
+
+function fetchSubMenu_ultimate_last_26_09_2025(page = 1, sub_menu_search_data = '') {
+    $.ajax({
+        url: "{{ route('submenu.submenus') }}",
+        type: "GET",
+        data: {
+            _token: $('meta[name="csrf-token"]').attr('content'),
+            sub_menu_search_data: sub_menu_search_data,
+            page: page
+        },
+        success: function(data) {
+            let rows_lbl = '';
+            var addSubMenuRouteTemplate='__MENU_ID__';
+            var editSubMenuRouteTemplate='__MENU_ID__';
+            $('#sub-menu-data').html('');
+            $('.totalSubMenus').html('Total Record(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalSubMenus}</span>');
+
+            if (data.submenus.length === 0) {
+                rows_lbl += '<tr class="text-center fs-12"><td colspan="9" class="text-danger">' + (sub_menu_search_data ? 'No Matching Data Found' : 'No Data Available') + '</td></tr>';
+            } else {
+                let processedLabels = [];
+                let processedMenus = [];
+
+                data.submenus.forEach(item => {
+                    let isHeader = item.is_header;
+                    let isMenuHeader = item.is_menu_header;
+                    let menuLabelId = item.menu_label_id;
+                    let menuLabel = item.menu_label;
+                    let menu = item.menu;
+                    let submenu = item.submenu;
+
+                    if (isHeader && !processedLabels.includes(menuLabelId)) {
+                        rows_lbl += '<tr class="align-middle"><td colspan="9" class="fs-14 text-uppercase p-1 submenu_menu_clr"><div class="mx-2 teal-green"><span class="text-blue font-500">${menuLabel} :</span></div></td></tr>';
+                        processedLabels.push(menuLabelId);
+                    } else if (isMenuHeader && !processedMenus.includes(menuLabelId + '-' + menu.menu_id)) {
+                        rows_lbl += `<tr class="align-middle">
+    <td colspan="9" class="fs-14 text-uppercase p-1 green_td">
+        <div class="mx-2 teal-green">
+            ${menu.menu_title}
+            <span class="badge tg-badge text-white fs-10 text-capitalize mt-5p float-end ms-2">${menu.submenus_count}</span>
+            <span class="float-end text-capitalize fs-12 text-dark my-1">Submenu(s): </span>
+            <div class="line_seperator h-100 mx-2 text-body float-end text-opacity-100"></div>
+            <a href="${menu.submenus_count === 0 ? addSubMenuRouteTemplate.replace('__MENU_ID__', menu.menu_id) : editSubMenuRouteTemplate.replace('__MENU_ID__', menu.menu_id)}" 
+               class="btn btn-${menu.submenus_count === 0 ? 'warning' : 'secondary'} ms-1 btn-sm text-white fs-10 float-end" 
+               title="${menu.submenus_count === 0 ? 'Add SubMenu(s)' : 'Edit SubMenu(s)'}">
+                <span class="nav-icon">
+                    <i class="${menu.submenus_count === 0 ? 'icon-md cil-plus mx-1' : 'fa fa-pencil-square mx-1'}"></i>
+                </span>SubMenu(s)
+            </a>
+        </div>
+    </td>
+</tr>`;
+                        /*if (menu.submenus_count === 0) {
+                            rows_lbl += '<tr class="text-center fs-12"><td colspan="9" class="text-danger">No Submenus Found</td></tr>';
+                        }*/
+                        processedMenus.push(menuLabelId + '-' + menu.menu_id);
+                    } else if (submenu) {
+                        let createdAt = submenu.created_on ? formatDate(new Date(submenu.created_on)) : '-';
+                        let updatedAt = submenu.updated_on ? formatDate(new Date(submenu.updated_on)) : '-';
+                        let updatedBy = submenu.updated_by ? (submenu.updater.name ? submenu.updater.name : '-') : '-';
+                        let publishIcon = submenu.publish_submenu ? '<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>' : '<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>';
+                        let adminsubmenuIcon = submenu.only_admin_submenu ? '<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>' : '<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>';
+
+                        rows_lbl += `<tr class="align-middle">
+                                        <td class="text-center">
+                                            <input class="form-check-input no-radius select-item" type="checkbox" name="sub_menu_ids[]" value="${submenu.encrypted_id}">
+                                        </td>
+                                        <td class="fs-12 text-capitalize"><div>${submenu.sub_menu_title}</div></td>
+                                        <td class="text-nowrap fs-16 text-center text-secondary"><i class="${submenu.sub_menu_icon}"></i></td>
+                                        <td class="fs-12 text-center">${submenu.sub_menu_order}</td>
+                                        <td class="text-center">${publishIcon}</td>
+                                        <td class="text-center">${adminsubmenuIcon}</td>
+                                        <td>
+                                        <div class="small text-body-secondary fs-13">${createdAt}</div>
+                                        <div class="fs-12 text-nowrap">Created By: ${submenu.creator.name ? submenu.creator.name ?? '-' : '-'}</div>
+                                    </td>
+                                    <td>
+                                        <div class="small text-body-secondary fs-13">${updatedAt}</div>
+                                        <div class="fs-12 text-nowrap">Updated By: ${updatedBy}</div>
+                                    </td>
+                                    <td><!-- Add action buttons if needed --></td>
+                                </tr>`;
+                    }
+                });
+            }
+
+            $('#sub-menu-data').html(rows_lbl);
+            $('#pagination-links').html(data.pagination);
+            $('#loader-overlay').hide();
+
+            if (sub_menu_search_data) {
+                $('.totalSubMenus').html('Search Result(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalSubMenus}</span>');
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Error fetching submenu data:', error);
+            $('#loader-overlay').hide();
+        }
+    });
+}
+function fetchSubMenu(page = 1, sub_menu_search_data = '') {
+    $.ajax({
+        url: "{{ route('submenu.submenus') }}",
+        type: "GET",
+        data: {
+            _token: $('meta[name="csrf-token"]').attr('content'),
+            sub_menu_search_data: sub_menu_search_data,
+            page: page
+        },
+        success: function(data) {
+            let rows_lbl = '';
+            var addSubMenuRouteTemplate='__MENU_ID__';
+            var editSubMenuRouteTemplate='__MENU_ID__';
+            $('#sub-menu-data').html('');
+            $('.totalSubMenus').html('Total Record(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalSubMenus}</span>');
+
+            if (data.submenus.length === 0) {
+                rows_lbl += '<tr class="text-center fs-12"><td colspan="9" class="text-danger">' + (sub_menu_search_data ? 'No Matching Data Found' : 'No Data Available') + '</td></tr>';
+            } else {
+                let processedLabels = [];
+                let processedMenus = [];
+                
+                data.submenus.forEach(item => {
+                    let isHeader = item.is_header;
+                    let isMenuHeader = item.is_menu_header;
+                    let menuLabelId = item.menu_label_id;
+                    let menuLabel = item.menu_label;
+                    let menu = item.menu;                    
+                    let submenu = item.submenu;
+                    
+                    if(menu!==null){
+                        var encMenuId = menu.encrypted_menu_id;
+                    }else{
+                        var encMenuId = item.encrypted_menu_id;
+                    }
+
+                    if (isHeader && !processedLabels.includes(menuLabelId)) {
+                        rows_lbl += `<tr class="align-middle"><td colspan="9" class="fs-14 text-uppercase p-1 submenu_menu_clr"><div class="mx-2 teal-green"><span class="text-blue font-500">${menuLabel} :</span></div></td></tr>`;
+                        processedLabels.push(menuLabelId);
+                    } else if (isMenuHeader && !processedMenus.includes(menuLabelId + '-' + menu.menu_id)) {
+                        rows_lbl += `<tr class="align-middle">
+                                        <td colspan="9" class="fs-14 text-uppercase p-1 green_td">
+                                            <div class="mx-2 teal-green">
+                                                ${menu.menu_title}
+                                                <span class="badge tg-badge text-white fs-10 text-capitalize mt-5p float-end ms-2">${menu.submenus_count}</span>
+                                                <span class="float-end text-capitalize fs-12 text-dark my-1">Submenu(s): </span>
+                                                <div class="line_seperator h-100 mx-2 text-body float-end text-opacity-100"></div>`;
+                                                /*${menu.submenus_count === 0 ?
+                                                        addSubMenuRouteTemplate.replace('__MENU_ID__', menu.menu_id);
+                                                        rows_lbl += `<a href="/submenu/addSubMenu/${encMenuId}" class="btn btn-warning ms-1 btn-sm text-white fs-10 float-end" title="Add SubMenu(s)"><span class="nav-icon"><i class="icon-md cil-plus mx-1"></i></span>SubMenu(s)</a>`;
+                                                    :
+                                                        editSubMenuRouteTemplate.replace('__MENU_ID__', menu.menu_id);
+                                                        rows_lbl += `<a href="/submenu/editSubMenu/${encMenuId}" class="btn btn-secondary ms-1 btn-sm text-white fs-10 float-end" title="Edit SubMenu(s)"><span class="nav-icon"><i class="fa fa-pencil-square mx-1"></i></span>SubMenu(s)</a>`;
+                                                }*/
+                                                rows_lbl += menu.submenus_count === 0
+                                                ? `<a href="/submenu/addSubMenu/${encMenuId}" class="btn btn-warning ms-1 btn-sm text-white fs-10 float-end" title="Add SubMenu(s)"><span class="nav-icon"><i class="icon-md cil-plus mx-1"></i></span>SubMenu(s)</a>`
+                                                : `<a href="/submenu/editSubMenu/${encMenuId}" class="btn btn-secondary ms-1 btn-sm text-white fs-10 float-end" title="Edit SubMenu(s)"><span class="nav-icon"><i class="fa fa-pencil-square mx-1"></i></span>SubMenu(s)</a>`;
+                                rows_lbl += `</div></td></tr>`;
+                        processedMenus.push(menuLabelId + '-' + menu.menu_id);
+                    } else if (submenu) {
+                        let createdAt = submenu.created_on ? formatDate(new Date(submenu.created_on)) : '-';
+                        let updatedAt = submenu.updated_on ? formatDate(new Date(submenu.updated_on)) : '-';
+                        let updatedBy = submenu.updated_by ? (submenu.updater.name ? submenu.updater.name : '-') : '-';
+                        let publishIcon = submenu.publish_submenu ? '<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>' : '<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>';
+                        let adminsubmenuIcon = submenu.only_admin_submenu ? '<span class="nav-icon fs-20"><i class="fa fa-check text-success"></i></span>' : '<span class="nav-icon fs-20"><i class="fa fa-times text-danger"></i></span>';
+
+                        rows_lbl+=`<tr class="align-middle">
+                                        <td class="text-center">
+                                            <input class="form-check-input no-radius select-item" type="checkbox" name="sub_menu_ids[]" value="${submenu.encrypted_id}">
+                                        </td>
+                                        <td class="fs-12 text-capitalize"><div>${submenu.sub_menu_title}</div></td>
+                                        <td class="text-nowrap fs-16 text-center text-secondary"><i class="${submenu.sub_menu_icon}"></i></td>
+                                        <td class="fs-12 text-center">${submenu.sub_menu_order}</td>
+                                        <td class="text-center">${publishIcon}</td>
+                                        <td class="text-center">${adminsubmenuIcon}</td>
+                                        <td>
+                                        <div class="small text-body-secondary fs-13">${createdAt}</div>
+                                        <div class="fs-12 text-nowrap">Created By: ${submenu.creator.name ? submenu.creator.name ?? '-' : '-'}</div>
+                                    </td>
+                                    <td>
+                                        <div class="small text-body-secondary fs-13">${updatedAt}</div>
+                                        <div class="fs-12 text-nowrap">Updated By: ${updatedBy}</div>
+                                    </td>
+                                    <td>
+                                </tr>`;
+                    }
+                });
+            }
+
+            $('#sub-menu-data').html(rows_lbl);
+            $('#pagination-links').html(data.pagination);
+            $('#loader-overlay').hide();
+
+            if (sub_menu_search_data) {
+                $('.totalSubMenus').html('Search Result(s): <span class="badge badge-sm fs-10 tg-badge ms-auto">${data.totalSubMenus}</span>');
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Error fetching submenu data:', error);
+            $('#loader-overlay').hide();
         }
     });
 }
@@ -3410,7 +4283,7 @@ function fetchProjects(page = 1) {
                     let updatedBy = project.updated_by ? project.updater.name : '-';
 
                     // Encrypt the category_id using Blade templating
-                    let editLink = '<button class="btn btn-outline-info btn-sm text-white fs-12 dropdown-toggle dropdownbtn" type="button" data-coreui-toggle="dropdown" aria-expanded="false"></button><ul class="dropdown-menu dropdown-menu-end drp-dwn border-none"><div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div><span class="editAccess display-none"><li class="btn btn-info btn-sm fs-12 dropdown_li"> <a class="dropdown-item fs-12 text-white drp" href="/project/editProject/'+ project.project_id +'"><span class="nav-icon me-lg-1"><i class="icon-md cil-pencil"></i></span>Edit Project</a></li></span><li><hr class="dropdown-divider"></li><div class="spinner-border text-secondary access-spinner me-5 text-center" role="status"></div><span class="viewAccess display-none"><li class="btn btn-secondary btn-sm fs-12 dropdown_li"> <a class="dropdown-item fs-12 text-white drp" href="/project/viewProject/'+project.project_id +'"><span class="nav-icon me-lg-1"><i class="icon-md cil-magnifying-glass"></i></span>View Project</a></li></span></ul>';                   
+                    let editLink = '<button class="btn btn-outline-info btn-sm text-white fs-12 dropdown-toggle dropdownbtn" type="button" data-coreui-toggle="dropdown" aria-expanded="false"></button><ul class="dropdown-menu dropdown-menu-end drp-dwn border-none"><div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div><span class="editAccess display-none"><li class="btn btn-info btn-sm fs-12 dropdown_li"> <a class="dropdown-item fs-12 text-white drp" href="/project/editProject/'+ project.encrypted_id +'"><span class="nav-icon me-lg-1"><i class="icon-md cil-pencil"></i></span>Edit Project</a></li></span><li><hr class="dropdown-divider"></li><div class="spinner-border text-secondary access-spinner me-5 text-center" role="status"></div><span class="viewAccess display-none"><li class="btn btn-secondary btn-sm fs-12 dropdown_li"> <a class="dropdown-item fs-12 text-white drp" href="/project/viewProject/'+project.encrypted_id +'"><span class="nav-icon me-lg-1"><i class="icon-md cil-magnifying-glass"></i></span>View Project</a></li></span></ul>';                   
 
                     rows +='<tr class="align-middle"><td class="text-center">' + checkbox + '</td><td class=" fs-12">' + project.project_name + '</td><td class="text-nowrap fs-12">' + project.client.client_name + '<div class="text-info">'+"( "+project.client.company_name+" )"+'</div></td><td class="text-center">' + isActiveIcon + '</td><td><div class="small text-body-secondary fs-13">' + createdAt + '</div><div class="fs-12 text-nowrap"> Created By : ' + project.creator.name + '</div></td><td><div class="small text-body-secondary fs-13">' + updatedAt + '</div><div class="fs-12 text-nowrap"> Updated By : ' + updatedBy + '</div></td><td >' +editLink+ '</td></tr>';
                 });
@@ -3512,6 +4385,7 @@ function fetchProjectModules(page = 1) {
             $('#project-module-data').html('');
             $('.totalProjectModules').html('');
             $('#project-module-data').html(data);
+            //console.log("project_modules ::"+data.project_modules);
             if (data.project_modules.data.length === 0) {
                 rows = '<tr class="text-center fs-12"><td colspan="7" class="text-danger">No Data Available.</td></tr>';
             } else {
@@ -3539,25 +4413,17 @@ function fetchProjectModules(page = 1) {
                 });*/
 
 
-                $.each(data.project_modules.data, function(index, project_module) {
-                    rows += `<tr class="align-middle">
-                            <td class="fs-14 text-capitalize p-1 green_td" colspan="7">
-                                <div class="mx-3 teal-green"><span class="text-blue font-500">Project : </span> ${project_module.project_name}</div>
-                            </td>
-                        </tr>`;
+                $.each(data.project_modules.data, function(index, project_module) {                    
                     if (project_module.modules.length === 0) {
-                        rows += `
-                            <td class="text-center text-danger" colspan="7">
-                                <div class="mx-3 fs-12 text-capitalize">No module<span class="text-lowercase">(s) </span>found.</div>
-                            </td>
-                        `;
+                        rows += '<td class="text-center text-danger" colspan="7"><div class="mx-3 fs-12 text-capitalize">No module<span class="text-lowercase">(s) </span>found.</div></td>';
                     }else{
+                        rows += `<tr class="align-middle"><td class="fs-14 text-capitalize p-1 green_td" colspan="7"><div class="mx-3 teal-green"><span class="text-blue font-500">Project : </span>${project_module.project_name}</div></td></tr>`;
                         project_module.modules.forEach(module => {
                             console.log("module.creator ::"+module.creator);
                             let createdAt = module.created_on ? formatDate(new Date(module.created_on)) : '-';
                             let updatedAt = module.updated_on ? formatDate(new Date(module.updated_on)) : '-';
 
-                            let checkbox = '<input class="form-check-input no-radius select-item" type="checkbox" name="project_module_ids[]" value="' + project_module.encrypted_id + '"><label class="form-check-label" for="flexCheckDprojectefault"></label>';
+                            let checkbox = '<input class="form-check-input no-radius select-item" type="checkbox" name="project_module_ids[]" value="' + module.encrypted_id + '"><label class="form-check-label" for="flexCheckDprojectefault"></label>';
 
                             let module_desc = module.module_desc 
                                 ? module.module_desc 
@@ -3572,8 +4438,9 @@ function fetchProjectModules(page = 1) {
                             let isActiveIcon = module.module_status 
                                     ? '<span class="nav-icon fs-20"><i class="icon-md cil-toggle-on text-success"></i></span>' 
                                     : '<span class="nav-icon fs-20"><i class="icon-md cil-toggle-off text-secondary"></i></span>';  
-
-                            let editLink = '<a class="btn btn-info btn-sm text-white fs-12" href="/project_module/editProjectModule/'+ module.project_module_id +'"><span class="nav-icon"><i class="icon-md cil-pencil"></i></span></a>'; 
+                            //alert("------"+project_module.encrypted_id);
+                            //alert("******"+module.encrypted_id);
+                            let editLink = '<a class="btn btn-info btn-sm text-white fs-12" href="/project_module/editProjectModule/'+ module.encrypted_id +'"><span class="nav-icon"><i class="icon-md cil-pencil"></i></span></a>'; 
 
                             rows +='<tr class="align-middle"><td class="text-center">'+checkbox+'</td><td class="fs-12"><div class="">'+module.module_name+'</div></td><td class="fs-12">'+module_desc+'</td><td class="text-center">'+isActiveIcon+'</td><td><div class="small text-body-secondary fs-13">'+createdAt+'</div><div class="fs-12 text-nowrap">Created By : '+createdBy+'</div></td><td><div class="small text-body-secondary fs-13">'+updatedAt+'</div><div class="fs-12 text-nowrap">'+updatedBy+'</div></td><td>'+editLink+'</td></tr>';
                         });
@@ -4737,7 +5604,7 @@ function fetchRolePermissions(page = 1) {
             $('#role-permission-data').html(data);
             if (data.roles.data.length === 0) {
                 rows = '<tr class="text-center fs-12"><td colspan="3" class="text-danger">No Data Available.</td></tr>';
-            } else {
+            } else {                
                 $.each(data.roles.data, function(index, role) {
                     let isActiveIcon = role.role_status 
                                     ? '<span class="nav-icon fs-20"><i class="icon-md cil-toggle-on text-success"></i></span>' 
@@ -4747,13 +5614,18 @@ function fetchRolePermissions(page = 1) {
                     //alert(roleId);
                     const rolePermissions = data.rolePermissions;
                     let add_edit_menubtn = '';
+                    
+                    const roleCount = data.roleUserCounts[roleId] || { active_count: 0, inactive_count: 0 };
+                    const totalUsers = parseInt(roleCount.active_count) + parseInt(roleCount.inactive_count);
+                    const activeUsers = parseInt(roleCount.active_count);
+                    const inactiveUsers = parseInt(roleCount.inactive_count);
 
                     if (rolePermissions[roleId] && rolePermissions[roleId].length > 0) {
                     //if(rolePermissions.role.role_id.length > 0){
                         add_edit_menubtn = `
                             <div class="spinner-border text-warning access-spinner me-5 text-center" role="status"></div>
                             <span class="editAccess display-none">
-                                <a href="/permission/change_permission/${role.role_id}" class="btn btn-warning ms-1 btn-sm text-white fs-12" title="Change Permission(s)">
+                                <a href="/permission/change_permission/${role.encrypted_id}" class="btn btn-warning ms-1 btn-sm text-white fs-12" title="Change Permission(s)">
                                     <span class="nav-icon">
                                         <i class="fa fa-shield"></i>
                                     </span>Change Permission(s)
@@ -4764,7 +5636,7 @@ function fetchRolePermissions(page = 1) {
                         add_edit_menubtn = `
                             <div class="spinner-border text-primary access-spinner me-5" role="status"></div>
                             <span class="addAccess display-none">
-                                <a href="/permission/role_permission/${role.role_id}" class="btn btn-primary ms-1 btn-sm text-white fs-12" title="Grant Permission(s)">
+                                <a href="/permission/role_permission/${role.encrypted_id}" class="btn btn-primary ms-1 btn-sm text-white fs-12" title="Grant Permission(s)">
                                     <span class="nav-icon">
                                         <i class="fa fa-shield"></i>
                                     </span>Grant Permission(s)
@@ -4773,7 +5645,9 @@ function fetchRolePermissions(page = 1) {
                         `;
                     }
 
-                    rows +='<tr class="align-middle"><td class=" fs-12"><div class="">' + role.role_name + '</div></td><td class="text-center">' + isActiveIcon + '</td><td>' +add_edit_menubtn+ '</td></tr>';
+                    //rows +='<tr class="align-middle"><td class=" fs-12"><div class="">' + role.role_name + '</div></td><td class="text-center">' + isActiveIcon + '</td><td>' +add_edit_menubtn+ '</td></tr>'; // OLD //
+
+                    rows +='<tr class="align-middle"><td class=" fs-12"><div class="">' + role.role_name + '</div></td><td class="text-center">' + isActiveIcon + '</td><td class="fs-12"><span class="me-2"><span class="text-secondary">Total User(s) : </span><span class="badge badge-sm fs-10 blue-badge ms-auto">'+totalUsers+'</span></span><i class="fa fa-long-arrow-right me-2"></i><span class="me-3" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Active User(s)"><i class="fa fa-users text-success me-2"></i><span class="badge badge-sm fs-10 bg-success ms-auto">'+activeUsers+'</span></span><span class="me-2">|</span><span class="me-3" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Inactive User(s)"><i class="fa fa-users text-secondary me-2"></i><span class="badge badge-sm fs-10 bg-secondary ms-auto">'+inactiveUsers+'</span></span></td><td>' +add_edit_menubtn+ '</td></tr>';
                 });
             }
             $('#role-permission-data').html(rows);
@@ -4789,6 +5663,12 @@ function fetchRolePermissions(page = 1) {
             }else{
                 $('.totalRoles').text('Total Record(s) : ' + data.totalRoles);
             }
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                new coreui.Tooltip(tooltipTriggerEl, {
+                    html: true // Enable HTML rendering in the tooltip
+                });
+            }); 
         }
     });
 }
@@ -4811,6 +5691,18 @@ function ProjectInSession(projectID){
                 // Initialize the toast
                 var toastEl = document.getElementById('liveToast');
                 var toast = new coreui.Toast(toastEl);
+                //$('#loader').hide();
+                //toast.show();
+                var currentRoute = "{{ Request::route()->getName() }}";
+                if (currentRoute === 'testcase.testcases') {
+                    fetchTestcases(); // Initial load for page 1
+                }else if(currentRoute === 'execution.executions'){
+                    fetchExecutions();
+                }else if(currentRoute === 'defect.defects'){
+                    fetchDefects();
+                }else if(currentRoute === 'home'){
+                    getFilterData();
+                }
                 $('#loader').hide();
                 toast.show();
             } // success //
@@ -5001,19 +5893,15 @@ function fetchProjectAssigned(page = 1) {
                     rows = '<tr class="text-center fs-12"><td colspan="4" class="text-danger">No Data Available.</td></tr>';
                 }else{
                     $.each(data.projects.data, function(index, proj) {
-                        rows +='<tr class="align-middle"><td class="fs-14 text-capitalize p-1 green_td" colspan="4"><div class="mx-3 teal-green"><span class="text-blue font-500 ">Project : </span>'+proj.project_name+'</div></td></tr>';
+                        rows +='<tr class="align-middle"><td class="fs-14 text-capitalize p-1 green_td" colspan="4"><div class="mx-1 teal-green"><span class="text-blue font-500 ">Project : </span>'+proj.project_name+'</div></td></tr>';
                         if (proj.modules.length === 0) {
-                            rows += `
-                                <td class="text-center text-danger" colspan="6">
-                                    <div class="mx-3 fs-12 text-capitalize">No module<span class="text-lowercase">(s) </span>found.</div>
-                                </td>
-                            `;
+                            rows += `<td class="text-center text-danger" colspan="6">
+                                    <div class="mx-1 fs-12 text-capitalize">No module<span class="text-lowercase">(s) </span>found.</div>
+                                </td>`;
                         }else{
                             proj.modules.forEach(module => {
-                                rows += `
-                                    <tr>
-                                        <td></td>
-                                        <td class="">
+                                rows += `<tr>
+                                <td class="">
                                             <div class="fs-13 text-capitalize">
                                                 ${module.module_name}
                                             </div>
@@ -5028,7 +5916,7 @@ function fetchProjectAssigned(page = 1) {
                                             ${module.assignments.filter(a => a.role_id === data.role_id_developer).length <= 0 ? `
                                                 <div class="spinner-border text-blue access-spinner me-5" role="status"></div>
                                                 <span class="addAccess display-none">
-                                                    <a class="btn btn-sm text-white fs-11 mx-2 add_btn assign_proj-module-dev-label" data-id="${proj.project_id}" data-moduleid="${module.proj}" data-project="${proj.project_name}" data-module="${module.module_name}">
+                                                    <a class="btn btn-sm text-white fs-11 mx-2 add_btn assign_proj-module-dev-label" data-id="${proj.project_id}" data-moduleid="${module.project_module_id}" data-project="${proj.project_name}" data-module="${module.module_name}">
                                                         <span class="nav-icon">
                                                             <i class="fa fa-users me-sm-1"></i>
                                                         </span>Add Developer(s)
@@ -5037,7 +5925,7 @@ function fetchProjectAssigned(page = 1) {
                                             ` : `
                                                 <div class="spinner-border text-warning access-spinner me-5 text-center" role="status"></div>
                                                 <span class="editAccess display-none">
-                                                    <a class="btn btn-warning btn-sm text-white fs-11 mx-2 assign_proj-module-dev-label" data-id="${proj.project_id}" data-moduleid="${module.project_module_id}" data-project="${proj.project_name}" data-module="${module.module_name}">
+                                                    <a class="btn btn-warning btn-sm text-white fs-11 mx-2 change_proj-module-dev-label" data-id="${proj.project_id}" data-moduleid="${module.project_module_id}" data-project="${proj.project_name}" data-module="${module.module_name}">
                                                         <span class="nav-icon">
                                                             <i class="fa fa-users me-sm-1"></i>
                                                         </span>Change Developer(s)
@@ -5064,7 +5952,7 @@ function fetchProjectAssigned(page = 1) {
                                                 </span>` : `
                                                 <div class="spinner-border text-secondary access-spinner me-5 text-center" role="status"></div>
                                                 <span class="editAccess display-none">
-                                                    <a class="btn btn-secondary btn-sm text-white fs-11 mx-2 assign_proj-module-tester-label" data-id="${proj.project_id}" data-moduleid="${module.project_module_id}" data-project="${proj.project_name}" data-module="${module.module_name}">
+                                                    <a class="btn btn-secondary btn-sm text-white fs-11 mx-2 change_proj-module-tester-label" data-id="${proj.project_id}" data-moduleid="${module.project_module_id}" data-project="${proj.project_name}" data-module="${module.module_name}">
                                                         <span class="nav-icon">
                                                             <i class="fa fa-user-plus me-sm-1"></i>
                                                         </span>Change Tester(s)
@@ -5097,17 +5985,18 @@ $('#module-pagination-links').html(data.pagination);
                 $(".user_icon").addClass('box-border');
                 $(".moduleassigntbl").removeClass('display-block').addClass('display-none');
                 //$(".userresp_tbl").removeClass('display-none').addClass('display-block').find('tbody').html(data.users);
-                $(".userresp_tbl").removeClass('display-none').addClass('display-block');
+                //$(".userresp_tbl").removeClass('display-none').addClass('display-block');
+                $(".userresp_tbl").removeClass('display-none').addClass('display-block').find('tbody').html(data.users);
                 let rows = '';
                 $('#project-assign-user-data').html('');
                 $('.totalUsers').html('');
                 $('#project-assign-user-data').html(data);
                 if (data.users.data.length === 0) {
-                    rows = '<tr class="text-center fs-12"><td colspan="5" class="text-danger">No Data Available.</td></tr>';
+                    rows = '<tr class="text-center fs-12"><td colspan="6" class="text-danger">No Data Available.</td></tr>';
                 } else {
                     $.each(data.users.data, function(index, user) {                        
                         let contact_no = (user.contact_no === null || user.contact_no === undefined || user.contact_no === '') ? '-' : user.contact_no;
-
+                        let roleName = user.role.role_name;
                         let isActiveIcon = user.user_status 
                                         ? '<span class="nav-icon fs-20"><i class="icon-md cil-toggle-on text-success"></i></span>' 
                                         : '<span class="nav-icon fs-20"><i class="icon-md cil-toggle-off text-secondary"></i></span>'; 
@@ -5118,7 +6007,18 @@ $('#module-pagination-links').html(data.pagination);
                         imgElement.src = userPhotoPath;
                         imgElement.alt = 'User Photo';       
 
-                        rows +='<tr class="align-middle"><td class=" text-center"><div class="avatar avatar-md" id="imageContainer_'+user.user_id+'"></div></td><td class="fs-12"><div class="">' + user.name + '</div><div class="text-info">'+"( "+user.role.role_name+" )"+'</div></td><td class="text-nowrap fs-12"><div class="">' + user.email + '</div><div class="text-secondary"><span class="nav-icon me-lg-1"><i class="fa fa-phone"></i></span>: '+ contact_no +'</div></td><td class="text-center">'+isActiveIcon+'</td><td></td></tr>';                   
+                        let assignproj_btn = user.user_status ? '<a class="btn btn-sm text-white fs-11 mx-2 tg-btn" href="/projects/ProjectAssign/' + user.encrypted_user_id + '/' + user.encrypted_role_id + '"><span class="nav-icon"><i class="fa fa-tags me-sm-1"></i></span>Assign Project</a><a class="btn btn-sm text-blue fs-11 btn-info me-1" href="/projects/ViewProjectAssign/' + user.encrypted_user_id + '/' + user.encrypted_role_id +'"><span class="nav-icon"><i class="fa fa-eye me-sm-1"></i></span>Assignment Details</a>' : ''; 
+                        let tr_cls = user.user_status ? '' : 'tr_danger_cls';
+                        
+                        /*rows +='<tr class="align-middle '+tr_cls+'"><td class=" text-center"><div class="avatar avatar-md" id="imageContainer_'+user.user_id+'"></div></td><td class="fs-13 test-capitalize"><div class="">' + user.name + '</div><div class="text-info">'+"( "+user.role.role_name+" )"+'</div></td><td class="fs-13"><div class="">' + user.email + '</div><div class="fs-13 text-secondary"><span class="nav-icon me-lg-1"><i class="fa fa-phone text-muted"></i></span> : '+ contact_no +'</div></td><td class="fs-13 text-center">'+isActiveIcon+'</td><td class="fs-13">'+assignproj_btn+'</td></tr>'; */
+                        rows+=` <tr class="align-middle ${tr_cls}">
+                                    <td class="text-center"><div class="avatar avatar-md" id="imageContainer_${user.user_id}"></div></td>
+                                    <td class="fs-13 text-capitalize">${user.name}<span class="text-info"><br/>( ${roleName} )</span></td>
+                                    <td class="fs-13">${user.email}</td>
+                                    <td class="fs-13 text-secondary"><span class="nav-icon me-lg-1"><i class="fa fa-phone text-muted"></i> : </span>${contact_no}</td>
+                                    <td class="fs-13 text-center">${isActiveIcon}</td>
+                                    <td class="fs-13">${assignproj_btn}</td>
+                                </tr>`;                            
                     });
                 }
                 $('#project-assign-user-data').html(rows);
@@ -5579,10 +6479,10 @@ function showNotificationDetails_xx(){
                 </ul>
                 </div>`;
                 $(".proj_notify_badge").html('');
-                $(".notify_dot").hide();
+//                $(".notify_dot").hide();
                 
             } else { 
-                $(".notify_dot").show();
+//                $(".notify_dot").show();
                 $(".proj_notify_badge").html(notification_count);
                 $(".notify-data").html('');
                 var row_html = '';
@@ -5781,9 +6681,9 @@ function showNotificationDetails(){
                         </ul>
                     </div>`;
                 $(".proj_notify_badge").html('');
-                $(".notify_dot").hide();
+//                $(".notify_dot").hide();
             } else {
-                $(".notify_dot").show();
+//                $(".notify_dot").show();
                 $(".proj_notify_badge").html(notification_count);
                 $(".notify-data").html('');
                 var row_html = '';
@@ -6110,6 +7010,7 @@ function setAssignmentMode(a_mode){
             if (assignment_mode == 'module') {                
                 $(".user_icon").removeClass('box-border');
                 $(".module_icon").addClass('box-border');
+                $(".project_icon").removeClass('box-border');
                 //$(".moduleassigntbl").removeClass('display-none').addClass('display-block').html(data.projects);
                 $(".moduleassigntbl").removeClass('display-none').addClass('display-block');
                 $(".userresp_tbl").removeClass('display-block').addClass('display-none');
@@ -6121,18 +7022,18 @@ function setAssignmentMode(a_mode){
                     rows = '<tr class="text-center fs-12"><td colspan="4" class="text-danger">No Data Available.</td></tr>';
                 }else{ 
                     $.each(data.projects.data, function(index, proj) {
-                        rows +='<tr class="align-middle"><td class="fs-14 text-capitalize p-1 green_td" colspan="4"><div class="mx-3 teal-green"><span class="text-blue font-500 ">Project : </span>'+proj.project_name+'</div></td></tr>';
+                        rows +='<tr class="align-middle"><td class="fs-14 text-capitalize p-1 green_td" colspan="4"><div class="mx-1 teal-green"><span class="text-blue font-500 ">Project : </span>'+proj.project_name+'</div></td></tr>';
                         if (proj.modules.length === 0) {
                             rows += `
                                 <td class="text-center text-danger" colspan="6">
-                                    <div class="mx-3 fs-12 text-capitalize">No module<span class="text-lowercase">(s) </span>found.</div>
+                                    <div class="mx-1 fs-12 text-capitalize">No module<span class="text-lowercase">(s) </span>found.</div>
                                 </td>
                             `;
                         }else{
                             proj.modules.forEach(module => {
                                 rows += `
                                     <tr>
-                                        <td></td>
+                                        
                                         <td class="">
                                             <div class="fs-13 text-capitalize">
                                                 ${module.module_name}
@@ -6148,7 +7049,7 @@ function setAssignmentMode(a_mode){
                                             ${module.assignments.filter(a => a.role_id === data.role_id_developer).length <= 0 ? `
                                                 <div class="spinner-border text-blue access-spinner me-5" role="status"></div>
                                                 <span class="addAccess display-none">
-                                                    <a class="btn btn-sm text-white fs-11 mx-2 add_btn assign_proj-module-dev-label" data-id="${proj.project_id}" data-moduleid="${module.proj}" data-project="${proj.project_name}" data-module="${module.module_name}">
+                                                    <a class="btn btn-sm text-white fs-11 mx-2 add_btn assign_proj-module-dev-label" data-id="${proj.project_id}" data-moduleid="${module.project_module_id}" data-project="${proj.project_name}" data-module="${module.module_name}">
                                                         <span class="nav-icon">
                                                             <i class="fa fa-users me-sm-1"></i>
                                                         </span>Add Developer(s)
@@ -6157,7 +7058,7 @@ function setAssignmentMode(a_mode){
                                             ` : `
                                                 <div class="spinner-border text-warning access-spinner me-5 text-center" role="status"></div>
                                                 <span class="editAccess display-none">
-                                                    <a class="btn btn-warning btn-sm text-white fs-11 mx-2 assign_proj-module-dev-label" data-id="${proj.project_id}" data-moduleid="${module.project_module_id}" data-project="${proj.project_name}" data-module="${module.module_name}">
+                                                    <a class="btn btn-warning btn-sm text-white fs-11 mx-2 change_proj-module-dev-label" data-id="${proj.project_id}" data-moduleid="${module.project_module_id}" data-project="${proj.project_name}" data-module="${module.module_name}">
                                                         <span class="nav-icon">
                                                             <i class="fa fa-users me-sm-1"></i>
                                                         </span>Change Developer(s)
@@ -6184,7 +7085,7 @@ function setAssignmentMode(a_mode){
                                                 </span>` : `
                                                 <div class="spinner-border text-secondary access-spinner me-5 text-center" role="status"></div>
                                                 <span class="editAccess display-none">
-                                                    <a class="btn btn-secondary btn-sm text-white fs-11 mx-2 assign_proj-module-tester-label" data-id="${proj.project_id}" data-moduleid="${module.project_module_id}" data-project="${proj.project_name}" data-module="${module.module_name}">
+                                                    <a class="btn btn-secondary btn-sm text-white fs-11 mx-2 change_proj-module-tester-label" data-id="${proj.project_id}" data-moduleid="${module.project_module_id}" data-project="${proj.project_name}" data-module="${module.module_name}">
                                                         <span class="nav-icon">
                                                             <i class="fa fa-user-plus me-sm-1"></i>
                                                         </span>Change Tester(s)
@@ -6206,28 +7107,30 @@ function setAssignmentMode(a_mode){
                 var can_view = data.can_view;
                 PermissionButtons(can_add,can_edit,can_delete,can_view);
 //                $('#pagination-links').html(data.pagination);
-$('#module-pagination-links').html(data.pagination);
+//$('#module-pagination-links').html(data.pagination);
+                $('.projects_assigned').html(data.pagination);
                 if(assign_proj_search_data!=''){
                     $('.totalassignedProj').html('Search Result(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalassignedProj + '</span>');
                 }else{
                     $('.totalassignedProj').html('Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalassignedProj + '</span>');
                 }
                 $('#loader-wrapper').hide();
-            } else {
+            } else if (assignment_mode == 'user'){
                 $(".module_icon").removeClass('box-border');
                 $(".user_icon").addClass('box-border');
+                $(".project_icon").removeClass('box-border');
                 $(".moduleassigntbl").removeClass('display-block').addClass('display-none');
                 $(".userresp_tbl").removeClass('display-none').addClass('display-block').find('tbody').html(data.users);
                 let rows = '';
                 $('#project-assign-user-data').html('');
                 $('.totalUsers').html('');
-                $('#project-assign-user-data').html(data);
+                //$('#project-assign-user-data').html(data);
                 if (data.users.data.length === 0) {
                     rows = '<tr class="text-center fs-12"><td colspan="5" class="text-danger">No Data Available.</td></tr>';
                 } else {
-                    $.each(data.users.data, function(index, user) {                        
+                    $.each(data.users.data, function(index, user) {                  
                         let contact_no = (user.contact_no === null || user.contact_no === undefined || user.contact_no === '') ? '-' : user.contact_no;
-
+                        let roleName = user.role.role_name;
                         let isActiveIcon = user.user_status 
                                         ? '<span class="nav-icon fs-20"><i class="icon-md cil-toggle-on text-success"></i></span>' 
                                         : '<span class="nav-icon fs-20"><i class="icon-md cil-toggle-off text-secondary"></i></span>'; 
@@ -6238,12 +7141,19 @@ $('#module-pagination-links').html(data.pagination);
                         imgElement.src = userPhotoPath;
                         imgElement.alt = 'User Photo';       
 
-                        let assignproj_btn = user.user_status ? '<a class="btn btn-sm text-white fs-11 mx-2 tg-btn" href="/projects/ProjectAssign/' + user.user_id + '/' + user.role_id + '"><span class="nav-icon"><i class="fa fa-tags me-sm-1"></i></span>Assign Project</a><a class="btn btn-sm text-blue fs-11 btn-info me-1" href="/projects/ViewProjectAssign/' + user.user_id + '/' + user.role_id +'"><span class="nav-icon"><i class="fa fa-eye me-sm-1"></i></span>Assignment Details</a>' : '';
+                        let assignproj_btn = user.user_status ? '<a class="btn btn-sm text-white fs-11 mx-2 tg-btn" href="/projects/ProjectAssign/' + user.encrypted_user_id + '/' + user.encrypted_role_id + '"><span class="nav-icon"><i class="fa fa-tags me-sm-1"></i></span>Assign Project</a><a class="btn btn-sm text-blue fs-11 btn-info me-1" href="/projects/ViewProjectAssign/' + user.encrypted_user_id + '/' + user.encrypted_role_id +'"><span class="nav-icon"><i class="fa fa-eye me-sm-1"></i></span>Assignment Details</a>' : '';               
 
                         let tr_cls = user.user_status ? '' : 'tr_danger_cls';
 
-                        rows +='<tr class="align-middle '+tr_cls+'"><td class=" text-center"><div class="avatar avatar-md" id="imageContainer_'+user.user_id+'"></div></td><td class="fs-12 text-capitalize">' + user.name + '</td><div class="text-info">'+"( "+user.role.role_name+" )"+'</div></td><td class="fs-12">' + user.email + '</td><td class="fs-12"><span class="nav-icon me-lg-1"><i class="fa fa-phone text-muted"></i></span>: '+ contact_no +'</div></td><td class="text-center">'+isActiveIcon+'</td><td>'+assignproj_btn+'</td></tr>';                   
-                    });
+                        rows+=` <tr class="align-middle ${tr_cls}">
+                                    <td class="text-center"><div class="avatar avatar-md" id="imageContainer_${user.user_id}"></div></td>
+                                    <td class="fs-13 text-capitalize">${user.name}<span class="text-info"><br/>( ${roleName} )</span></td>
+                                    <td class="fs-13">${user.email}</td>
+                                    <td class="fs-13 text-secondary"><span class="nav-icon me-lg-1"><i class="fa fa-phone text-muted"></i> : </span>${contact_no}</td>
+                                    <td class="fs-13 text-center">${isActiveIcon}</td>
+                                    <td class="fs-13">${assignproj_btn}</td>
+                                </tr>`;                       
+                        });
                 }
                 $('#project-assign-user-data').html(rows);
                 
@@ -6264,12 +7174,18 @@ $('#module-pagination-links').html(data.pagination);
                 });
                 $('#loader-overlay').hide();
 //                $('#pagination-links').html(data.pagination);
-$('#user-pagination-links').html(data.pagination);
+                $(".projects_user").html(data.pagination);
+//$('#user-pagination-links').html(data.pagination);
                 if(assign_proj_search_data!=''){
                     $('.totalUsers').html('Search Result(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalUsers + '</span>');
                 }else{
                     $('.totalUsers').html('Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalUsers + '</span>');
                 }
+            }else{
+                // summarized view //
+                $(".module_icon").removeClass('box-border');
+                $(".user_icon").removeClass('box-border');
+                $(".project_icon").addClass('box-border');                
             }
             $('#loader-wrapper').hide();
         },
@@ -6313,6 +7229,62 @@ $('#assignProjectForm').on('submit', function(event) {
             }
         }
     });
+});
+$("#assignProjDevelopersForm,#changeProjDevelopersForm").on('submit', function(event) {
+    event.preventDefault(); 
+    let form = $(this);
+    let actionUrl = form.attr('action');
+    let method = form.attr('method');
+    let formData = form.serialize();
+    $(".spinner_loader").removeClass('display-none').addClass('display-flex');
+    $('.savebtn').attr('disabled', 'disabled');
+    $.ajax({
+        url: actionUrl,
+        method: method,
+        data: formData,
+        success: function(response) {
+            $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            window.location.href = '/projects/assignProject';
+        },
+        error: function(response) {
+            let errors = response.responseJSON.errors;
+            if(errors.project_developers){
+                $('#ProjectDeveloperError,#ChangeProjectDeveloperError').text(errors.project_developers[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#ProjectDeveloperError,#ChangeProjectDeveloperError').html('');
+            }
+        }
+    });
+});
+$("#assignProjTestersForm,#changeProjTestersForm").on('submit', function(event) {
+    event.preventDefault(); 
+    let form = $(this);
+    let actionUrl = form.attr('action');
+    let method = form.attr('method');
+    let formData = form.serialize();
+    $(".spinner_loader").removeClass('display-none').addClass('display-flex');
+    $('.savebtn').attr('disabled', 'disabled');
+    $.ajax({
+        url: actionUrl,
+        method: method,
+        data: formData,
+        success: function(response) {
+            $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            window.location.href = '/projects/assignProject';
+        },
+        error: function(response) {
+            let errors = response.responseJSON.errors;
+            if(errors.project_testers){
+                $('#ProjectTesterError,#ChangeProjectTestersError').text(errors.project_testers[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#ProjectTesterError,#ChangeProjectTestersError').html('');
+            }
+        }
+    }); 
 });
 $('#addTestCaseForm,#editTestCaseForm').on('submit', function(event) {
     event.preventDefault(); 
@@ -6446,7 +7418,7 @@ $('#addTestCaseForm,#editTestCaseForm').on('submit', function(event) {
                 $('#ExpectedExecutionDateError').text(errors.expected_execution_date[0]);
             }
             if (errors.file) {
-                alert(errors.file[0]);
+                console.log(errors.file[0]);
             }
             $(".savebtn").removeAttr('disabled');
             $(".spinner_loader").removeClass('display-flex').addClass('display-none');
@@ -6679,8 +7651,37 @@ function fetchTestcases(page = 1) {
                         
                         let createdAt = t_case.created_on ? formatDate(new Date(t_case.created_on)) : '-';
                         let updatedAt = t_case.updated_on ? formatDate(new Date(t_case.updated_on)) : '-';
-                        let checkbox = '<input class="form-check-input no-radius select-item" type="checkbox" name="test_case_ids[]" value="' + t_case.encrypted_id + '"><label class="form-check-label" for="flexCheckDefault"></label>';
+                        let checkbox = '<input class="form-check-input no-radius select-item" type="checkbox" name="test_case_ids[]" value="' + t_case.encrypted_id + '"><label class="form-check-label" for="flexCheckDefault"></label><br/>';
 
+                        /*let xls = '';
+                        if(t_case.insert_mode == 'E'){
+                            const img = document.createElement('img');
+                            img.src = xlsIconPath; // Use Blade-provided path
+                            img.height = 20;
+                            img.width = 20;
+                            img.className = '';
+                            img.dataset.coreuiToggle = 'tooltip';
+                            img.dataset.coreuiPlacement = 'top';
+                            img.dataset.coreuiOriginalTitle = 'Excel import data';
+                        }   */
+                       
+                        /*if (t_case.insert_mode === 'E') {
+                            const img = document.createElement('img');
+                            img.className = '';
+                            img.src = '/images/icons/xls-file.png'; // Assuming asset() resolves to a path like this
+                            img.height = 20;
+                            img.width = 20;
+                            img.setAttribute('data-coreui-toggle', 'tooltip');
+                            img.setAttribute('data-coreui-placement', 'top');
+                            img.setAttribute('data-coreui-original-title', 'Excel import data');
+                            document.body.appendChild(img); // Adjust the parent element as needed
+                        }*/
+                        
+                        let xls = '';
+                        if (t_case.insert_mode === 'E') {
+                            xls = '<img class="" src="/images/icons/xls-file.png" height="20" width="20" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Excel import data" />';
+                        }
+                        
                         let priorityBadge = '';
                         switch (t_case.tcase_priority) {
                             case 'High':
@@ -6696,12 +7697,12 @@ function fetchTestcases(page = 1) {
                                 priorityBadge = '';
                         }
                         const className = (role !== 'Developer' || role === 'developer') ? set_cls : '';
-                        rows += `<tr class="align-middle ${className}"><td class="text-center">${checkbox}</td><td class="fs-12"><a href="/testcase/viewTestcase/${t_case.test_case_id}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Testcase"><span class="dotted-underline">${t_case.testcase_number}</span></a>${horn}<br/><div class="text-secondary fs-12 float-start mt-1">Module :</div> <div class="float-start mod_name m-1 text-white radius-4 fs-10">${t_case.module_name}</div><div class="mt-2">${t_case.attachments_count > 0 ? `<a data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="(${t_case.attachments_count}) Attachments" class="cursor-pointer testcase_attach-view" data-id="${t_case.test_case_id}"><i class="fa fa-paperclip me-2 ms-1 fs-14 clip-cls" style="font-size: 16px;"></i></a>` : ''}
+                        rows += `<tr class="align-middle ${className}"><td class="text-center">${checkbox}${xls}</td><td class="fs-12"><a href="/testcase/viewTestcase/${t_case.encrypted_id}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Testcase"><span class="dotted-underline">${t_case.testcase_number}</span></a>${horn}<br/><div class="text-secondary fs-12 float-start mt-1">Module :</div> <div class="float-start mod_name m-1 text-white radius-4 fs-10">${t_case.module_name}</div><div class="mt-2">${t_case.attachments_count > 0 ? `<a data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="(${t_case.attachments_count}) Attachments" class="cursor-pointer testcase_attach-view" data-id="${t_case.test_case_id}"><i class="fa fa-paperclip me-2 ms-1 fs-14 clip-cls" style="font-size: 16px;"></i></a>` : ''}
                         </div></td><td class="fs-13 text-dark">${t_case.test_case_title}<br/>
                         <span class="text-secondary fs-12">Version :</span><span class="text-info font-600">${t_case.testcase_version}</span></td><td class="fs-12">
                         ${t_case.tc_category}</td><td class="fs-13"><span class="badge radius-4 ${priorityBadge}">${t_case.tcase_priority}</span></td><td class="fs-12">
                         ${t_case.testcase_status}</td><td><div class="small text-body-secondary fs-13">${createdAt}</div><div class="fs-12 text-nowrap">Created By: ${t_case.creator ? t_case.creator.name : '-'}</div></td><td><div class="small text-body-secondary fs-13">${updatedAt}</div><div class="fs-12 text-nowrap">${t_case.updated_by && t_case.updater ? `Updated By: ${t_case.updater.name}` : ''}</div></td><td>
-                        <div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div><span class="editAccess display-none"><a href="/testcase/editTestcase/${t_case.test_case_id}" class="btn btn-info btn-sm text-white fs-12"><span class="nav-icon"><i class="icon-md cil-pencil"></i></span></a></span></td></tr>`;
+                        <div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div><span class="editAccess display-none"><a href="/testcase/editTestcase/${t_case.encrypted_id}" class="btn btn-info btn-sm text-white fs-12"><span class="nav-icon"><i class="icon-md cil-pencil"></i></span></a></span></td></tr>`;
                     }); // projectTestcases.forEach //
                 } // for //
             }
@@ -6834,7 +7835,7 @@ function filterByPriority(tcase_pri_id,button){
                         <span class="text-secondary fs-12">Version :</span><span class="text-info font-600">${t_case.testcase_version}</span></td><td class="fs-12">
                         ${t_case.tc_category}</td><td class="fs-13"><span class="badge radius-4 ${priorityBadge}">${t_case.tcase_priority}</span></td><td class="fs-12">
                         ${t_case.testcase_status}</td><td><div class="small text-body-secondary fs-13">${createdAt}</div><div class="fs-12 text-nowrap">Created By: ${t_case.creator ? t_case.creator.name : '-'}</div></td><td><div class="small text-body-secondary fs-13">${updatedAt}</div><div class="fs-12 text-nowrap">${t_case.updated_by && t_case.updater ? `Updated By: ${t_case.updater.name}` : ''}</div></td><td>
-                        <div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div><span class="editAccess display-none"><a href="/testcase/editTestcase/${t_case.test_case_id}" class="btn btn-info btn-sm text-white fs-12"><span class="nav-icon"><i class="icon-md cil-pencil"></i></span></a></span></td></tr>`;
+                        <div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div><span class="editAccess display-none"><a href="/testcase/editTestcase/${t_case.encrypted_id}" class="btn btn-info btn-sm text-white fs-12"><span class="nav-icon"><i class="icon-md cil-pencil"></i></span></a></span></td></tr>`;
                     }); // projectTestcases.forEach //
                 } // for //
             }
@@ -6971,33 +7972,427 @@ $("#changeTestCaseExeDateForm").on('submit', function(event) {
         }
     });
 });
-function filterByTstatus(tcase_status_id,button){
-     $(".filter_loader").show();
-    let tcase_status = button.textContent.trim();  
+$("#execution_search_data").on('keyup', function() { 
+    let execution_search_data = $('#execution_search_data').val();
+    if (execution_search_data === '') {
+        fetchExecutions(); // Fetch all categories if search box is empty
+    } else {
+        fetchExecutions(1); // Fetch filtered categories
+    }
+});
+$(document).on('click', '.pagination.executions a', function(e) {
+    $('#loader-overlay').show();
+    e.preventDefault();
+    let page = $(this).attr('href').split('page=')[1];
+    fetchExecutions(page);
+});
+function fetchExecutions(page = 1){
+    $(".filter_loader").show();
     let execution_search_data = $('#execution_search_data').val();
     let clicked_menu = sessionStorage.getItem('menuId');
     let clicked_submenu = sessionStorage.getItem('subMenuId');
-    if(tcase_status=='New'){
+    $.ajax({
+        url: "{{ route('execution.executions') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),execution_search_data: execution_search_data, page: page,clicked_menu: clicked_menu,clicked_submenu: clicked_submenu },
+        success: function(data) {
+            let rows = '';
+            $('#execution-data').html('');
+            $('.totalExecutions').html('');
+            var role = data.role; // Fallback to empty string if role is null/undefined
+
+            // Check if no data is available
+            if (data.executions.data.length === 0) {
+                rows = '<tr class="text-center fs-12"><td colspan="10" class="text-danger">No Data Available.</td></tr>';
+            } else {
+                // Group executions by project_name
+                const groupedExecutions = data.executions.data.reduce((acc, execution) => {
+                    const projectName = execution.project_name || 'Unknown'; // Fallback if project_name is null
+                    if (!acc[projectName]) {
+                        acc[projectName] = [];
+                    }
+                    acc[projectName].push(execution);
+                    return acc;
+                }, {});
+
+                // Iterate over grouped executions
+                for (const projectName in groupedExecutions) {
+                    const projectExecutions = groupedExecutions[projectName];
+                    rows += `
+                        <tr class="align-middle">
+                            <td colspan="10" class="fs-14 text-uppercase p-1 green_td">
+                                <div class="mx-2 teal-green">
+                                    <span>${projectName}</span>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+
+                    projectExecutions.forEach(exec => {
+                        // Date comparison
+                        let today = new Date();
+                        let expExecDate = exec.expected_execution_date;
+                        let trCls = '';
+
+                        if (expExecDate) {
+                            const parsedExecDate = new Date(expExecDate);
+                            if (!isNaN(parsedExecDate.getTime()) && today > parsedExecDate) {
+                                trCls = 'user_clr1_light';
+                            }
+                        }
+
+                        // Class logic for tr
+                        const classNames = [
+                            role !== 'Developer' && role !== 'developer' ? trCls : '',
+                            typeof exec.exe_tc_status === 'string' && typeof exec.execution_status === 'string' &&
+                            exec.exe_tc_status.toLowerCase() === 'closed' && exec.execution_status.toLowerCase() === 'pass' ? 'beige_bg' : ''
+                        ].filter(Boolean).join(' ');
+
+                        // Priority badge
+                        let priorityBadgeClass = 'green-badge';
+                        if (exec.tcase_priority === 'High') priorityBadgeClass = 'red-badge';
+                        else if (exec.tcase_priority === 'Medium') priorityBadgeClass = 'orange-badge';
+
+                        // Checkbox for execution_attachment_count
+                        const checkbox = exec.execution_attachment_count !== 0
+                            ? `<input class="form-check-input no-radius select-item" type="checkbox" name="execution_ids[]" value="${exec.encrypted_id || ''}"><label class="form-check-label" for="flexCheckDefault"></label>`
+                            : '';
+
+                        // Test case link
+                        const testCaseLink = exec.execution_id
+                            ? `<a href="viewExecution/${exec.encrypted_execution_id}/${exec.encrypted_testcase_id}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Execution"><span class="dotted-underline">${exec.testcase_number || ''}</span></a>`
+                            : `<span class="dotted-underline">${exec.testcase_number || ''}</span>`;
+
+                        // Attachment link
+                        const attachmentLink = exec.execution_attachment_count !== 0
+                            ? `<a data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="(${exec.execution_attachment_count}) Execution Attachments" class="cursor-pointer execution_attach-view" data-id="${exec.execution_id || ''}"><i class="fa fa-paperclip me-2 ms-1 fs-14 clip-cls" style="font-size: 16px;"></i></a>`
+                            : '';
+
+                        // Date formatting function
+                        const formatDate = (dateStr) => {
+                            if (!dateStr) return '-';
+                            const date = new Date(dateStr);
+                            if (isNaN(date.getTime())) return '-';
+                            return date.toLocaleString('en-GB', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false
+                            }).replace(',', '').replace(/\//g, '-');
+                        };
+
+                        // Execution status class
+                        const executionStatusClass = exec.execution_status === 'Pass' ? 'pass-green' : 'text-danger';
+
+                        // Test case status
+                        const testCaseStatus = exec.execution_count === 0 ? exec.testcase_status || '' : exec.exe_tc_status || '';
+
+                        // Action buttons
+                        let actionButton = '';
+                        if (exec.execution_count === 0) {
+                            actionButton = `
+                                <div class="spinner-border text-blue access-spinner my-1 float-end" role="status"></div>
+                                <span class="addAccess display-none">
+                                    <a href="addExecution/${exec.test_case_id}" class="btn btn-sm add_btn fs-10 text-white custom-tooltip" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Add Execution"><i class="fa fa-plus me-1"></i>Execution</a>
+                                </span>
+                            `;
+                        } else if (role !== 'Administrator' && role !== 'administrator' && role !== 'Admin' && role !== 'admin') {
+                            if (typeof exec.exe_tc_status === 'string' && typeof exec.execution_status === 'string' &&
+                                exec.exe_tc_status.toLowerCase() !== 'closed' && exec.execution_status.toLowerCase() !== 'pass') {
+                                actionButton = `
+                                    <div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
+                                    <span class="editAccess display-none">
+                                        <a href="editExecution/${exec.encrypted_execution_id}/${exec.encrypted_testcase_id}" class="btn btn-sm bg-teal-green fs-10 text-white" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Edit Execution"><i class="fa fa-pencil-square fs-14 me-1"></i>Execution</a>
+                                    </span>
+                                `;
+                            }
+                        } else {
+                            actionButton = `
+                                <div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
+                                <span class="editAccess display-none">
+                                    <a href="editExecution/${exec.encrypted_execution_id}/${exec.encrypted_testcase_id}" class="btn btn-sm bg-teal-green fs-10 text-white" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Edit Execution"><i class="fa fa-pencil-square fs-14 me-1"></i>Execution</a>
+                                </span>
+                            `;
+                        }
+
+                        rows += `
+                            <tr class="align-middle ${classNames}">
+                                <td class="text-center">${checkbox}</td>
+                                <td class="fs-12">
+                                    ${testCaseLink}
+                                    <span class="text-dark font-600">(${exec.testcase_version || ''})</span>
+                                    <br/>
+                                    <div class="text-secondary fs-12 float-start mt-1">Module :</div>
+                                    <div class="float-start mod_name m-1 text-white radius-4 fs-10">${exec.module_name || ''}</div>
+                                    <div class="mt-2">${attachmentLink}</div>
+                                </td>
+                                <td class="fs-12">
+                                    <span class="text-secondary fs-12 mt-1">Category :</span> ${exec.tc_category || ''}
+                                    <br/>
+                                    <span class="text-secondary fs-12 mt-1">Priority :</span>
+                                    <div class="fs-10 badge radius-4 ${priorityBadgeClass}">${exec.tcase_priority || ''}</div>
+                                </td>
+                                <td class="fs-12 text-center text-uppercase">${testCaseStatus}</td>
+                                <td class="fs-12 ${executionStatusClass} text-center font-600 text-uppercase">${exec.execution_status || ''}</td>
+                                <td>
+                                    <div class="small text-body-secondary fs-13">${formatDate(exec.created_on)}</div>
+                                    <div class="fs-12 text-nowrap">Created By : ${exec.exe_createdby || ''}</div>
+                                </td>
+                                <td>
+                                    <div class="small text-body-secondary fs-13">${formatDate(exec.updated_on)}</div>
+                                    <div class="fs-12 text-nowrap">${exec.exe_updatedby ? `Updated By : ${exec.exe_updatedby}` : ''}</div>
+                                </td>
+                                <td class="text-center">${actionButton}</td>
+                            </tr>
+                        `;
+                    });
+                }
+            }
+            $('#execution-data').html(rows);
+            $('#loader-overlay').hide();
+            $('.filter_loader').hide();
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                new coreui.Tooltip(tooltipTriggerEl, {
+                    html: true // Enable HTML rendering in the tooltip
+                });
+            });
+            var can_add = data.can_add;
+            var can_edit = data.can_edit;
+            var can_delete = data.can_delete;
+            var can_view = data.can_view;
+            PermissionButtons(can_add, can_edit, can_delete, can_view);
+            $('#pagination-links').html(data.pagination);
+            if (execution_search_data !== '') {
+                $('.totalExecutions').html('Search Result(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalExecutions + '</span>');
+            } else {
+                $('.totalExecutions').html('Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalExecutions + '</span>');
+            }
+        },
+        error: function(xhr) {
+            console.log('Error:', xhr);
+            $('#loader-overlay').hide();
+        }   
+    });
+}
+function filterByTstatus(tcase_status_id,button){
+     $(".filter_loader").show();
+    let testcase_status = button.textContent.trim(); // alert(testcase_status+"---"+tcase_status_id);
+    let execution_search_data = $('#execution_search_data').val();
+    let clicked_menu = sessionStorage.getItem('menuId');
+    let clicked_submenu = sessionStorage.getItem('subMenuId');
+    if(testcase_status=='New'){
         $(button).removeClass('light-new-badge').addClass('new-badge');
         $("#attempt-id").removeClass('attempt-badge').addClass('light-attempt-badge');
         $("#close-id").removeClass('close-badge').addClass('light-close-badge');
         $("#all_status").removeClass('allstatus').addClass('btn-secondary');
-    }else if(tcase_status=='Attempted'){
+    }else if(testcase_status=='Attempted'){
         $(button).removeClass('light-attempt-badge').addClass('attempt-badge');
         $("#new-id").removeClass('new-badge').addClass('light-new-badge');
         $("#close-id").removeClass('close-badge').addClass('light-close-badge');
         $("#all_status").removeClass('allstatus').addClass('btn-secondary');
-    }else if(tcase_status=='Closed'){
+    }else if(testcase_status=='Closed'){
         $(button).removeClass('light-close-badge').addClass('close-badge');
         $("#new-id").removeClass('new-badge').addClass('light-new-badge');
         $("#attempt-id").removeClass('attempt-badge').addClass('light-attempt-badge');
         $("#all_status").removeClass('allstatus').addClass('btn-secondary');
-    }else if(tcase_status=='All'){
+    }else if(testcase_status=='All'){
         $("#all_status").removeClass('btn-secondary').addClass('allstatus');
         $("#new-id").removeClass('new-badge').addClass('light-new-badge');
         $("#attempt-id").removeClass('attempt-badge').addClass('light-attempt-badge');
         $("#close-id").removeClass('close-badge').addClass('light-close-badge');
     }
+    $.ajax({
+        url: "{{ route('execution.executions') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),execution_search_data: execution_search_data, page: 1,clicked_menu: clicked_menu,clicked_submenu: clicked_submenu,'tcase_status_id':tcase_status_id },
+        success: function(data) {
+            let rows = '';
+            $('#execution-data').html('');
+            $('.totalExecutions').html('');
+            var role = data.role;
+
+            // Check if no data is available
+            if (data.executions.data.length === 0) {
+                rows = '<tr class="text-center fs-12"><td colspan="10" class="text-danger">No Data Available.</td></tr>';
+                $('#loader-overlay').hide();
+                $('.filter_loader').hide();
+            } else {
+                // Group executions by project_name
+                const groupedExecutions = data.executions.data.reduce((acc, execution) => {
+                    const projectName = execution.project_name || 'Unknown'; // Fallback if project_name is null
+                    if (!acc[projectName]) {
+                        acc[projectName] = [];
+                    }
+                    acc[projectName].push(execution);
+                    return acc;
+                }, {});
+
+                // Iterate over grouped executions
+                for (const projectName in groupedExecutions) {
+                    const projectExecutions = groupedExecutions[projectName];
+                    rows += `
+                        <tr class="align-middle">
+                            <td colspan="10" class="fs-14 text-uppercase p-1 green_td">
+                                <div class="mx-2 teal-green">
+                                    <span>${projectName}</span>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+
+                    projectExecutions.forEach(exec => {
+                        // Date comparison
+                        let today = new Date();
+                        let expExecDate = exec.expected_execution_date;
+                        let trCls = '';
+
+                        if (expExecDate) {
+                            const parsedExecDate = new Date(expExecDate);
+                            if (!isNaN(parsedExecDate.getTime()) && today > parsedExecDate) {
+                                trCls = 'user_clr1_light';
+                            }
+                        }
+
+                        // Class logic for tr
+                        const classNames = [
+                            role !== 'Developer' && role !== 'developer' ? trCls : '',
+                            typeof exec.exe_tc_status === 'string' && typeof exec.execution_status === 'string' &&
+                            exec.exe_tc_status.toLowerCase() === 'closed' && exec.execution_status.toLowerCase() === 'pass' ? 'beige_bg' : ''
+                        ].filter(Boolean).join(' ');
+
+                        // Priority badge
+                        let priorityBadgeClass = 'green-badge';
+                        if (exec.tcase_priority === 'High') priorityBadgeClass = 'red-badge';
+                        else if (exec.tcase_priority === 'Medium') priorityBadgeClass = 'orange-badge';
+
+                        // Checkbox for execution_attachment_count
+                        const checkbox = exec.execution_attachment_count !== 0
+                            ? `<input class="form-check-input no-radius select-item" type="checkbox" name="execution_ids[]" value="${exec.encrypted_execution_id || ''}"><label class="form-check-label" for="flexCheckDefault"></label>`
+                            : '';
+
+                        // Test case link
+                        const testCaseLink = exec.execution_id
+                            ? `<a href="viewExecution/${exec.encrypted_execution_id}/${exec.encrypted_testcase_id}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Execution"><span class="dotted-underline">${exec.testcase_number || ''}</span></a>`
+                            : `<span class="dotted-underline">${exec.testcase_number || ''}</span>`;
+
+                        // Attachment link
+                        const attachmentLink = exec.execution_attachment_count !== 0
+                            ? `<a data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="(${exec.execution_attachment_count}) Execution Attachments" class="cursor-pointer execution_attach-view" data-id="${exec.execution_id || ''}"><i class="fa fa-paperclip me-2 ms-1 fs-14 clip-cls" style="font-size: 16px;"></i></a>`
+                            : '';
+
+                        // Date formatting function
+                        const formatDate = (dateStr) => {
+                            if (!dateStr) return '-';
+                            const date = new Date(dateStr);
+                            if (isNaN(date.getTime())) return '-';
+                            return date.toLocaleString('en-GB', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false
+                            }).replace(',', '').replace(/\//g, '-');
+                        };
+
+                        // Execution status class
+                        const executionStatusClass = exec.execution_status === 'Pass' ? 'pass-green' : 'text-danger';
+
+                        // Test case status
+                        const testCaseStatus = exec.execution_count === 0 ? exec.testcase_status || '' : exec.exe_tc_status || '';
+
+                        // Action buttons
+                        let actionButton = '';
+                        if (exec.execution_count === 0) {
+                            actionButton = `
+                                <div class="spinner-border text-blue access-spinner my-1 float-end" role="status"></div>
+                                <span class="addAccess display-none">
+                                    <a href="addExecution/${exec.encrypted_testcase_id}" class="btn btn-sm add_btn fs-10 text-white custom-tooltip" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Add Execution"><i class="fa fa-plus me-1"></i>Execution</a>
+                                </span>
+                            `;
+                        } else if (role !== 'Administrator' && role !== 'administrator' && role !== 'Admin' && role !== 'admin') {
+                            if (typeof exec.exe_tc_status === 'string' && typeof exec.execution_status === 'string' &&
+                                exec.exe_tc_status.toLowerCase() !== 'closed' && exec.execution_status.toLowerCase() !== 'pass') {
+                                actionButton = `
+                                    <div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
+                                    <span class="editAccess display-none">
+                                        <a href="editExecution/${exec.encrypted_execution_id}/${exec.encrypted_testcase_id}" class="btn btn-sm bg-teal-green fs-10 text-white" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Edit Execution"><i class="fa fa-pencil-square fs-14 me-1"></i>Execution</a>
+                                    </span>
+                                `;
+                            }
+                        } else {
+                            actionButton = `
+                                <div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div>
+                                <span class="editAccess display-none">
+                                    <a href="editExecution/${exec.encrypted_execution_id}/${exec.encrypted_testcase_id}" class="btn btn-sm bg-teal-green fs-10 text-white" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Edit Execution"><i class="fa fa-pencil-square fs-14 me-1"></i>Execution</a>
+                                </span>
+                            `;
+                        }
+
+                        rows += `
+                            <tr class="align-middle ${classNames}">
+                                <td class="text-center">${checkbox}</td>
+                                <td class="fs-12">
+                                    ${testCaseLink}
+                                    <span class="text-dark font-600">(${exec.testcase_version || ''})</span>
+                                    <br/>
+                                    <div class="text-secondary fs-12 float-start mt-1">Module :</div>
+                                    <div class="float-start mod_name m-1 text-white radius-4 fs-10">${exec.module_name || ''}</div>
+                                    <div class="mt-2">${attachmentLink}</div>
+                                </td>
+                                <td class="fs-12">
+                                    <span class="text-secondary fs-12 mt-1">Category :</span> ${exec.tc_category || ''}
+                                    <br/>
+                                    <span class="text-secondary fs-12 mt-1">Priority :</span>
+                                    <div class="fs-10 badge radius-4 ${priorityBadgeClass}">${exec.tcase_priority || ''}</div>
+                                </td>
+                                <td class="fs-12 text-center text-uppercase">${testCaseStatus}</td>
+                                <td class="fs-12 ${executionStatusClass} text-center font-600 text-uppercase">${exec.execution_status || ''}</td>
+                                <td>
+                                    <div class="small text-body-secondary fs-13">${formatDate(exec.created_on)}</div>
+                                    <div class="fs-12 text-nowrap">Created By : ${exec.exe_createdby || ''}</div>
+                                </td>
+                                <td>
+                                    <div class="small text-body-secondary fs-13">${formatDate(exec.updated_on)}</div>
+                                    <div class="fs-12 text-nowrap">${exec.exe_updatedby ? `Updated By : ${exec.exe_updatedby}` : ''}</div>
+                                </td>
+                                <td class="text-center">${actionButton}</td>
+                            </tr>
+                        `;
+                    });
+                }
+            }
+            $('#execution-data').html(rows);
+            $('#loader-overlay').hide();
+            $('.filter_loader').hide();
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                new coreui.Tooltip(tooltipTriggerEl, {
+                    html: true // Enable HTML rendering in the tooltip
+                });
+            });
+            var can_add = data.can_add;
+            var can_edit = data.can_edit;
+            var can_delete = data.can_delete;
+            var can_view = data.can_view;
+            PermissionButtons(can_add, can_edit, can_delete, can_view);
+            $('#pagination-links').html(data.pagination);
+            if (execution_search_data !== '') {
+                $('.totalExecutions').html('Search Result(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalExecutions + '</span>');
+            } else {
+                $('.totalExecutions').html('Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalExecutions + '</span>');
+            }
+        },
+        error: function(xhr) {
+            console.log('Error:', xhr);
+            $('#loader-overlay').hide();
+        }   
+    });
 }
 
 $('#addExecutionForm,#editExecutionForm').on('submit', function(event) {
@@ -7186,6 +8581,3819 @@ function CommentExecDelete(execution_comment_id){
             console.error('AJAX Error:', status, error);
         }
     });
+}
+
+$("#deleteSelectedExecutions").on('click', function(event) {
+    let selected = $('input[name="execution_ids[]"]:checked').length;
+    if (selected === 0) {
+        alert('Please select at least one checkbox to delete the data.');
+        event.preventDefault();
+    } else {
+        if (confirm('Are you sure you want to delete the selected execution(s)?.It may delete all relavant data and attachments.')) {
+            $('#deleteExecutions').submit();
+        }else{
+            event.preventDefault();
+        }
+    }
+});
+// defect search //
+$('#defect_search_data').on('keyup', function() { 
+    let defect_search_data = $('#defect_search_data').val();
+    if (defect_search_data === '') {
+        fetchDefects(); // Fetch all categories if search box is empty
+    } else {
+        fetchDefects(1); // Fetch filtered categories
+    }
+});
+$(document).on('click', '.pagination.defects a', function(e) {
+    $('#loader-overlay').show();
+    e.preventDefault();
+    let page = $(this).attr('href').split('page=')[1];
+    fetchDefects(page);
+});
+function fetchDefects(tab,page = 1){ 
+    //console.log(tab);
+    //$(".filter_loader").show();
+    $('#loader-overlay').show();
+    let defect_search_data = $('#defect_search_data').val();
+    let clicked_menu = sessionStorage.getItem('menuId');
+    let clicked_submenu = sessionStorage.getItem('subMenuId');
+    var activeTabText = $('.nav-tabs .nav-link.active span').text();
+    
+    if(activeTabText=='Fail'){
+        hidden_execution_status=$("#hidden_execution_status").val();
+        $('#defect-pass-data').html('');
+    }else{
+        hidden_execution_status=$("#hidden_execution_status_pass").val();
+        $('#defect-fail-data').html('');
+    }
+    $.ajax({
+        url: "{{ route('defect.defects') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),defect_search_data: defect_search_data, page: page,clicked_menu: clicked_menu,clicked_submenu: clicked_submenu ,'hidden_execution_status':hidden_execution_status},
+        success: function(data) {
+            let rows = '';
+            $('#defect-fail-data').html('');
+            $('#defect-pass-data').html('');
+            //$(".totalDefectsPass").html('');
+            //$(".totalDefectsFail").html('');
+            //console.log("data.defects.data  :: "+data.defects.data);
+            if (data.defects.data.length === 0) {
+                rows = '<tr class="text-center fs-12"><td colspan="11" class="text-danger">No Data Available.</td></tr>';
+            } else { 
+                const groupedDrafts = data.defects.data.reduce((acc, defect) => {
+                    //console.log("defect "+defect);
+                    const projectName = defect.project_name || 'Unknown'; // Fallback if project_name is null
+                    if (!acc[projectName]) {
+                        acc[projectName] = [];
+                    }
+                    acc[projectName].push(defect);
+                    return acc;
+                }, {});
+
+                for (const projectName in groupedDrafts) {
+                    const projectDrafts = groupedDrafts[projectName];
+                    rows += `
+                        <tr class="align-middle">
+                            <td colspan="11" class="fs-14 text-uppercase p-1 green_td">
+                                <div class="mx-2 teal-green">
+                                    <span>${projectName}</span>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+
+                    projectDrafts.forEach(exec => {
+                        //console.log("**************** "+exec.defects_count);                        
+                        if(hidden_execution_status=='Fail'){
+                            const checkbox = `<input class="form-check-input no-radius select-item" type="checkbox" name="defect_ids[]" value="${exec.encrypted_defect_id || ''}"><label class="form-check-label" for="flexCheckDefault"></label>`;
+                            var testCaseLink ='';
+                            console.log(exec.encrypted_defect_id);
+                            if (exec.encrypted_defect_id !== undefined && exec.encrypted_defect_id !== null) {
+                                testCaseLink = `<a href="/defect/viewDefect/${exec.encrypted_defect_id}/${exec.encrypted_execution_id}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Defect"><span class="dotted-underline">${exec.testcase_number || ''}</span></a>`;
+                            }else{ 
+                                testCaseLink = `<span class="dotted-underline">${exec.testcase_number || ''}</span>`;
+                            }
+                            //console.log("@@@ "+testCaseLink);
+                            let actionButton = ''; 
+
+                            if (exec.defects_count === 0) {
+                                actionButton = `
+                                    <div class="spinner-border text-blue access-spinner my-1 float-end" role="status"></div>
+                                    <span class="addAccess display-none">
+                                        <a href="/defect/addDefects/${exec.encrypted_execution_id}" class="btn btn-sm add_btn fs-11 text-white custom-tooltip" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Add Execution"><i class="fa fa-plus me-1"></i>Defect</a>
+                                    </span>
+                                `;
+                            }else{
+                                if(exec.defect_status != null && (exec.defect_status != 'Closed' && exec.defect_status != 'closed' && exec.defect_status != 'CLOSED')){                                
+                                    actionButton = `<div class="spinner-border text-skyblue access-spinner text-center my-1 float-end" role="status"></div><span class="editAccess display-none"><a href="/defect/editDefect/${exec.encrypted_defect_id}/${exec.encrypted_execution_id}" class="btn btn-sm bg-teal-green fs-10 text-white" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Edit Defect" ><i class="fa fa-pencil-square fs-14 me-1"></i>Defect</a></span>`;
+                                }else{
+                                    actionButton = '';
+                                }
+
+                            }
+                            rows += `
+                                <tr class="align-middle">
+                                    <td class="text-center">${checkbox}</td>
+                                    <td class="fs-12">${testCaseLink}<br/><div class="text-secondary fs-12 float-start mt-1">Module :</div> <div class="float-start mod_name m-1 text-white radius-4 fs-10">${ exec.module_name }</div></td>
+                                    <!--td ><div class="float-start mod_name m-1 text-white radius-4 fs-10">${ exec.module_name }</div></td-->
+                                    <td class="fs-12 text-center"><span class="text-success">${exec.defect_Code != null ? exec.defect_Code : '<div class="text-center">-</div>'}</span><br/>${exec.defect_title != null ? exec.defect_title : '<div class="text-center">-</div>'}</td>
+                                    <td class="fs-12 text-center">${exec.defect_severity != null ? exec.defect_severity : '<div class="text-center">-</div>'}</td>
+                                    <td class="fs-12 text-center">${exec.defect_priority != null ? exec.defect_priority : '<div class="text-center">-</div>'}</td>
+                                    <td class="fs-12 text-center">${exec.defect_status != null ? exec.defect_status : '<div class="text-center">-</div>'}</td>
+                                    <td class="fs-12 text-center">${exec.defect_type != null ? exec.defect_type : '<div class="text-center">-</div>'}</td>
+                                    <td>
+                                        <div class="small text-body-secondary fs-13">
+                                        ${exec.defect_created != null ? exec.defect_created : '<div class="text-center"></div>-'}
+                                        <div class="fs-12 text-nowrap">${exec.def_createdby != null ?`Created By: ${exec.def_createdby}` : '<div class="">-</div>'}
+                                    </td>
+                                    <td>
+                                        <div class="small text-body-secondary fs-13">
+                                        ${exec.defect_updated != null ? exec.defect_updated : '<div class="text-center"></div>-'}
+                                        <div class="fs-12 text-nowrap">${exec.def_updatedby != null ?`Updated By: ${exec.def_updatedby}` : '<div class="">-</div>'}
+                                    </td>
+                                    <td class="text-center">${actionButton}</td>
+                                </tr>`;
+                        }else{
+                            const testCaseLink = exec.execution_id
+                            ? `<a href="/execution/viewExecution/${exec.encrypted_execution_id}/${exec.encrypted_testcase_id}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Defect"><span class="dotted-underline">${exec.testcase_number || ''}</span></a>`
+                            : `<span class="dotted-underline">${exec.testcase_number || ''}</span>`;
+
+                            rows += `
+                                <tr class="align-middle">
+                                    <td class="fs-12">${testCaseLink}</td>
+                                    <td><div class="float-start mod_name m-1 text-white radius-4 fs-10">${exec.module_name }</div></td>
+                                    <td><div class="text-center fs-12 text-uppercase">${exec.testcase_status }</div></td>
+                                    <td><div class="text-center fs-12 text-uppercase">${exec.exe_tc_status }</div></td>
+                                    <td>
+                                        <div class="small text-body-secondary fs-13">${formatDate(new Date(exec.exec_created))}</div>
+                                        <div class="fs-12 text-nowrap">Created By : ${exec.exe_createdby || ''}</div>
+                                    </td>
+                                    <td>
+                                        <div class="small text-body-secondary fs-13">${exec.exec_updated ? formatDate(new Date(exec.exec_updated)) : '-' }</div>
+                                        <div class="fs-12 text-nowrap">Updated By : ${exec.exe_updatedby ? exec.exe_updatedby : '-'}</div>
+                                    </td>
+                                </tr>`;
+                        }                            
+                    });
+                } // for //
+            }
+            if(hidden_execution_status=='Fail'){
+                $("#nav-execfail").show();
+                $("#nav-execpass").hide();
+                $('#defect-fail-data').html(rows);
+            }else{
+                $("#nav-execfail").hide();
+                $("#nav-execpass").show();
+                $('#defect-pass-data').html(rows);
+            }
+            $('#loader-overlay').hide();
+//            $('.filter_loader').hide();
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                new coreui.Tooltip(tooltipTriggerEl, {
+                    html: true // Enable HTML rendering in the tooltip
+                });
+            });
+            var can_add = data.can_add;
+            var can_edit = data.can_edit;
+            var can_delete = data.can_delete;
+            var can_view = data.can_view;
+            PermissionButtons(can_add, can_edit, can_delete, can_view);
+            $('#pagination-links').html(data.pagination);
+            if (defect_search_data !== '') { 
+                if(hidden_execution_status=='Fail'){ 
+                    $('.totalDefectsFail').html('Search Result(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalDefects + '</span>');
+                }else{ 
+                    $('.totalDefectsPass').html('Search Result(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalDefects + '</span>');
+                }                
+            } else { 
+                if(hidden_execution_status=='Fail'){ 
+                    $('.totalDefectsFail').html('Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalDefects + '</span>');
+                }else{ 
+                    $('.totalDefectsPass').html('Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.totalDefects + '</span>');
+                }
+            }
+        },
+        error: function(xhr) {
+            console.log('Error:', xhr);
+            $('#loader-overlay').hide();
+        }  
+    });
+}
+$("#addDefectForm,#editDefectForm").on('submit', function(event) {
+    event.preventDefault(); 
+    let form = $(this);
+    let actionUrl = form.attr('action');
+    let method = form.attr('method');
+    let formData = form.serialize();
+    $(".spinner_loader").removeClass('display-none').addClass('display-flex');
+    $('.savebtn').attr('disabled', 'disabled');
+    $.ajax({
+        url: actionUrl,
+        method: method,
+        data: formData,
+        success: function(response) {
+            $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            window.location.href = '/defect/defects';
+        },
+        error: function(response) {
+            let errors = response.responseJSON.errors;
+            if(errors.defect_title){
+                $('#DefectTitleError').text(errors.defect_title[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#DefectTitleError').html('');
+            }
+            if(errors.defect_desc){
+                $('#DefectDescError').text(errors.defect_desc[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#DefectDescError').html('');
+            }
+            if(errors.defect_severity){
+                $('#DefectSeverityError').text(errors.defect_severity[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#DefectSeverityError').html('');
+            }
+            if(errors.defect_priority){
+                $('#DefectPriorityError').text(errors.defect_priority[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#DefectPriorityError').html('');
+            }
+            if(errors.defect_status){
+                $('#DefectStatusError').text(errors.defect_status[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#DefectStatusError').html('');
+            }
+            if(errors.defect_type){
+                $('#DefectTypeError').text(errors.defect_type[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#DefectTypeError').html('');
+            }
+        }
+    });
+});
+$("#deleteSelectedDrafts").on('click', function(event) {
+    let selected = $('input[name="defect_ids[]"]:checked').length;
+    if (selected === 0) {
+        alert('Please select at least one checkbox to delete the data.');
+        event.preventDefault();
+    } else {
+        if (confirm('Are you sure you want to delete the selected defect(s)?.')) {
+            $('#deleteDefects').submit();
+        }else{
+            event.preventDefault();
+        }
+    }
+});
+$(document).on('click', '.view-module-dev-label', function(event) {
+    $(".developers_list").hide();
+    event.preventDefault();
+    var defect_id = $(this).data('id'); 
+    var execution_id = $(this).data('execution');    
+    $('#viewAssignedDevelopersModal').modal('show');
+    $('#modal_loader_dev').show();
+    $.ajax({
+        url: "{{ route('defect.assignDeveloperDefect') }}",
+        method: 'POST',
+        data: { _token: '{{ csrf_token() }}', 'defect_id' : defect_id, 'execution_id' : execution_id },
+        success: function(response) {
+            var list='';
+            $('#modal_loader_dev').hide();
+            var results = response.data;
+            console.log(results);
+            $(".view_ass_dev_projname").html(results[0].project_name);
+            $(".view_ass_dev_modulename").html(results[0].module_name);
+            $(".developers_list").show();
+            list+=`<div class="col-sm-4"><input type="hidden" name="def_id" id="def_id" value="${results[0].defect_id}" />`;
+            list+=`<div class=""><span class="fs-12 text-blue">Select Developer(s) : <span class="text-danger fs-14">*</span></span>`;
+            $.each(results, function(index, result) {
+                var developer_user_id = result.developer_user_id;
+                list+=`<br/><input class="form-check-input no-radius select-item" type="checkbox" name="dev_ids[]" value="${developer_user_id}" ><label class="form-check-label" for="flexCheckDefault"></label><span class="ms-2 fs-13">${result.developer_name}</span>`;                
+            });
+            list+=`</div></div>`;
+            $(".developers_list").html(list);
+        }    
+    });
+});
+$('#assignDefDevsForm').on('submit', function(event) {
+    let selected = $('input[name="dev_ids[]"]:checked').length;
+    if (selected === 0) {
+        alert('Please select at least one checkbox to delete the data.');
+        event.preventDefault();
+    }else{
+        event.preventDefault(); 
+        let form = $(this);
+        let actionUrl = form.attr('action');
+        let method = form.attr('method');
+        let formData = form.serialize();
+
+        $(".spinner_loader").removeClass('display-none').addClass('display-flex');
+        $('.savebtn').attr('disabled', 'disabled');
+
+        $.ajax({
+            url: actionUrl,
+            method: method,
+            data: formData,
+            success: function(response) {
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+                //window.location.href = '/defect/defect_assignment';   
+                window.location.href = '/notifications';         
+            },
+            error: function(response) {
+                let errors = response.responseJSON.errors;
+                if(errors.resolve_by_dt){
+                    $('#ResolveByDtError').text(errors.resolve_by_dt[0]);
+                    $(".savebtn").removeAttr('disabled');
+                    $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+                }else{
+                    $('#ResolveByDtError').html('');
+                }
+            }
+        });
+    }
+    
+
+    
+});
+
+$('#markDefectForm').on('submit', function(event) { 
+    var hidden_reviewed = $("#hidden_reviewed").val();
+    if(hidden_reviewed==0){
+        if ($('input[name="is_bug_issue"]:checked').length === 0) {
+            $("#radioMsgError").removeClass('display-none').addClass('display-block');
+            $('#radioMsgError').html('Select the radio button for yes/no'); // Show error message
+            event.preventDefault();  // Prevent form submission
+            //return false;
+        } else {
+            $("#radioMsgError").removeClass('display-block').addClass('display-none');
+            $('#radioMsgError').html(''); // Hide error message
+            //return true; // Allow form submission
+            this.submit();
+        }
+    }else{
+        this.submit();
+    }    
+});
+function getRandomColor() {
+    return '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
+}
+function savemodeHidden(viewmode){
+    $("#hidden_viewmode").val(viewmode);
+}
+function getFilterData(){
+    var viewmode = $("#hidden_viewmode").val();
+    const element = document.querySelector('.card_icon.box-border');
+    const title = element ? element.querySelector('a').getAttribute('data-coreui-original-title') : null;
+    if(title===null){        
+        viewmode=viewmode;
+    }else{    
+        var split_title = title.split(' ');
+        console.log(split_title);
+        var splited_title = split_title[0].toLowerCase();
+        viewmode=splited_title;
+    }
+    fetchDefectsByCategory(viewmode);
+}
+function fetchDefectsByCategory(category,page=1){   
+    $('#loader-overlay').show();
+    if(category=='list'){
+        var hidden_category=$("#hidden_category_list").val();
+        $(".card_icon").removeClass('box-border');
+        $(".list_icon").addClass('box-border');
+    }else{
+        var hidden_category=$("#hidden_execution_status").val();
+        $(".list_icon").removeClass('box-border');
+        $(".card_icon").addClass('box-border');
+    }
+    var resolve_from_date = $("#resolve_from_date").val();
+    var resolve_to_date = $("#resolve_to_date").val();
+    //alert(resolve_from_date+"---------"+resolve_to_date);
+    $.ajax({
+        url: "{{ route('home') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'hidden_category':hidden_category,'resolve_from_date':resolve_from_date,'resolve_to_date':resolve_to_date},
+        success: function(data) {
+            $('#dev_defects_card').html('');
+            $('#dev_defects_list').html('');   
+            const close_id = data.close_id;
+            const defect_status = data.defect_status || [];
+            const dev_def_status = data.dev_def_status || [];
+            const def_sta_without_closing = data.def_sta_without_closing || [];
+            const defects = data.defects ? Object.values(data.defects).flat() : [];         
+            var html='';
+            var defectStatus = data.defect_status;
+            var devDefStatus = data.dev_def_status;
+            console.log("defect_status ::"+defectStatus);
+            if(hidden_category === 'card'){ 
+                $("#dev_defects_card").removeClass('display-none').addClass('display-block');
+                $("#dev_defects_list").removeClass('display-block').addClass('display-none');
+                html+=`<div class="row mt-3" id="dev_defects_card">`;
+                //defectStatus.forEach(def_status => {  
+                devDefStatus.forEach(def_status => { 
+                    const defectsForStatus = data.defects[def_status.defect_status_id] || [];
+                    html+= `<div class="col-3 col-sm-3">
+                                <div class="card card-grey-bg">
+                                    <div class="card-header dark-header text-white fs-14"> 
+                                        ${def_status.defect_status}
+                                        <span class="badge bg-teal-green rounded-pill radius-4 float-end">
+                                        ${defectsForStatus.length}
+                                        </span>
+                                    </div>`; 
+                            
+                            if (defectsForStatus.length > 0) { 
+                                var i=1;
+                                defectsForStatus.forEach(defect => {
+                                    const severityBadge = defect.def_sev === 'High' ? 'red-badge' : defect.def_sev === 'Medium' ? 'orange-badge' : 'green-badge';
+                                    //alert(status.defect_status);
+                                    var strikethrough = '';
+                                    var rd_badge = '';
+                                    const today = new Date();                    
+                                    const dateToday = today.getDate().toString().padStart(2, '0') + '-' + 
+                                    (today.getMonth() + 1).toString().padStart(2, '0') + '-' + 
+                                    today.getFullYear();
+                                    const resolveDate = formatDate_only(defect.resolve_by_dt);
+                                    const d1 = parseDate(resolveDate);
+                                    const d2 = parseDate(dateToday);
+                                    if(d1 < d2){ 
+                                        rd_badge = 'light-danger';
+                                    }
+                                    if(close_id == def_status.defect_status_id) {
+                                        strikethrough = 'linethrough';
+                                        rd_badge = '';
+                                    }
+
+                                    html+= `<div class="col-xl-12 ${(i === 1) ? 'pt-2':'pt-1'} px-2">
+                                                <div class="card ${i === defect.length ? 'mb-1' : 'mb-1'} ${rd_badge}">
+                                                    <div class="card-body text-secondary box-shadow radius-4 ${strikethrough}">
+                                                        <h5 class="card-title fs-13 font-500 defect_desc_txt text-justify">${defect.defect_desc }</h5>
+                                                        <span class="badge ${severityBadge} radius-4 fs-11 font-500 me-2 ${strikethrough}">${defect.def_sev}</span>                         
+                                                        ${
+                                                            defect.resolve_by_dt && defect.resolve_by_dt !== 'NaN-NaN-NaN'
+                                                                ? `<span class="fs-12 float-end teal-green font-600 ${strikethrough}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Resolve By Date">
+                                                                    <i class="fa fa-calendar me-2"></i> : ${formatDate_only(defect.resolve_by_dt)}
+                                                                    </span>`
+                                                                : ''
+                                                        }
+                                                        <div class="row">
+                                                            <div class="col-5 col-sm-5">
+                                                                <div class="text-blue fs-12 mt-2">
+                                                                    <span>
+                                                                        ${
+                                                                            defect.def_type.toLowerCase() === 'bug'
+                                                                                ? `<i class="fa fa-bug me-2 text-danger" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${defect.def_type}"></i>`
+                                                                                : `<i class="fa fa-bookmark me-2 text-success" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${defect.def_type}"></i>`
+                                                                        }
+                                                                    </span>
+                                                                    <span class="color-grey">${defect.defect_Code}</span>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="col-7 col-sm-7">`;
+                                                            if (close_id === def_status.defect_status_id) {
+                                                                // Render <span> for closed status
+                                                                html+= ``;
+                                                            } else { 
+                                                                html+=`<select class="form-select-sm fs-10 ps-0" id="def_st" onchange="updateDefectStatus(this.value,${defect.defect_id})">
+                                                                    <option selected="">Change Status</option>
+                                                                    ${def_sta_without_closing.filter(status => status.defect_status_id !== def_status.defect_status_id).map(status => `
+                                                                        <option value="${status.defect_status_id}">
+                                                                            ${status.defect_status}
+                                                                        </option>
+                                                                    `)
+                                                                .join('')}
+                                                                </select>`;
+                                                            }                  
+                                                                html+=`<!--span class="circle ms-1 float-end" style="background-color: ${getRandomColor()}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Assignee : ${defect.assigner_name}">${defect.assigner_name.charAt(0).toUpperCase()}</span-->
+
+                                                                <div class="avatar avatar-md float-end" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Assignee : ${defect.assigner_name}">
+                                                                    <img class="avatar-img ms-3 black-border round-img" src="/images/${defect.user_photo}" />
+                                                                </div>
+                                                                
+                                                            </div>
+                                                        </div> 
+                                                    </div>
+                                                </div>
+                                            </div>`;
+                                i++;
+                                });
+                        }else{
+                            html +=`<div class="text-secondary fs-12 px-3 py-2 white-bg radius-5 box-shadow">No data found.</div>`;
+                            $('#loader-overlay').hide();
+                        }                            
+                    html += `</div></div>`;
+                });        
+                html+=`</div>`;        
+                $("#dev_defects_card").html(html);
+                $('#loader-overlay').hide();
+                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+                    tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                        new coreui.Tooltip(tooltipTriggerEl, {
+                            html: true // Enable HTML rendering in the tooltip
+                        });
+                    });
+            }else{
+                // list - category //
+                $("#dev_defects_list").removeClass('display-none').addClass('display-block');
+                $("#dev_defects_card").removeClass('display-block').addClass('display-none');
+                
+                if (defects.length === 0) {
+                    html = '<div class="row"><div class="col-12 fs-12 text-danger">No defects found.</div></div>';
+                    $('#loader-overlay').hide();
+                }else{ 
+                    html+=`<div class="col-md-12"><div class="card box-shadow mb-2">`;
+                    var i=1;
+                    var cls = '';
+                    var resolve_by_dt = '';
+                    var resolve_dt = '';
+                    defects.forEach((defect, index) => {
+                    const severityBadge = defect.def_sev === 'High' ? 'red-badge' :
+                                        defect.def_sev === 'Medium' ? 'orange-badge' : 'green-badge';
+                    const iconClass = defect.def_type.toLowerCase() === 'bug' ? 'fa-bug text-danger me-2' : 'fa-bookmark text-success me-2';
+                    const randomColor = getRandomColor();
+                    const initial = defect.assigner_name.charAt(0).toUpperCase();
+                    if(i === defects.length){
+                        cls = ''; 
+                    }else{
+                        cls = 'dashed-border-bottom';
+                    }
+                    var strikethrough = '';
+                    var rd_badge = '';
+                    const today = new Date();                    
+                    const dateToday = today.getDate().toString().padStart(2, '0') + '-' + 
+                     (today.getMonth() + 1).toString().padStart(2, '0') + '-' + 
+                     today.getFullYear();
+                    const resolveDate = formatDate_only(defect.resolve_by_dt);
+                    const d1 = parseDate(resolveDate);
+                    const d2 = parseDate(dateToday);
+                    if(d1 < d2){ 
+                        rd_badge = 'light-danger';
+                    }
+                    //alert(close_id+"================"+defect.defect_status);
+                    if(close_id == defect.defect_status) {
+                        strikethrough = 'linethrough';
+                        rd_badge = '';
+                    }
+                    if(defect.resolve_by_dt!== '' && defect.resolve_by_dt!=='NaN-NaN-NaN'){ 
+                        resolve_by_dt = formatDate_only(defect.resolve_by_dt);
+                        resolve_dt = `<span class="fs-12 float-end teal-green font-600 ${strikethrough}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Resolve By Date"><i class="fa fa-calendar me-1"></i>${resolve_by_dt} </span>`;
+                    }else{
+                        resolve_by_dt = '';
+                        resolve_dt = '';
+                    }                   
+
+                    html+= `
+                    <div class="${cls} p-1 ${rd_badge} top-radius">
+                    <div class="row mt-1">
+                        <!--div class="col-1 col-sm-1 text-center fs-12">
+                        <i class="fa ${iconClass}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${defect.def_type}"></i>
+                        </div-->
+                        <div class="col-1 col-sm-1 text-left fs-12 ms-3 me-3">
+                        <i class="fa ${iconClass}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${defect.def_type}"></i>
+                        <span class="badge ${severityBadge} radius-4 fs-10 font-500 me-2 ${strikethrough}">${defect.def_sev}</span>
+                                               
+                        </div>
+                        <div class="col-1 col-sm-1 text-left fs-12 text-info ${strikethrough}">${defect.defect_Code}</div>
+                        <div class="col-6 col-sm-6 fs-12 text-justify ${strikethrough}">${defect.defect_desc}</div>
+                        <div class="col-1 col-sm-1 fs-12">`;
+                        if (close_id === defect.defect_status) {
+                            var status_def = defect.def_sta;
+                            html+=`<span class="text-danger fs-12 text-uppercase font-600">${status_def}</span>`;
+                        }else{
+                            html+=`<select class="form-select form-select-sm fs-10 ps-2" id="def_st" onchange="updateDefectStatus(this.value,${defect.defect_id})">
+                                    <option selected>Change Status</option>
+                                    ${def_sta_without_closing.map(status => `
+                                    <option value="${status.defect_status_id}" ${status.defect_status_id === defect.defect_status ? 'selected' : ''}>
+                                        ${status.defect_status}
+                                    </option>
+                                    `).join('')}
+                                </select>`;
+                        }
+                        
+                        html+=`</div>
+                        <div class="col-1 col-sm-1 fs-12">${resolve_dt}</div>
+
+                        <div class="col-1 col-sm-1 fs-12" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${defect.assigner_name}">
+                        <span class="text-secondary fs-10">Assignee :</span>
+                        <!--span class="circle ms-1" style="background-color: ${randomColor}">${initial}</span-->
+                        <span class="circle ms-1 float-end">
+                            <img class="avatar-img ms-3 black-border round-img" src="/images/${defect.user_photo}" />
+                        </span>
+                        <!--span class="text-end">${defect.assigner_name}</span-->
+                        </div>
+                    </div>
+                    </div>
+                    `;
+                    i++;
+                    });
+                    html+=`</div></div>`;
+                    $("#dev_defects_list").html(html);
+                    $('#loader-overlay').hide();
+                    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+                        tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                            new coreui.Tooltip(tooltipTriggerEl, {
+                                html: true // Enable HTML rendering in the tooltip
+                            });
+                        });
+                }
+//                $("#dev_defects_card").hide();
+//                $("#dev_defects_list").show();
+            }
+        },
+        error: function(xhr) {
+            console.log('Error:', xhr);
+            $('#loader-overlay').hide();
+        } 
+    });
+}
+function getProjMgrDefectData(){
+    $('#loader-overlay').show();
+    var resolve_from_date = $("#resolve_from_date").val();
+    var resolve_to_date = $("#resolve_to_date").val();
+    $.ajax({
+        url: "{{ route('board') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'resolve_from_date':resolve_from_date,'resolve_to_date':resolve_to_date},
+        success: function(data) {
+            $("#pm_defects_data").html('');
+            const close_id = data.close_id;
+            var defects = data.defectsNotOpen;
+            console.log(defects);
+            const today = new Date();
+            var html='';
+            if(defects && defects.length == 0){
+                html+=`<div class="card mt-2 mx-2 box-shadow"><div class="card-body text-danger text-center fs-12">No Defect(s) Found.</div></div>`;
+                $('#loader-overlay').hide();
+            }else{
+                defects.forEach(defect => {
+                    var strikethrough = '';
+                    var rd_badge = '';
+                    const dateToday = today.getDate().toString().padStart(2, '0') + '-' + 
+                    (today.getMonth() + 1).toString().padStart(2, '0') + '-' + 
+                    today.getFullYear();
+                    const resolveDate = formatDate_only(defect.resolve_by_dt);
+                    const d1 = parseDate(resolveDate);
+                    const d2 = parseDate(dateToday);
+                    if(d1 < d2){ 
+                        rd_badge = 'light-danger';
+                    }
+                    if(close_id == defect.defect_status) {
+                        strikethrough = 'linethrough';
+                        rd_badge = '';
+                    }
+                    
+                    const severity_badge = {
+                        'High': 'red-badge',
+                        'Medium': 'orange-badge',
+                        'Low': 'green-badge'
+                    }[defect.def_sev];
+
+                    // Priority badge
+                    const badge_priority = defect.def_pri === 'Critical' ? 'green-outline-badge' : 'blue-outline-badge';
+
+                    // Status badge
+                    const badge_status = {
+                        'Open': 'bg-primary',
+                        'In Progress': 'bg-secondary',
+                        'Resolved': 'bg-info',
+                        'Closed': 'green-badge'
+                    }[defect.def_sta];
+
+                    html+= `<div class="col-sm-3 col-3 mb-2">
+                                <div class="card ${rd_badge} ${strikethrough}" >
+                                    <div class="card-body box-shadow ${rd_badge} radius-5">
+                                        <h6 class="card-title">
+                                            ${
+                                                defect.def_type.toLowerCase() === 'bug'
+                                                ? `<i class="fa fa-bug me-2 text-danger fs-13" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${defect.def_type}"></i>`
+                                                : `<i class="fa fa-bookmark me-2 text-success fs-13" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${defect.def_type}"></i>`
+                                            }
+                                            <span class="col-1 col-sm-1 text-left fs-12 text-info">${defect.defect_Code}</span>
+                                            ${
+                                                defect.resolve_by_dt && defect.resolve_by_dt !== ''
+                                                ? `<span class="fs-12 float-end teal-green font-600 ${strikethrough}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Resolve By Date"><i class="fa fa-calendar me-1"></i>${resolveDate}</span>`
+                                                : ''
+                                            }
+                                        </h6>
+                                        <p class="card-text fs-13 text-justify">${defect.defect_desc}</p>
+                                    </div>
+                                    <ul class="list-group list-group-flush">
+                                        <li class="list-group-item ${rd_badge}">
+                                            <span class="fs-12 text-secondary">Severity : </span>
+                                            <span class="badge ${severity_badge} radius-4 fs-10 font-500 ${strikethrough}">${defect.def_sev}</span>
+                                        </li>
+                                        <li class="list-group-item ${rd_badge}">
+                                            <span class="fs-12 text-secondary">Priority : </span>
+                                            <span class="badge ${badge_priority} radius-4 fs-10 font-500 ${strikethrough}">${defect.def_pri}</span>
+                                        </li>
+                                        <li class="list-group-item ${rd_badge}">
+                                            <span class="fs-12 text-secondary">Status : </span>
+                                            <span class="badge ${badge_status} radius-4 fs-10 font-500 ${ strikethrough}">${defect.def_sta}</span>
+                                        </li>
+
+                                        <li class="list-group-item ${rd_badge}">
+                                            <span class="fs-12 text-secondary">Assignee : </span>
+                                            <span class="circle ms-1 float-end">
+                                                <img class="avatar-img black-border round-img" src="/images/${defect.user_photo}" />
+                                            </span>
+                                            <span class="text-end fs-12">${defect.assigner_name}</span>
+                                        </li>
+                                    </ul>
+
+                                    <div class="card-body">
+                                        <div class="fs-12">
+                                            <span class="fs-12 text-secondary">Developer : </span>
+                                            <span class="">${defect.developer_name}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>`;
+                    $('#loader-overlay').hide();
+                });
+            }
+            
+            $("#pm_defects_data").html(html);
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                new coreui.Tooltip(tooltipTriggerEl, {
+                    html: true // Enable HTML rendering in the tooltip
+                });
+            });
+        }
+    });
+}
+function parseDate(dateStr) {
+  const [day, month, year] = dateStr.split("-").map(Number);
+  return new Date(year, month - 1, day); // Month is 0-based in JavaScript
+}
+function download_pm_defects(){
+    $(".export_spinner").show();
+    var resolve_from_date = $("#resolve_from_date").val();
+    var resolve_to_date = $("#resolve_to_date").val();
+    console.log('Resolve From:', resolve_from_date, 'Resolve To:', resolve_to_date);
+    $.ajax({
+        url: "{{ route('export.defect_pm.excel') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'resolve_from_date':resolve_from_date,'resolve_to_date':resolve_to_date},
+        xhrFields: {
+            responseType: 'blob' // Important for handling binary response
+        },
+        success: function(data, status, xhr) {
+            // Create a temporary link to trigger download
+            const url = window.URL.createObjectURL(data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'bug_issues.xlsx'; // Match filename from route
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            $(".export_spinner").hide();
+        },
+        error: function(xhr, status, error) {
+            console.error('Export failed:', error, 'Status:', xhr.status, 'Response:', xhr.responseText);
+            alert('Failed to export Excel file. Please try again.');
+            $(".export_spinner").hide();
+        }
+    });
+}
+function updateDefectStatus(currentStatus,defect_id){
+    //alert(currentStatus);
+    $(".defstatus-spinner").show();
+    //var selectedStatus = $('#def_st option:selected').text();
+    //alert(selectedStatus);
+    $.ajax({
+        url: "{{ route('defect.ChangeDefectStatus') }}",
+        type: "POST",
+        //data: { _token: $('meta[name="csrf-token"]').attr('content'),'currentStatus':currentStatus,'defect_id':defect_id, 'selectedStatus':selectedStatus},
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'currentStatus':currentStatus,'defect_id':defect_id },
+        success: function(data) {
+            var hidden_viewmode = $("#hidden_viewmode").val();
+            if(role_in_session === 'Project Manager' || role_in_session === 'project manager' || role_in_session === 'PROJECT MANAGER'){
+                var currentRoute = "{{ Request::route()->getName() }}";                
+            }/*else if(role_in_session === 'Developer' || role_in_session === 'developer' || role_in_session === 'DEVELOPER'){
+                var currentRoute = "{{ Request::route()->getName() }}";                
+            }*/else{
+                fetchDefectsByCategory(hidden_viewmode,1);
+            }
+            $(".defstatus-spinner").hide();
+            //window.location.href = '/home';     
+        }
+    });
+}
+
+/*function updateDefectStatus_pm(currentStatus,defect_id,inc_var){
+    $(".defstatus-spinner_"+inc_var).show();
+    $.ajax({
+        url: "{{ route('defect.ChangeDefectStatus') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'currentStatus':currentStatus,'defect_id':defect_id },
+        success: function(data) {
+            var hidden_viewmode = $("#hidden_viewmode").val();            
+            //fetchDefectsByCategory(hidden_viewmode,1);      
+            resolvedBugs();      
+            $(".defstatus-spinner_"+inc_var).hide();     
+        }
+    });
+}*/
+
+function updateDefectStatus_pm(currentStatus,defect_id,inc_var,defect_Code,defect_title,defect_severity,defect_priority,def_resolved_by,event){
+    $(".defstatus-spinner_"+inc_var).show();
+    var selectedStatusText = $('#def_st option:selected').text().trim();
+    if(selectedStatusText === 'Not Resolved' || selectedStatusText === 'not resolved' || selectedStatusText === 'NOT RESOLVED'){
+        $("#defect_resolve_by_date").val('');
+        $("#defect_not_resolved_reason").val('');
+        $(".defstatus-spinner_"+inc_var).hide();
+        $('#viewModalNotResolvedDefect').modal('show');
+        $(".view_def_code").html('<span class="mod_name text-white radius-4 fs-10 p-1 px-2">'+defect_Code+'</span>');
+        $(".view_def_title").html('<span class="mod_name text-white radius-4 fs-10 p-1 px-2">'+defect_title+'</span>');
+        $(".view_def_severity").html('<span class="mod_name text-white radius-4 fs-10 p-1 px-2">'+defect_severity+'</span>');
+        $(".view_def_priority").html('<span class="mod_name text-white radius-4 fs-10 p-1 px-2">'+defect_priority+'</span>');
+        $(".view_def_res_by").html('<span class="mod_name text-white radius-4 fs-10 p-1 px-2">'+def_resolved_by+'</span>');
+        $("#hidd_defect_id").val(defect_id);
+        $("#hidd_current_status").val(currentStatus);
+        //event.preventDefault(); 
+    }else{
+        $.ajax({
+            url: "{{ route('defect.ChangeDefectStatus') }}",
+            type: "POST",
+            data: { _token: $('meta[name="csrf-token"]').attr('content'),'currentStatus':currentStatus,'defect_id':defect_id },
+            success: function(data) {
+                var hidden_viewmode = $("#hidden_viewmode").val();            
+                //fetchDefectsByCategory(hidden_viewmode,1);      
+                resolvedBugs();      
+                $(".defstatus-spinner_"+inc_var).hide();     
+            }
+        });
+    }    
+}
+$("#NotresolvedDefectForm").on('submit', function(event) {
+    event.preventDefault(); 
+    let form = $(this);
+    let actionUrl = form.attr('action');
+    let method = form.attr('method');
+    let formData = form.serialize();
+
+    $(".spinner_loader").removeClass('display-none').addClass('display-flex');
+    $('.savebtn').attr('disabled', 'disabled');
+
+    $.ajax({
+        url: actionUrl,
+        method: method,
+        data: formData,
+        success: function(response) {
+            $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            $('#viewModalNotResolvedDefect').modal('hide');
+            resolvedBugs(); 
+            //window.location.href = '/notifications';
+        },
+        error: function(response) {
+            let errors = response.responseJSON.errors;
+            if(errors.defect_resolve_by_date){
+                $('#DefResolveByDtError').text(errors.defect_resolve_by_date[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#DefResolveByDtError').html('');
+            }  
+            if(errors.defect_not_resolved_reason){
+                $('#DefReasonError').text(errors.defect_not_resolved_reason[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#DefReasonError').html('');
+                $(".savebtn").removeAttr('disabled');
+            }     
+        }
+    });
+});
+$(document).on('click', '.testcase_import_view', function(event) {
+    event.preventDefault(); 
+    $('#viewTCImportModal').modal('show');
+});
+$('#TcImportForm').on('submit', function(event) {
+    event.preventDefault(); 
+    let form = $(this)[0]; // Get the form element
+    let formData = new FormData(form);
+    $(".spinner_loader").removeClass('display-none').addClass('display-flex');
+    //$('.savebtn').attr('disabled', 'disabled');
+
+    $.ajax({
+        url: form.action,
+        method: form.method,
+        data: formData,
+        processData: false, // Prevent jQuery from automatically transforming the data into a query string
+        contentType: false, // Set content type to false to let jQuery set it correctly
+        success: function(response) {
+            $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            let html = '';
+            if (response.errors && response.errors.importTC) {
+                html += '<div class="alert alert-danger">' + response.errors.importTC.join('<br>') + '</div>';
+            }
+            if (response.message) {
+                html += '<div class="alert alert-success">' + response.message + '</div>';
+            }
+            $('#TCImportError').html(html);
+            if (response.redirect && (!response.errors || response.status === 'partial')) {
+                setTimeout(() => {
+                    window.location.href = response.redirect;
+                }, 2000); // Delay redirect to show messages
+            }
+            //window.location.href = '/testcase/testcases';
+        },
+        /*error: function(response) {
+            let errors = response.responseJSON.errors;
+            if(errors.importTC){
+                $('#TCImportError').text(errors.importTC[0]);
+                //$(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#TCImportError').html('');
+            }
+        }*/
+       error: function(response) {
+            $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            let errors = response.responseJSON?.errors?.importTC || ['An unexpected error occurred'];
+            $('#TCImportError').html('<div class="alert alert-danger mt-2">' + errors.join('<br>') + '</div>');
+        }
+    });
+});
+function downloadTestcases(){
+    $(".export_spinner_tc").show();
+    $.ajax({
+        url: "{{ route('export.tesecase_excel.excel') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content') },
+        xhrFields: {
+            responseType: 'blob' // Important for handling binary response
+        },
+        success: function(data, status, xhr) {
+            // Create a temporary link to trigger download
+            const url = window.URL.createObjectURL(data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'testcases.xlsx'; // Match filename from route
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            $(".export_spinner_tc").hide();
+        },
+        error: function(xhr, status, error) {
+            console.error('Export failed:', error, 'Status:', xhr.status, 'Response:', xhr.responseText);
+            alert('Failed to export Excel file. Please try again.');
+            $(".export_spinner_tc").hide();
+        }
+    });
+}
+// Toggle sidebar on button click
+$('#right-sidebar-toggler').on('click', function() {
+    $('#right-sidebar').toggleClass('hidden').fadeIn(300);
+});
+
+// Optional: Close sidebar when clicking outside (enhances UX)
+$(document).on('click', function(event) {
+    if (!$(event.target).closest('#right-sidebar, #right-sidebar-toggler').length) {
+        $('#right-sidebar').addClass('hidden').fadeOut(300);
+    }
+});
+
+function UsersOnline(){  
+    $.ajax({
+        url: "{{ route('dashboard') }}",
+        type: "GET",
+        data: { _token: $('meta[name="csrf-token"]').attr('content') },
+        success: function(data) {
+            var online_users = data.online_users;
+            var html = '';
+            $("#online_users").html('');
+            online_users.forEach(o_users => {
+                let userPhoto = `{{ asset('images/') }}/${o_users.user_photo}`;
+                html+=`            
+                    <div class="row mb-3 mt-3 mx-2">
+                        <div class="col-3 col-sm-3">
+                            <div class="avatar avatar-md">
+                                <img class="avatar-img" src="${userPhoto}" alt="User Photo">
+                                <span class="avatar-status bg-success"></span>
+                            </div>
+                        </div>
+                        <div class="col-9 col-sm-9">
+                            <span class="text-white fs-12">${o_users.name }</span><br/>
+                            <span class="text-secondary fs-12 font-600">(${ o_users.role.role_name })</span>
+                        </div>
+                    </div>`;
+            });
+            $("#online_users").html(html);
+        }
+    });
+}
+function generateReport_testcases(){
+    $(".report_spinner").removeClass('display-none').addClass('display-flex');
+    var keyword = $("#keyword").val();
+    var testcase_number = $("#testcase_number").val();
+    var testcase_category = $("#testcase_category").val();
+    var testcase_priority = $("#testcase_priority").val();
+    var testcase_status = $("#testcase_status").val();
+    var created_date_from = $("#created_date_from").val();
+    var created_date_to = $("#created_date_to").val();
+
+    $('.gen_rep').attr('disabled', 'disabled');
+
+    $.ajax({
+        url: "{{ route('report.testcase_report') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'keyword':keyword,'testcase_number':testcase_number,'testcase_category':testcase_category,'testcase_priority':testcase_priority,'testcase_status':testcase_status,created_date_from: created_date_from,created_date_to: created_date_to },
+        success: function(data) {
+            var html = '';
+            var result = data.reportData;
+            if (result && result.length > 0) {
+                data.reportData.forEach((item, index) => {
+                    // Main row
+                    let tcaseStatustxtClr = '';
+                    switch (item.testcase_status) {
+                        case 'New':
+                            tcaseStatustxtClr = 'text-primary';
+                            break;
+                        case 'Attempted':
+                            tcaseStatustxtClr = 'text-warning';
+                            break;
+                        case 'Closed':
+                            tcaseStatustxtClr = 'text-danger';
+                            break;
+                    }
+
+                    html+= `<tr id="tc_row_rep_${index}">
+                        <td class="text-center fs-12 tgl_btn">
+                            <span class="toggle-btn" data-toggle="extra-${index}">+</span>
+                        </td>
+                        <td class="text-center fs-12">${item.project_name || ''}</td>
+                        <td class="text-center fs-12">${item.module_name || ''}</td>
+                        <td class="text-center fs-12">${item.testcase_number || ''}</td>
+                        <td class="text-center fs-12">${item.test_case_title || ''}</td>
+                        <td class="text-center fs-12">${item.testcase_version || ''}</td>
+                        <td class="text-center fs-12">${item.tc_category || ''}</td>
+                        <td class="text-center fs-12">${item.tcase_priority || ''}</td>
+                        <td class="text-center fs-12 text-uppercase font-600 ${tcaseStatustxtClr}">${item.testcase_status || ''}</td>
+                    </tr>`;
+
+                    html+=`<tr class="extra-info" id="extra-${index}" style="display: none;">
+                                <td colspan="9" class="text-center fs-12">
+                                    <strong>Expected Execution Date:</strong>${item.expected_execution_date ? new Date(item.expected_execution_date).toLocaleDateString('en-GB') : ''}<br>
+                                    <strong>Pre-Condition:</strong> ${item.testcase_pre_condition || ''}<br>
+                                    <strong>Steps & Data:</strong> ${item.testcase_steps_and_data || ''}<br>
+                                    <strong>Post-Condition:</strong> ${item.testcase_post_condition || ''}<br>
+                                    <strong>Expected Result:</strong> ${item.testcase_expected_result || ''}<br>
+                                    <strong>Actual Result:</strong> ${item.testcase_actual_result || ''}
+                                </td>
+                            </tr>`;
+                });
+                // Add toggle functionality
+                $(".export_rep").removeClass('display-none').addClass('display-block');
+            }else{
+                html+='<tr class="text-center fs-12"><td colspan="9" class="text-danger">No Data Found</td></tr>';
+                $(".export_rep").removeClass('display-block').addClass('display-none');
+            }
+            $('#tcase_report_data').html(html);
+            
+            /* document.querySelectorAll('.toggle-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const toggleId = this.getAttribute('data-toggle');
+                    const extraRow = document.getElementById(toggleId);
+                    const isExpanded = extraRow.style.display === 'table-row';
+
+                    var tc_tr_toggleId = $(this).data('toggle');
+                    var tc_tr_extraRow = $('#' + tc_tr_toggleId);
+                    const tc_tr_row = $("#tc_row_rep_"+tc_tr_toggleId);                    
+                    var tc_split_id = tc_tr_toggleId.split("-");
+                    var tc_split_id_one = tc_split_id[1];
+
+                    if (isExpanded) {
+                        extraRow.style.display = 'none';
+                        this.textContent = '+';
+                        $("#"+tc_tr_toggleId).removeClass('expanded_rep_tr_border');
+			            $("#tc_row_rep_"+tc_split_id_one).removeClass('rep_tr_border');
+                    } else {
+                        extraRow.style.display = 'table-row';
+                        this.textContent = '−';
+                        $("#"+tc_tr_toggleId).addClass('expanded_rep_tr_border');
+			            $("#tc_row_rep_"+tc_split_id_one).addClass('rep_tr_border');
+                    }
+                });
+            }); */
+            initTableSorting();
+            document.querySelectorAll('.toggle-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const $this = $(this);
+                    const toggleId = this.getAttribute('data-toggle');
+                    const extraRow = document.getElementById(toggleId);
+                    const isExpanded = extraRow.style.display === 'table-row';
+
+                    var tc_tr_toggleId = $(this).data('toggle');
+                    var tc_tr_extraRow = $('#' + tc_tr_toggleId);
+                    const tc_tr_row = $("#tc_row_rep_"+tc_tr_toggleId);                    
+                    var tc_split_id = tc_tr_toggleId.split("-");
+                    var tc_split_id_one = tc_split_id[1];
+
+                    if (isExpanded) {
+                        extraRow.style.display = 'none';
+                        this.textContent = '+';
+                        $("#"+tc_tr_toggleId).removeClass('expanded_rep_tr_border');
+			            $("#tc_row_rep_"+tc_split_id_one).removeClass('rep_tr_border');
+                    } else {
+                        extraRow.style.display = 'table-row';
+                        this.textContent = '−';
+                        $("#"+tc_tr_toggleId).addClass('expanded_rep_tr_border');
+			            $("#tc_row_rep_"+tc_split_id_one).addClass('rep_tr_border');
+                    }
+                });
+                //initTableSorting();
+            });
+            $(".gen_rep").removeAttr('disabled');
+            $('#pagination-links').html(data.pagination);
+            $(".report_spinner").removeClass('display-flex').addClass('display-none');
+            if (result !== '') {
+                $('.reportCount').html('Search Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.reportCount + '</span>');
+            } else {
+                $('.reportCount').html('Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.reportCount + '</span>');
+            }
+        }
+    });
+}
+function initTableSorting() {
+    const $table = $('table.border');
+//    const $headers = $table.find('thead th[data-sort]').not(':first'); // Exclude the toggle column
+    const $headers = $table.find('thead th[data-sort]');
+    let currentSortCol = -1;
+    let currentSortDir = 'asc';
+
+    $headers.each(function() {
+        const $th = $(this);
+        const $sortIcons = $th.find('.sort-icons');
+
+        $th.on('click', function() {
+            const colIndex = $headers.index($th);
+            let dir = currentSortCol === colIndex && currentSortDir === 'asc' ? 'desc' : 'asc';
+
+            // Update arrow visibility
+            $headers.each(function() {
+                $(this).find('.sort-asc, .sort-desc').removeClass('active');
+            });
+            $th.find(dir === 'asc' ? '.sort-asc' : '.sort-desc').addClass('active');
+
+            currentSortCol = colIndex;
+            currentSortDir = dir;
+
+            // Sort the table
+            sortTable(colIndex, dir, $table);
+            console.log(`Sorting column ${colIndex + 1} (${$th.data('sort')}) in ${dir} order`);
+        });
+    });
+
+    // Set initial sort if needed (optional)
+    if (currentSortCol === -1) {
+        $headers.eq(0).trigger('click'); // Default sort by Project
+    }
+}
+
+function sortTable(colIndex, dir, $table) {
+    const $tbody = $('#tcase_report_data');
+    const rows = $tbody.find('tr').get(); // Include both main and extra rows
+
+    rows.sort(function(a, b) {
+        const $a = $(a);
+        const $b = $(b);
+        const isExtraA = $a.hasClass('extra-info');
+        const isExtraB = $b.hasClass('extra-info');
+        let valA, valB;
+        // If both are extra rows or main rows, sort based on the main row's data
+        if (isExtraA && isExtraB) {
+            const mainAId = $a.attr('id').split('-')[1];
+            const mainBId = $b.attr('id').split('-')[1];
+            const $mainA = $('#tc_row_rep_' + mainAId);
+            const $mainB = $('#tc_row_rep_' + mainBId);
+            valA = $mainA.find('td').eq(colIndex + 1).text().trim();
+            valB = $mainB.find('td').eq(colIndex + 1).text().trim();
+            //return valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' }) * (dir === 'asc' ? 1 : -1);
+        } else if (!isExtraA && !isExtraB) {
+            valA = $a.find('td').eq(colIndex + 1).text().trim();
+            valB = $b.find('td').eq(colIndex + 1).text().trim();
+            //return valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' }) * (dir === 'asc' ? 1 : -1);
+        } else {
+            // Keep extra rows with their main rows
+            const mainAId = isExtraA ? $a.attr('id').split('-')[1] : $a.attr('id').split('_')[3];
+            const mainBId = isExtraB ? $b.attr('id').split('-')[1] : $b.attr('id').split('_')[3];
+            return (parseInt(mainAId) - parseInt(mainBId)) * (dir === 'asc' ? 1 : -1);
+        }
+        console.log(`Comparing: ${valA} vs ${valB} for column ${colIndex + 1}`);
+        return valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' }) * (dir === 'asc' ? 1 : -1);
+    });
+
+    // Reappend sorted rows
+    $tbody.empty();
+    $.each(rows, function(index, row) {
+        $tbody.append(row);
+    });
+}
+/*$('.toggle-btn').on('click', function() { 
+    var toggleId = $(this).data('toggle');
+    var extraRow = $('#' + toggleId);
+    var isExpanded = extraRow.is(':visible');
+
+    if (isExpanded) {
+        extraRow.hide();
+        $(this).text('+');
+    } else {
+        extraRow.show();
+        $(this).text('−');
+    }
+});*/
+$('.toggle-btn').on('click', function() { 
+    initTableSorting();
+    var toggleId = $(this).data('toggle');
+    var extraRow = $('#' + toggleId);
+    var isExpanded = extraRow.is(':visible');
+    var tc_tr_row = $("#tc_row_rep_"+toggleId);
+    var tc_split_id = toggleId.split("-");
+    var tc_split_id_one = tc_split_id[1];
+    if (isExpanded) {
+        extraRow.hide();
+        $(this).text('+');
+        $("#"+toggleId).removeClass('expanded_rep_tr_border');
+		$("#tc_row_rep_"+tc_split_id_one).removeClass('rep_tr_border');
+    } else {
+        extraRow.show();
+        $(this).text('−');
+        $("#"+toggleId).addClass('expanded_rep_tr_border');
+		$("#tc_row_rep_"+tc_split_id_one).addClass('rep_tr_border');
+    }
+});
+function exportReport_testcases(){
+    $(".report_spinner").removeClass('display-none').addClass('display-flex');
+    
+    var keyword = $("#keyword").val();
+    var testcase_number = $("#testcase_number").val();
+    var testcase_category = $("#testcase_category").val();
+    var testcase_priority = $("#testcase_priority").val();
+    var testcase_status = $("#testcase_status").val();
+    var created_date_from = $("#created_date_from").val();
+    var created_date_to = $("#created_date_to").val();
+    console.log('Export Parameters:', {
+        keyword: keyword,
+        testcase_number: testcase_number,
+        testcase_category: testcase_category,
+        testcase_priority: testcase_priority,
+        testcase_status: testcase_status,
+        created_date_from: created_date_from,
+        created_date_to: created_date_to
+    });
+    $.ajax({
+        url: "{{ route('export.export_tc.excel') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'keyword':keyword,'testcase_number':testcase_number,'testcase_category':testcase_category,'testcase_priority':testcase_priority,'testcase_status':testcase_status,created_date_from: created_date_from,created_date_to: created_date_to },
+        xhrFields: {
+            responseType: 'blob' // Important for handling binary response
+        },
+        success: function(data, status, xhr) {
+            // Generate timestamp in d-m-Y_H-i-s format
+            const now = new Date();
+            const pad = (n) => n.toString().padStart(2, '0');
+            const timestamp = 
+                pad(now.getDate()) + '-' + 
+                pad(now.getMonth() + 1) + '-' + 
+                now.getFullYear() + '_' + 
+                pad(now.getHours()) + '-' + 
+                pad(now.getMinutes()) + '-' + 
+                pad(now.getSeconds());
+
+            // Create a temporary link to trigger download
+            const url = window.URL.createObjectURL(data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `testcase_export_${timestamp}.xlsx`; // Match filename from route
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            //$(".report_spinner").hide();
+            $(".report_spinner").removeClass('display-flex').addClass('display-none');
+        },
+        error: function(xhr, status, error) {
+            console.error('Export failed:', error, 'Status:', xhr.status, 'Response:', xhr.responseText);
+            alert('Failed to export Excel file. Please try again.');
+            //$(".report_spinner").hide();
+            $(".report_spinner").removeClass('display-flex').addClass('display-none');
+        }
+    });
+}
+
+$('.toggle-btn-execution').on('click', function() {
+    initTableSorting_execution();
+    var groupId = $(this).data('toggle');
+    var headerRow = $('#extra-header-' + groupId.split('-')[1]);
+    var dataRow = $('#extra-data-' + groupId.split('-')[1]);   
+    var exe_tr_row = $("#exe_row_rep_"+groupId);
+    var exe_split_id = groupId.split("-");
+    var exe_split_id_one = exe_split_id[1];
+    if (headerRow.is(':visible') && dataRow.is(':visible')) {
+        headerRow.hide();
+        dataRow.hide();
+        $(this).text('+');
+        $("#"+groupId).removeClass('expanded_rep_tr_border');
+		$("#exe_row_rep_"+exe_split_id_one).removeClass('rep_tr_border');
+        $("#"+groupId).removeClass('expanded_rep_tr_border');
+		$("#extra-header-"+exe_split_id_one).removeClass('rep_tr_border');
+        $("#"+groupId).removeClass('expanded_rep_tr_border');
+		$("#extra-data-"+exe_split_id_one).removeClass('rep_tr_border');
+    } else {
+        headerRow.show();
+        dataRow.show();
+        $(this).text('-');
+        $("#"+groupId).addClass('expanded_rep_tr_border');
+		$("#exe_row_rep_"+exe_split_id_one).addClass('rep_tr_border');
+        $("#"+groupId).addClass('rep_tr_border');
+		$("#extra-header-"+exe_split_id_one).addClass('expanded_rep_tr_border');
+        $("#"+groupId).addClass('rep_tr_border');
+		$("#extra-data-"+exe_split_id_one).addClass('expanded_rep_tr_border');
+    }
+});
+
+function generateReport_executions(){
+    $(".report_spinner_exec").removeClass('display-none').addClass('display-flex');
+    var execution_status = $("#execution_status").val();
+    var exe_created_date_from = $("#exe_created_date_from").val();
+    var exe_created_date_to = $("#exe_created_date_to").val();
+
+    $('.gen_rep_exec').attr('disabled', 'disabled');
+
+    $.ajax({
+        url: "{{ route('report.execution_report') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'execution_status':execution_status,exe_created_date_from: exe_created_date_from,exe_created_date_to: exe_created_date_to },
+        success: function(data) {
+            var html = '';
+            var result = data.exe_reportData;
+            if (result && result.length > 0) {
+                result.forEach((data,index) => {
+                    let created_on = data.created_on ? formatDate(new Date(data.created_on)) : '-';
+                    html+=`<tr id="exe_row_rep_${index}">
+                        <td class="text-center fs-12 tgl_btn1">
+                            <span class="toggle-btn-execution" data-toggle="extra-${index}">+</span>
+                        </td>
+                        <td class="text-center fs-11">${data.project_name || ''}</td>
+                        <td class="text-center fs-11">${data.module_name || ''}</td>
+
+                        <td class="text-center fs-11">${data.testcase_number || ''}</td>
+                        <td class="text-center fs-11">${data.test_case_title || ''}</td>
+                        <td class="text-center fs-11">${data.testcase_status || ''}</td>
+                        <td class="text-center fs-11 text-uppercase text-white ${data.execution_status.toLowerCase() === 'pass' ? 'bg-success' : 'bg-danger'}">${data.execution_status || ''}</td>
+                        <td class="text-center fs-11">${data.execution_done_by || ''}</td>
+                        <td class="text-center fs-11">${created_on}</td>
+                    </tr>
+                    <tr class="extra-info" id="extra-header-${index}" style="display: none;">                                          
+                        <th class="rep_exp_header text-uppercase text-white text-center fs-10">Version</th>
+                        <th class="rep_exp_header text-uppercase text-white text-center fs-10">Category</th>
+                        <th class="rep_exp_header text-uppercase text-white text-center fs-10">Priority</th>
+                        <th class="rep_exp_header text-uppercase text-white text-center fs-10">Expected Exe. Dt</th>
+                        <th class="rep_exp_header text-uppercase text-white text-center fs-10">Pre-Condition</th>
+                        <th class="rep_exp_header text-uppercase text-white text-center fs-10">Post-Condition</th>
+                        <th class="rep_exp_header text-uppercase text-white text-center fs-10">Exe. Steps & Data</th>
+                        <th class="rep_exp_header text-uppercase text-white text-center fs-10">Expected Result</th>
+                        <th class="rep_exp_header text-uppercase text-white text-center fs-10">Actual Result</th>                    
+                    </tr>
+                    <tr class="extra-info" id="extra-data-${index}" style="display: none;">
+                        <td class="text-center fs-11">${data.testcase_version || ''}</td>
+                        <td class="text-center fs-11">${data.tc_category }</td>
+                        <td class="text-center fs-11">${data.tcase_priority }</td>
+                        <td class="text-center fs-11">${data.expected_execution_date ? new Date(data.expected_execution_date).toLocaleDateString('en-GB') : ''}</td>
+                        <td class="text-center fs-11">${data.testcase_pre_condition }</td>
+                        <td class="text-center fs-11">${data.testcase_post_condition }</td>
+                        <td class="text-center fs-11">${data.testcase_steps_and_data || ''}</td>
+                        <td class="text-center fs-11">${data.testcase_expected_result }</td>
+                        <td class="text-center fs-11">${data.testcase_actual_result }</td>
+                    </tr>`;
+                });
+                $(".export_rep_exec").removeClass('display-none').addClass('display-block');
+            }else{
+                html+='<tr class="text-center fs-12"><td colspan="9" class="text-danger">No Data Found</td></tr>';
+                $(".export_rep_exec").removeClass('display-block').addClass('display-none');
+            }
+            $('#execution_report_data').html(html);
+            
+
+            // Toggle functionality for both header and data rows
+            /*document.querySelectorAll('.toggle-btn-execution').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = this.getAttribute('data-toggle').split('-')[1];
+                    const headerRow = document.getElementById(`extra-header-${index}`);
+                    const dataRow = document.getElementById(`extra-data-${index}`);
+                    const isExpanded = headerRow.style.display === 'table-row';
+
+                    headerRow.style.display = isExpanded ? 'none' : 'table-row';
+                    dataRow.style.display = isExpanded ? 'none' : 'table-row';
+                    this.textContent = isExpanded ? '+' : '−';
+
+                    var exe_tr_toggleId = $(this).data('toggle');
+                    var exe_tr_extraRow = $('#' + exe_tr_toggleId);
+                    const tr_row = $("#exe_row_rep_"+exe_tr_toggleId);                    
+                    //var exe_split_id = exe_tr_toggleId.split("-");                    
+                    //var exe_split_id_one = exe_split_id[1];
+
+
+                    var exe_split_id =  exe_tr_toggleId.split('-').pop();
+                    console.log("exe_split_id :: "+exe_split_id);
+                    var exe_split_id_one = exe_split_id;
+
+                    console.log("exe_split_id :: "+exe_split_id);
+
+
+                    if (isExpanded) {
+                        headerRow.style.display = 'none';
+                        this.textContent = '+';
+                        $("#"+exe_tr_toggleId).removeClass('expanded_rep_tr_border');
+                        $("#exe_row_rep_"+exe_split_id_one).removeClass('rep_tr_border');
+                        $("#extra-data-"+exe_split_id).removeClass('expanded_rep_tr_border');
+                        $("#extra-header-"+exe_split_id).removeClass('expanded_rep_tr_border');                 
+                    } else {
+                        headerRow.style.display = 'table-row';
+                        this.textContent = '−';
+                        $("#"+exe_tr_toggleId).addClass('expanded_rep_tr_border');
+                        $("#exe_row_rep_"+exe_split_id_one).addClass('rep_tr_border');
+                        $("#extra-data-"+exe_split_id).addClass('expanded_rep_tr_border');
+                        $("#extra-header-"+exe_split_id).addClass('expanded_rep_tr_border');
+                    }
+                });
+            });*/
+            initTableSorting_execution();
+            document.querySelectorAll('.toggle-btn-execution').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    //const index = this.getAttribute('data-toggle');
+                    const index = this.getAttribute('data-toggle').split('-')[1];
+                    const headerRow = document.getElementById(`extra-header-${index}`);
+                    const dataRow = document.getElementById(`extra-data-${index}`);
+                    const isExpanded = headerRow.style.display === 'table-row';
+
+                    headerRow.style.display = isExpanded ? 'none' : 'table-row';
+                    dataRow.style.display = isExpanded ? 'none' : 'table-row';
+                    this.textContent = isExpanded ? '+' : '−';
+
+                    if (isExpanded) {
+                        headerRow.style.display = 'none';
+                        this.textContent = '+';
+                        $(`#extra-header-${index}`).removeClass('expanded_rep_tr_border');
+                        $(`#extra-data-${index}`).removeClass('expanded_rep_tr_border');
+                        $(`#exe_row_rep_${index}`).removeClass('rep_tr_border');
+                    } else {
+                        headerRow.style.display = 'table-row';
+                        this.textContent = '−';
+                        $(`#extra-header-${index}`).addClass('expanded_rep_tr_border');
+                        $(`#extra-data-${index}`).addClass('expanded_rep_tr_border');
+                        $(`#exe_row_rep_${index}`).addClass('rep_tr_border');
+                    }
+                });
+            });
+            $(".gen_rep_exec").removeAttr('disabled');
+            $('#pagination-links').html(data.pagination);
+            $(".report_spinner_exec").removeClass('display-flex').addClass('display-none');
+            if (result !== '') {
+                $('.exe_reportCount').html('Search Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.exe_reportCount + '</span>');
+            } else {
+                $('.exe_reportCount').html('Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.exe_reportCount + '</span>');
+            }
+        }
+    });
+}
+function initTableSorting_execution() {
+    const $table = $('table.border');
+    //const $headers = $table.find('thead th[data-sort]').not(':first'); // Exclude the toggle column
+    const $headers = $table.find('thead th[data-sort]');
+    let currentSortCol = -1;
+    let currentSortDir = 'asc';
+
+    $headers.each(function(index) {
+        const $th = $(this);
+        const $sortIcons = $th.find('.sort-icons');
+
+        $th.on('click', function() {
+            const colIndex = $headers.index(this);
+            let dir = currentSortCol === colIndex && currentSortDir === 'asc' ? 'desc' : 'asc';
+
+            // Update arrow visibility
+            $headers.each(function() {
+                $(this).find('.sort-asc, .sort-desc').removeClass('active');
+            });
+            $th.find(dir === 'asc' ? '.sort-asc' : '.sort-desc').addClass('active');
+
+            currentSortCol = colIndex;
+            currentSortDir = dir;
+
+            // Sort the table
+            sortTable_execution(colIndex, dir, $table);
+        });
+    });
+
+    // Set initial sort if needed (optional)
+    if (currentSortCol === -1) {
+        $headers.eq(0).trigger('click'); // Default sort by Project
+    }
+}
+function sortTable_execution(colIndex, dir, $table) {
+    const $tbody = $('#execution_report_data');
+    const rows = $tbody.find('tr').get(); // Include main, header, and data rows
+    const rowGroups = [];
+
+    // Group rows by main row index
+    let currentGroup = [];
+    rows.forEach(row => {
+        const $row = $(row);
+        if ($row.attr('id') && $row.attr('id').startsWith('exe_row_rep_')) {
+            if (currentGroup.length > 0) rowGroups.push(currentGroup);
+            currentGroup = [$row];
+        } else if ($row.hasClass('extra-info')) {
+            currentGroup.push($row);
+        }
+    });
+    if (currentGroup.length > 0) rowGroups.push(currentGroup);
+
+    // Sort the groups based on the main row's column
+    rowGroups.sort(function(a, b) {
+        const $mainA = a[0];
+        const $mainB = b[0];
+        const valA = $mainA.find('td').eq(colIndex + 1).text().trim(); // +1 for toggle column
+        const valB = $mainB.find('td').eq(colIndex + 1).text().trim();
+        return valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' }) * (dir === 'asc' ? 1 : -1);
+    });
+
+    // Flatten and reappend sorted rows
+    $tbody.empty();
+    rowGroups.forEach(group => {
+        group.forEach(row => $tbody.append(row));
+    });
+}
+function exportReport_executions(){
+    $(".report_spinner_exec").removeClass('display-none').addClass('display-flex');
+    var execution_status = $("#execution_status").val();
+    var exe_created_date_from = $("#exe_created_date_from").val();
+    var exe_created_date_to = $("#exe_created_date_to").val();
+
+    console.log('Export Parameters:', {
+        execution_status: execution_status,
+        exe_created_date_from: exe_created_date_from,
+        exe_created_date_to: exe_created_date_to
+    });
+
+    $('.gen_rep_exec').attr('disabled', 'disabled');
+    $.ajax({
+        url: "{{ route('export.export_exe.excel') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'execution_status':execution_status,exe_created_date_from: exe_created_date_from,exe_created_date_to: exe_created_date_to },
+        xhrFields: {
+            responseType: 'blob' // Important for handling binary response
+        },
+        success: function(data, status, xhr) {
+            // Generate timestamp in d-m-Y_H-i-s format
+            const now = new Date();
+            const pad = (n) => n.toString().padStart(2, '0');
+            const timestamp = 
+                pad(now.getDate()) + '-' + 
+                pad(now.getMonth() + 1) + '-' + 
+                now.getFullYear() + '_' + 
+                pad(now.getHours()) + '-' + 
+                pad(now.getMinutes()) + '-' + 
+                pad(now.getSeconds());
+
+            const url = window.URL.createObjectURL(data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `execution_export_${timestamp}.xlsx`; // Match filename from route
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            $(".gen_rep_exec").removeAttr('disabled');
+            $(".report_spinner_exec").removeClass('display-flex').addClass('display-none');
+        },
+        error: function(xhr, status, error) {
+            console.error('Export failed:', error, 'Status:', xhr.status, 'Response:', xhr.responseText);
+            alert('Failed to export Excel file. Please try again.');
+            $(".gen_rep_exec").removeAttr('disabled');
+            $(".report_spinner_exec").removeClass('display-flex').addClass('display-none');
+        }
+    });
+}
+
+/*$('.toggle-btn-defects').on('click', function() { 
+    var toggleId = $(this).data('toggle');
+    var extraRow = $('#' + toggleId);
+    var isExpanded = extraRow.is(':visible');
+
+    if (isExpanded) {
+        extraRow.hide();
+        $(this).text('+');
+    } else {
+        extraRow.show();
+        $(this).text('−');
+    }
+});*/
+
+$('.toggle-btn-defects').on('click', function() { 
+    initTableSorting_defect();
+    var toggleId = $(this).data('toggle');
+    var extraRow = $('#' + toggleId);
+    var isExpanded = extraRow.is(':visible');
+
+    var def_tr_row = $("#row_rep_"+toggleId);
+    var def_split_id = toggleId.split("-");
+    var def_split_id_one = def_split_id[1];
+
+    if (isExpanded) {
+        extraRow.hide();
+        $(this).text('+');
+        $("#"+toggleId).removeClass('expanded_rep_tr_border');
+		$("#row_rep_"+def_split_id_one).removeClass('rep_tr_border');
+    } else {
+        extraRow.show();
+        $(this).text('−');
+        $("#"+toggleId).addClass('expanded_rep_tr_border');
+		$("#row_rep_"+def_split_id_one).addClass('rep_tr_border');
+    }
+});
+
+function generateReport_defects(){
+    $(".report_spinner_defect").removeClass('display-none').addClass('display-flex');
+    var keyword = $("#keyword").val();
+    var testcase_number = $("#testcase_number").val();
+    var defect_priority = $("#defect_priority").val();
+    var defect_severity = $("#defect_severity").val();
+    var defect_status = $("#defect_status").val();
+    var defect_type = $("#defect_type").val();
+    var defect_created_date_from = $("#defect_created_date_from").val();
+    var defect_created_date_to = $("#defect_created_date_to").val();
+
+    $('.gen_rep_def').attr('disabled', 'disabled');
+
+    $.ajax({
+        url: "{{ route('report.defect_report') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'keyword':keyword,'testcase_number':testcase_number,'defect_priority':defect_priority,'defect_severity':defect_severity,'defect_status':defect_status,'defect_type':defect_type,defect_created_date_from: defect_created_date_from,defect_created_date_to: defect_created_date_to },
+        success: function(data) {
+            var html = '';
+            var result = data.Defect_reportData;
+            if (result && result.length > 0) {
+                data.Defect_reportData.forEach((item, def_index) => {
+                    let defectStatustxtClr = '';
+                    switch (item.defect_status) {
+                        case 'Open':
+                            defectStatustxtClr = 'text-primary';
+                            break;
+                        case 'In Progress':
+                            defectStatustxtClr = 'text-warning';
+                            break;
+                        case 'Resolved':
+                            defectStatustxtClr = 'text-success';
+                            break;
+                        case 'Closed':
+                            defectStatustxtClr = 'text-danger';
+                            break;
+                        case 'Not resolved':
+                        defectStatustxtClr = 'text-secondary';
+                        break;
+                    }
+                    html+=`<tr id="row_rep_${def_index}">
+                                <td class="text-center fs-12 tgl_btn2">
+                                    <span class="toggle-btn-defects" data-toggle="extra-${def_index}">+</span>
+                                </td>
+                                <td class="text-center fs-12">${item.project_name || ''}</td>
+                                <td class="text-center fs-12">${item.module_name || ''}</td>
+                                <td class="text-center fs-12">${item.testcase_number || ''}</td>
+                                <td class="text-center fs-12">${item.test_case_title || ''}</td>
+                                <td class="text-center fs-12">${item.defect_Code || ''}</td>
+                                <td class="text-center fs-12">${item.defect_title || ''}</td>
+                                <td class="text-center fs-12">${item.defect_severity || ''}</td>
+                                <td class="text-center fs-12">${item.defect_priority || ''}</td>
+                                <td class="text-center fs-12 text-uppercase font-600 ${defectStatustxtClr}">${item.defect_status || ''}</td>
+                                <td class="text-center fs-12">${item.defect_type || ''}</td>
+                            </tr>`;
+                    html+=`<tr class="extra-info" id="extra-${def_index}" style="display: none;">
+                                <td colspan="11" class="text-center fs-12">
+                                    <strong>Testcase Description:</strong>${item.test_case_desc || ''}<br>
+                                    <strong>Testcase Category:</strong>${item.tc_category || ''}<br>
+                                    <strong>Testcase Priority:</strong>${item.tcase_priority || ''}<br>
+                                    <strong>Testcase Status:</strong>${item.testcase_status || ''}<br>
+                                    <strong>Testcase Version:</strong>${item.testcase_version || ''}<br>
+                                    <strong>Expected Execution Date:</strong> ${item.expected_execution_date ? new Date(item.expected_execution_date).toLocaleDateString('en-GB') : ''}<br>
+                                    <strong>Pre-Condition:</strong>${item.testcase_pre_condition || ''}<br>
+                                    <strong>Steps & Data:</strong>${item.testcase_steps_and_data || ''}<br>
+                                    <strong>Post-Condition:</strong>${item.testcase_post_condition || ''}<br>
+                                    <strong>Expected Result:</strong>${item.testcase_expected_result || ''}<br>
+                                    <strong>Actual Result:</strong>${item.testcase_actual_result || ''}<br>
+                                    <strong>Execution Status:</strong>${item.execution_status || ''}<br>
+                                    <strong>Defect Description:</strong>${item.defect_desc || ''}<br><strong>Defect Reviewed or not ?:</strong> ${item.reviewed===1 ? 'Yes' : 'No' }<br>
+                                    <strong>Defect Resolve By Date:</strong>${item.resolve_by_dt ? new Date(item.resolve_by_dt).toLocaleDateString('en-GB') : ''}<br>
+                                </td>
+                    </tr>`;    
+                });
+                // Add toggle functionality
+                $(".export_rep_def").removeClass('display-none').addClass('display-block');
+            }else{
+                html+='<tr class="text-center fs-12"><td colspan="11" class="text-danger">No Data Found</td></tr>';
+                $(".export_rep_def").removeClass('display-block').addClass('display-none');
+            }
+            $('#defect_report_data').html(html);
+            
+            /*document.querySelectorAll('.toggle-btn-defects').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const toggleId = this.getAttribute('data-toggle');
+                    const extraRow = document.getElementById(toggleId);
+                    const isExpanded = extraRow.style.display === 'table-row';
+                    
+
+                    var tr_toggleId = $(this).data('toggle');
+                    var tr_extraRow = $('#' + tr_toggleId);
+                    const tr_row = $("#row_rep_"+tr_toggleId);                    
+                    var split_id = tr_toggleId.split("-");
+                    var split_id_one = split_id[1];
+                    console.log(tr_toggleId+"----------"+tr_extraRow+"==========="+split_id_one);
+                    if (isExpanded) {
+                        extraRow.style.display = 'none';
+                        this.textContent = '+';
+                        $("#"+tr_toggleId).removeClass('expanded_rep_tr_border');
+                        $("#row_rep_"+split_id_one).removeClass('rep_tr_border');
+                    } else {
+                        extraRow.style.display = 'table-row';
+                        this.textContent = '−';
+                        $("#"+tr_toggleId).addClass('expanded_rep_tr_border');
+                        $("#row_rep_"+split_id_one).addClass('rep_tr_border');
+                    }
+                });
+            });*/
+            initTableSorting_defect();
+            document.querySelectorAll('.toggle-btn-defects').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const $this = $(this);
+                    const toggleId = this.getAttribute('data-toggle');
+                    const extraRow = document.getElementById(toggleId);
+                    const isExpanded = extraRow.style.display === 'table-row';                    
+
+                    var tr_toggleId = $(this).data('toggle');
+                    var tr_extraRow = $('#' + tr_toggleId);
+                    const tr_row = $("#row_rep_"+tr_toggleId);                    
+                    var split_id = tr_toggleId.split("-");
+                    var split_id_one = split_id[1];
+                    console.log(tr_toggleId+"----------"+tr_extraRow+"==========="+split_id_one);
+                    if (isExpanded) {
+                        extraRow.style.display = 'none';
+                        this.textContent = '+';
+                        $("#"+tr_toggleId).removeClass('expanded_rep_tr_border');
+                        $("#row_rep_"+split_id_one).removeClass('rep_tr_border');
+                    } else {
+                        extraRow.style.display = 'table-row';
+                        this.textContent = '−';
+                        $("#"+tr_toggleId).addClass('expanded_rep_tr_border');
+                        $("#row_rep_"+split_id_one).addClass('rep_tr_border');
+                    }
+                });
+            });
+            $(".gen_rep_def").removeAttr('disabled');
+            $('#pagination-links').html(data.pagination);
+            $(".report_spinner_defect").removeClass('display-flex').addClass('display-none');
+            if (result !== '') {
+                $('.def_reportCount').html('Search Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.def_reportCount + '</span>');
+            } else {
+                $('.def_reportCount').html('Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">' + data.def_reportCount + '</span>');
+            }
+        }
+    });
+}
+function initTableSorting_defect() {
+    const $table = $('table.border');
+    const $headers = $table.find('thead th[data-sort]'); // Select sortable headers
+    let currentSortCol = -1;
+    let currentSortDir = 'asc';
+
+    $headers.each(function (index) {
+        const $th = $(this);
+        const $sortIcons = $th.find('.sort-icons');
+
+        $th.on('click', function () {
+            //const colIndex = $headers.index(this); // Index among sortable headers
+            const colIndex = $headers.index($th);
+            let dir = currentSortCol === colIndex && currentSortDir === 'asc' ? 'desc' : 'asc';
+            $headers.each(function() {
+                $(this).find('.sort-asc, .sort-desc').removeClass('active');
+            });
+            // Update arrow visibility
+            //$headers.find('.sort-asc, .sort-desc').removeClass('active');
+            $th.find(dir === 'asc' ? '.sort-asc' : '.sort-desc').addClass('active');
+
+            currentSortCol = colIndex;
+            currentSortDir = dir;
+
+            // Sort the table
+            sortTable_defect(colIndex, dir, $table);
+            console.log(`Sorting column for defects ${colIndex + 1} (${$th.data('sort')}) in ${dir} order`);
+        });
+    });
+
+    // Set initial sort (optional)
+    if (currentSortCol === -1) {
+        $headers.eq(0).trigger('click'); // Default sort by Project
+    }
+}
+function sortTable_defect(colIndex, dir, $table) {
+    const $tbody = $('#defect_report_data');
+    const rows = $tbody.find('tr').get(); // Include both main and extra rows
+    //console.log("colIndex :: "+colIndex);
+    //console.log("dir :: "+dir);
+    //console.log("rows ::"+rows);
+    //console.log("table :: "+$table);
+
+    const dirFactor = (dir === 'asc') ? 1 : -1;   // NEW //
+    rows.sort(function(a, b) {
+        const $a = $(a);
+        const $b = $(b);
+        const isExtraA = $a.hasClass('extra-info');
+        const isExtraB = $b.hasClass('extra-info');
+
+        // Get main row for value extraction (for extras, look up the corresponding main)
+        let $mainA = isExtraA ? $('#row_rep_' + $a.attr('id').split('-')[1]) : $a;
+        let $mainB = isExtraB ? $('#row_rep_' + $b.attr('id').split('-')[1]) : $b;
+
+        // Get sort values from main rows
+        const valA = $mainA.find('td').eq(colIndex + 1).text().trim();
+        const valB = $mainB.find('td').eq(colIndex + 1).text().trim();
+
+        console.log(`Comparing: ${valA} vs ${valB} for defect column ${colIndex + 1}`);
+
+        // Primary sort: by column value
+        const cmp = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
+        if (cmp !== 0) {
+            return cmp * dirFactor;
+        }
+
+        // Secondary sort: by main ID (numeric)
+        const mainIdA = isExtraA ? $a.attr('id').split('-')[1] : $a.attr('id').split('_')[2];
+        const mainIdB = isExtraB ? $b.attr('id').split('-')[1] : $b.attr('id').split('_')[2];
+        const idA = parseInt(mainIdA);
+        const idB = parseInt(mainIdB);
+        if (idA !== idB) {
+            return (idA - idB) * dirFactor;
+        }
+
+        // Tertiary sort: by type (main = 0, extra = 1)
+        const typeA = isExtraA ? 1 : 0;
+        const typeB = isExtraB ? 1 : 0;
+        return (typeA - typeB) * dirFactor;
+    });
+
+
+    // Reappend sorted rows
+    $tbody.empty();
+    $.each(rows, function(index, row) {
+        $tbody.append(row);
+    }); 
+}
+function sortTable_defect_xx(colIndex, dir, $table) {
+    const $tbody = $('#defect_report_data');
+    // Get all main rows (rows without 'extra-info' class)
+    const mainRows = $tbody.find('tr:not(.extra-info)').get();
+
+    mainRows.sort(function (a, b) {
+        const $a = $(a);
+        const $b = $(b);
+        // Map colIndex to the correct <td> index (skip the toggle button column)
+        const tdIndex = colIndex + 1; // Add 1 to account for the toggle button column
+        const valA = $a.find('td').eq(tdIndex).text().trim();
+        const valB = $b.find('td').eq(tdIndex).text().trim();
+
+        console.log(`Comparing: ${valA} vs ${valB} for column ${tdIndex} (${$table.find('thead th').eq(tdIndex).data('sort')})`);
+
+        // Compare values, handling numeric and string comparison
+        return valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' }) * (dir === 'asc' ? 1 : -1);
+    });
+
+    // Rebuild the tbody with sorted main rows and their corresponding extra-info rows
+    $tbody.empty();
+    $.each(mainRows, function (index, mainRow) {
+        const $mainRow = $(mainRow);
+        const mainRowId = $mainRow.attr('id').split('_')[3]; // Extract index from row_rep_X
+        const $extraRow = $(`#extra-${mainRowId}`); // Find corresponding extra-info row
+        $tbody.append($mainRow); // Append main row
+        if ($extraRow.length) {
+            $tbody.append($extraRow); // Append extra row if it exists
+        }
+    });
+}
+function exportReport_defects(){
+    $(".report_spinner_defect").removeClass('display-none').addClass('display-flex');
+    var keyword = $("#keyword").val();
+    var testcase_number = $("#testcase_number").val();
+    var defect_priority = $("#defect_priority").val();
+    var defect_severity = $("#defect_severity").val();
+    var defect_status = $("#defect_status").val();
+    var defect_type = $("#defect_type").val();
+    var defect_created_date_from = $("#defect_created_date_from").val();
+    var defect_created_date_to = $("#defect_created_date_to").val();
+
+    console.log('Export Parameters:', {
+        keyword: keyword,
+        testcase_number: testcase_number,
+        defect_priority: defect_priority,
+        defect_severity: defect_severity,
+        defect_status: defect_status,
+        defect_type: defect_type,
+        defect_created_date_from: defect_created_date_from,
+        defect_created_date_to: defect_created_date_to
+    });
+
+    $.ajax({
+        url: "{{ route('export.export_def.excel') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'keyword':keyword,'testcase_number':testcase_number,'defect_priority':defect_priority,'defect_severity':defect_severity,'defect_status':defect_status,'defect_type':defect_type,defect_created_date_from: defect_created_date_from,defect_created_date_to: defect_created_date_to },
+        xhrFields: {
+            responseType: 'blob' // Important for handling binary response
+        },
+        success: function(data, status, xhr) {
+            // Generate timestamp in d-m-Y_H-i-s format
+            const now = new Date();
+            const pad = (n) => n.toString().padStart(2, '0');
+            const timestamp = 
+                pad(now.getDate()) + '-' + 
+                pad(now.getMonth() + 1) + '-' + 
+                now.getFullYear() + '_' + 
+                pad(now.getHours()) + '-' + 
+                pad(now.getMinutes()) + '-' + 
+                pad(now.getSeconds());
+
+            // Create a temporary link to trigger download
+            const url = window.URL.createObjectURL(data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `defect_export_${timestamp}.xlsx`; // Match filename from route
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            $(".report_spinner_defect").removeClass('display-flex').addClass('display-none');
+        },
+        error: function(xhr, status, error) {
+            console.error('Export failed:', error, 'Status:', xhr.status, 'Response:', xhr.responseText);
+            alert('Failed to export Excel file. Please try again.');
+            $(".report_spinner_defect").removeClass('display-flex').addClass('display-none');
+        }
+    });
+}
+function ResProgDate(){
+    $(".def_spin").show();
+    var closed_inprogress_from_date = $("#closed_inprogress_from_date").val();
+    var closed_inprogress_to_date = $("#closed_inprogress_to_date").val();
+    var startDate = new Date(closed_inprogress_from_date);
+    var endDate = new Date(closed_inprogress_to_date);
+    if (startDate >= endDate) {
+        alert("From date should be smaller then To date");
+        $(".def_spin").hide();
+        return false;
+    }else{
+        $.ajax({
+            url: "{{ route('home') }}",
+            type: "POST",
+            data: { _token: $('meta[name="csrf-token"]').attr('content'),'closed_inprogress_from_date':closed_inprogress_from_date,'closed_inprogress_to_date':closed_inprogress_to_date},
+            success: function(data) {
+                $("#res_inprocess_data").html('');
+                var html='';
+                $(".getResolvedInprocessBugsIssue").html('');
+                var getResolvedInprocessBugsIssue = data.getResolvedInprocessBugsIssue;
+                //console.log(getResolvedInprocessBugsIssue);
+                if (getResolvedInprocessBugsIssue && getResolvedInprocessBugsIssue.length > 0) {
+                    var i=1;
+                    getResolvedInprocessBugsIssue.forEach(res_defs => {
+                        const severityBadge = {
+                            'High': 'red-badge',
+                            'Medium': 'orange-badge',
+                            'Low': 'green-badge'
+                        }[res_defs.defect_severity] || '';
+
+                        // Determine status badge class
+                        const statusBadge = {
+                            'In Progress': 'text-warning',
+                            'Closed': 'text-danger'
+                        }[res_defs.defect_status] || '';
+
+                        var defectCode = res_defs.defect_Code;
+                        var defect_id = res_defs.defect_id;
+                        var execution_id = res_defs.execution_id;
+                        var encrypted_defect_id = res_defs.encrypted_defect_id;
+                        var encrypted_execution_id = res_defs.encrypted_execution_id;
+                        // Determine priority badge class
+                        const badgePriority = res_defs.defect_priority === 'Critical' ? 'tg-bg-badge' : 'bg-gradiant';
+
+                        html+=`<li class="list-group-item justify-content-between align-items-center dash-card-radius text-secondary">
+                            <div class="row">
+                                <div class="col-2 col-sm-2">
+                                    ${
+                                        res_defs.defect_type.toLowerCase() === 'bug'
+                                        ? `<i class="fa fa-bug me-2 text-danger fs-13" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${res_defs.defect_type}"></i>`
+                                        : `<i class="fa fa-bookmark me-2 text-success fs-13" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${res_defs.defect_type}"></i>`
+                                    }
+                                    <!--span class="text-info">${ res_defs.defect_Code }</span-->
+
+                                    <a href="/defect/viewDefect/${encrypted_defect_id}/${encrypted_execution_id}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Defect" target="_blank">
+                                        <span class="dotted-underline text-info">${defectCode}</span>
+                                    </a>
+                                </div>
+
+                                <div class="col-4 col-sm-4">
+                                    <span class="text-dark"><span class="me-1">${res_defs.defect_title}</span><span class="badge ${severityBadge} radius-4 fs-10 font-500">${ res_defs.defect_severity }</span></span>
+                                </div>
+
+                                <div class="col-1 col-sm-1">
+                                    <span class="badge ${badgePriority} radius-4 fs-10 font-500">${res_defs.defect_priority}</span>
+                                </div>
+
+                                <div class="col-2 col-sm-2 text-center">
+                                    <span class="${statusBadge} text-uppercase fs-11 font-600">${res_defs.defect_status}</span>
+                                </div>
+
+                                <div class="col-3 col-sm-3 text-start">
+                                    <span class=""><span class="text-dark font-600">Assigned to : </span>${ res_defs.working_developer}</span></span>
+                                </div>
+                            </div>
+                        </li>`;
+                        i++;
+                    });
+                }else{
+                    html+=`<li class="list-group-item justify-content-between align-items-center dash-card-radius text-danger text-center">No Bug/Issue(s) Found.</li>`;
+                }            
+                $("#res_inprocess_data").html(html);
+                $(".getResolvedInprocessBugsIssue").html(getResolvedInprocessBugsIssue.length);
+                $(".def_spin").hide();
+                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+                tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                    new coreui.Tooltip(tooltipTriggerEl, {
+                        html: true // Enable HTML rendering in the tooltip
+                    });
+                });
+            }
+        });
+    }    
+}
+function resolvedBugs(){    
+    //$(".def_spiner_status").show();
+    $(".def_spiner_status").removeClass('display-none').addClass('display-flex');
+    $.ajax({
+        url: "{{ route('notifications') }}",
+        type: "GET",
+        data: { _token: $('meta[name="csrf-token"]').attr('content') },
+        success: function(data) {
+            var html='';
+            var getResolvedDefects = data.getResolvedDefects;
+            const def_sta_without_closing = data.def_sta_without_closing || [];
+            $("#res_defs_data").html('');
+            $(".getResolvedDefects_cnt").html('');
+            if(getResolvedDefects.length > 0){
+                var i=1;
+                getResolvedDefects.forEach(res_defs => {
+                    const severityBadge = {
+                        'High': 'red-badge',
+                        'Medium': 'orange-badge',
+                        'Low': 'green-badge'
+                    }[res_defs.defect_severity] || '';
+
+                    const badgePriority = res_defs.defect_priority === 'Critical' ? 'green-outline-badge' : 'blue-outline-badge';
+
+                    html+=`<li class="list-group-item justify-content-between align-items-center dash-card-radius text-secondary">
+                        <div class="row">
+                            <div class="col-1 col-sm-1">
+                                ${
+                                    res_defs.defect_type.toLowerCase() === 'bug'
+                                    ? `<i class="fa fa-bug me-2 text-danger fs-13" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${res_defs.defect_type}"></i>`
+                                    : `<i class="fa fa-bookmark me-2 text-success fs-13" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${res_defs.defect_type}"></i>`
+                                }
+                                <!--span class="text-info">${ res_defs.defect_Code }</span-->
+                                <a href="/defect/viewDefect/${res_defs.res_encrypted_id}/${res_defs.res_encrypted_execution_id}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Defect" target="_blank"><span class="dotted-underline text-info">${res_defs.defect_Code}</span></a>
+                            </div>
+
+                            <div class="col-5 col-sm-5">
+                                <span class="text-dark"><span class="me-1">${res_defs.defect_title}</span><span class="badge ${severityBadge} radius-4 fs-11 font-500">${ res_defs.defect_severity}</span></span>
+                            </div>
+
+                            <div class="col-1 col-sm-1">
+                                <span class="badge ${badgePriority} radius-4 fs-11 font-500">${ res_defs.defect_priority}</span>
+                            </div>
+
+                            <div class="col-2 col-sm-2 text-center">
+                                <div class="spinner-border spinner-border-sm defstatus-spinner_${i} def_spin" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div> 
+
+                                <select class="form-select-sm fs-10 ps-0" id="def_st" onchange="updateDefectStatus_pm(this.value,${res_defs.defect_id},${i},'${ res_defs.defect_Code }','${res_defs.defect_title}','${ res_defs.defect_severity}','${ res_defs.defect_priority}','${ res_defs.def_resolved_by }')">
+                                    <option selected="">Change Status</option>
+                                    ${def_sta_without_closing.map(def_st => `
+                                    <option value="${def_st.defect_status_id}">
+                                        ${def_st.defect_status}
+                                    </option>
+                                    `).join('')}
+                                </select>
+                            </div>
+
+                            <div class="col-2 col-sm-2 text-start">
+                                <span class=""><span class="text-dark font-600">Resolved By : </span>${ res_defs.def_resolved_by }</span>
+                            </div>
+
+                        </div>
+                    </li>`;
+                    i++;
+                });
+            }else{
+                html+=`<li class="list-group-item justify-content-between align-items-center dash-card-radius text-danger text-center">No Bug/Issue(s) Found.</li>`;
+            }
+            $("#res_defs_data").html(html);
+            $(".def_spin").hide();
+            $(".getResolvedDefects_cnt").html(getResolvedDefects.length);
+            $(".def_spiner_status").removeClass('display-flex').addClass('display-none');
+        }        
+    });    
+    //$(".def_spiner_status").hide();
+}
+
+function generateReport_clients(){
+    $(".client_report_spinner").removeClass('display-none').addClass('display-flex');
+    var client_id = $("#client_id").val();
+
+    $('.gen_rep_cli').attr('disabled', 'disabled');
+    $.ajax({
+        url: "{{ route('report.client_report') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'client_id':client_id },
+        success: function(data) {
+            var html = '';
+            var result = data.reportData[0];
+            var proj_res = data.projectDetails;
+            var projectCount = data.projectCount;           
+
+            if(projectCount > 0){
+                let compLogo = `{{ asset('images/') }}/${result.company_logo}`;  
+                if(result.client_status==1){
+                    var cli_st = 'Active';
+                }else{
+                    var cli_st = 'Inactive';
+                } 
+
+                html+=` <div class="black-border p-2">                        
+                        <div class="row mb-3">
+                            <div class="col-3 col-sm-3">
+                                <img class="avatar-img h-w-100" src="${compLogo}" />
+                            </div>
+                            <div class="col-9 col-sm-9 m-auto">
+                                <h2><center class="text-uppercase">${result.company_name}</center></h2>
+                            </div>
+                        </div><!-- row mb-3 -->               
+
+                        <div class="row">
+                            <div class="col-12 col-sm-12">
+                                <div class="table-responsive">
+                                    <table class="table border" border="1">
+                                        <tr>
+                                            <td class="col-6 col-sm-6">
+                                                <span class="fs-13 font-600 text-uppercase">Client Name : </span>
+                                                <span class="fs-12 font-500 text-uppercase">${result.client_name}</span>
+                                            </td>
+                                            <td class="col-6 col-sm-6">
+                                                <span class="fs-13 font-600 text-uppercase">Contact No : </span>
+                                                <span class="fs-12 font-500 text-capitalize">${result.contact_no}</span>
+                                            </td>
+                                        </tr>
+                                        <tr>                                            
+                                            <td class="col-6 col-sm-6">
+                                                <span class="fs-13 font-600 text-uppercase">Email : </span>
+                                                <span class="fs-12 font-500">${result.email}</span>
+                                            </td>
+                                            <td class="col-6 col-sm-6">
+                                                <span class="fs-13 font-600 text-uppercase">Client Status : </span>
+                                                <span class="fs-12 font-500 text-uppercase">${cli_st}</span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div><!-- table-responsive -->
+                            </div><!-- col-12 col-sm-12 -->
+                        </div><!-- row -->
+
+                        <div class="row">
+                            <div class="col-12 col-sm-12 mb-1">
+                                <div class="blue-border-bottom blue-border-top p-1 lavendar_bg">
+                                    <div class="text-uppercase text-center fs-14">Project Details</div>
+                                </div>
+                                <div class="mt-1">
+                                    <span class="text-uppercase fs-12">Total Projects : 
+                                        <span class="badge badge-sm tg-badge ms-auto fs-10">
+                                            ${projectCount}
+                                        </span>
+                                    </span>
+                                </div>
+                            </div><!-- col-12 col-sm-12 mb-1 -->
+                        </div><!-- row -->`;
+
+                        $.each(proj_res, function(index, project_det) {
+                            if(project_det.project_status === 1){
+						        var proStatus = '<span class="badge badge-sm bg-success ms-auto fs-8 ls-1">Active</span>';
+					        }else{
+						        var proStatus = '<span class="badge badge-sm bg-danger ms-auto fs-8 ls-1">Inactive</span>';
+					        }        
+                            let projectModules = data.moduleDetails[project_det.project_id] || [];
+                            let thisModuleCount = data.moduleCounts[project_det.project_id] || 0;
+                            let thisTestcaseCount = data.testcaseCounts[project_det.project_id] || 0;
+                            let thisExecutionCount = data.executionCounts[project_det.project_id] || 0;
+                            let thisDefectCount = data.defectCounts[project_det.project_id] || 0;   
+                            html+=`<div class="row">
+                                        <div class="col-12 col-sm-12">
+                                            <div class="table-responsive mt-2">
+                                                <table class="table border" border="1">
+                                                    <tr class="fs-13">
+                                                        <td colspan="9" class="fs-14 text-uppercase p-1 green_td">
+                                                            <div class="mx-2 teal-green row">
+                                                                <span class="col-6 col-sm-6 px-0">
+                                                                    ${project_det.project_name}
+                                                                    <span class="mx-2">${proStatus}</span>
+                                                                </span>
+                                                                <span class="col-6 col-sm-6 text-end px-0">
+                                                                    <span class="fs-12">MODULE(s) : </span>
+                                                                    <span class="badge badge-sm tg-badge ms-auto fs-10">${thisModuleCount}</span>
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                    </tr><!-- tr -->
+
+                                                    <tr>
+                                                        <th class="fs-12 text-uppercase text-center table_header">Modules</th>
+                                                        <th class="fs-12 text-uppercase text-center table_header">Developers</th>
+                                                        <th class="fs-12 text-uppercase text-center table_header">Testers</th>
+                                                    </tr>`;
+                                                    $.each(projectModules, function(index_dev, module_det) {
+                                                        let developers = data.devassignDetails[module_det.project_module_id] || [];
+                                                        let developerNames = developers.length > 0 ? developers.join(', ') : '-';
+                                                        let testers = data.testerassignDetails[module_det.project_module_id] || [];
+                                                        let testerNames = testers.length > 0 ? testers.join(', ') : '-';
+                                                        html += `<tr>
+                                                                    <td class="fs-13">${module_det.module_name}</td>
+                                                                    <td class="fs-13">${developerNames}</td>
+                                                                    <td class="fs-13">${testerNames}</td>
+                                                                </tr>`;
+                                                    });
+                                        html+=`</table><!-- table -->
+                                            </div><!-- table-responsive mt-2 -->
+                                        </div><!-- col-12 col-sm-12 -->
+                                    </div><!-- row -->
+                                    
+                                    <div class="row">
+                                        <div class="col-10 col-sm-10 mb-1">
+                                            <div class="p-1 lavendar_bg">
+                                                <div class="text-uppercase fs-14 mx-1 text-primary">Total Testcase(s)</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-2 col-sm-2 mb-1">
+                                            <div class="p-1 total_div">
+                                                <div class="text-uppercase fs-14 text-center text-white">${thisTestcaseCount}</div>
+                                            </div>
+                                        </div>
+                                    </div><!-- row -->
+                                    
+                                    <div class="row">
+                                        <div class="col-10 col-sm-10 mb-1">
+                                            <div class="p-1 lavendar_bg">
+                                                <div class="text-uppercase fs-14 mx-1 text-primary">Total Execution(s)</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-2 col-sm-2 mb-1">
+                                            <div class="p-1 total_div">
+                                                <div class="text-uppercase fs-14 text-center text-white">${thisExecutionCount}</div>
+                                            </div>
+                                        </div>
+                                    </div><!-- row -->
+                                    
+                                    <div class="row">
+                                        <div class="col-10 col-sm-10 mb-1">
+                                            <div class="p-1 lavendar_bg">
+                                                <div class="text-uppercase fs-14 mx-1 text-primary">Total Defect(s)</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-2 col-sm-2 mb-1">
+                                            <div class="p-1 total_div">
+                                                <div class="text-uppercase fs-14 text-center text-white">${thisDefectCount}</div>
+                                            </div>
+                                        </div>
+                                    </div><!-- row -->
+                                    <hr/>`;
+                        });
+
+                html+=`</div><!-- black-border p-2 -->`;               
+                
+                $(".pdf-button").removeClass('display-none').addClass('display-block');
+            }else{
+                html+=`<div class="text-danger text-center fs-12">No Data Found.</div>`;
+                $(".pdf-button").removeClass('display-block').addClass('display-none');
+            }
+            $(".gen_rep_cli").removeAttr('disabled');
+            $(".client_rep_data_div").html(html);      
+            $(".client_report_spinner").removeClass('display-flex').addClass('display-none');      
+        }
+    });
+}
+function generateClientReportPDF(){
+    $(".client_report_spinner").removeClass('display-none').addClass('display-flex');
+    var client_id = $("#client_id").val();
+    $.ajax({
+        url: "{{ route('export.client_rep.pdf') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'client_id':client_id },
+        xhrFields: {
+            responseType: 'blob' // Important for handling binary PDF response
+        },
+        success: function(response, status, xhr) {
+            // Get the filename from the response headers (optional)
+            const disposition = xhr.getResponseHeader('Content-Disposition');
+            let filename = 'client_report_' + new Date().toISOString().replace(/[:.]/g, '-') + '.pdf';
+            if (disposition && disposition.indexOf('attachment') !== -1) {
+                const matches = /filename="([^"]*)"/.exec(disposition);
+                if (matches != null && matches[1]) {
+                    filename = matches[1];
+                }
+            }
+            // Create a Blob URL and trigger download
+            const blob = new Blob([response], { type: 'application/pdf' });
+            const link = document.createElement('a');
+            link.href = window.URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            $(".client_report_spinner").removeClass('display-flex').addClass('display-none'); 
+        },
+        error: function(xhr) {
+            alert('Error generating PDF: ' + (xhr.responseJSON?.message || 'Unknown error'));
+            $(".client_report_spinner").removeClass('display-flex').addClass('display-none'); 
+        }
+    });
+}
+function generateReport_summerized(){
+    $(".summerized_report_spinner").removeClass('display-none').addClass('display-flex');
+    var client_id = $("#company_name").val();
+    $('.gen_rep_summerized').attr('disabled', 'disabled');
+    $.ajax({
+        url: "{{ route('report.summerized_report') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'client_id':client_id },
+        success: function(data) {
+            var html = '';
+            var result = data.reportData[0];
+            var projectDetails_res = data.projectDetails;
+            var projectCount = data.projectCount;             
+            
+            const getTestcaseData = data.getTestcaseData[""];
+            const tc_comments = data.tc_comments;
+            const tc_ExpDates = data.tc_ExpDates;
+            const tc_attachments = data.tc_attachments;
+            const tc_executions = data.tc_executions;
+            const execution_comments = data.execution_comments;
+            const execution_attachments = data.execution_attachments;
+            const getDefectData = data.getDefectData;
+
+            let compLogo = `{{ asset('images/') }}/${result.company_logo}`;  
+            if(result.client_status==1){
+                var cli_st = 'Active';
+            }else{
+                var cli_st = 'Inactive';
+            }
+
+            html+= `<div class="black-border p-2">`;
+                html+=` <div class="row mb-3">
+                            <div class="col-3 col-sm-3">
+                                <img class="avatar-img h-w-100" src="${compLogo}" />
+                            </div><!-- col-3 col-sm-3 -->
+                            <div class="col-9 col-sm-9 m-auto">
+                                <h2>
+                                    <center class="text-uppercase">${result.company_name}</center>
+                                </h2>
+                            </div><!-- col-9 col-sm-9 m-auto -->
+                        </div><!-- row mb-3 -->
+                        
+                        <div class="row mb-3">
+                            <div class="col-6 col-sm-6 text-left">
+                                <h3>${result.client_name}</h3>
+                                <div class="text-secondary fs-13">
+                                    <i class="fa fa-envelope me-1 fs-12"></i>
+                                    ${result.email}
+                                </div>
+                                <div class="text-secondary fs-13">
+                                    <i class="fa fa-phone me-1 fs-12"></i>
+                                    ${result.contact_no}
+                                </div>
+                            </div><!-- col-6 col-sm-6 text-left -->
+                            <div class="col-6 col-sm-6 text-end"></div><!-- col-6 col-sm-6 text-end -->
+                        </div><!-- row mb-3 -->
+
+                        <hr/>
+                        
+                        <div class="col-12 col-sm-12 mb-1">
+                            <div class="blue-border-bottom blue-border-top p-1 lavendar_bg">
+                                <div class="text-uppercase text-center fs-14">Project Details</div>
+                            </div><!-- blue-border-bottom blue-border-top p-1 lavendar_bg -->
+                            <div class="mt-1">
+                                <span class="text-uppercase fs-14">
+                                    Total Projects : 
+                                    <span class="badge badge-sm bg-secondary ms-auto fs-10">
+                                        ${projectCount}
+                                    </span>
+                                </span>
+                            </div><!-- mt-1 -->
+                        </div><!-- col-12 col-sm-12 mb-1 -->`;
+                        var i=1;
+                        $.each(projectDetails_res, function(proj_index, project_det) {
+                            let projectModules = data.moduleDetails[project_det.project_id] || [];
+                            let thisModuleCount = data.moduleCounts[project_det.project_id] || 0;
+                            let thisTestcaseCount = data.testcaseCounts[project_det.project_id] || 0;
+                            let thisExecutionCount = data.executionCounts[project_det.project_id] || 0;
+                            let thisDefectCount = data.defectCounts[project_det.project_id] || 0;
+                            let createdAt = project_det.created_on ? formatDate(new Date(project_det.created_on)) : '-';
+                            let pro_desc = project_det.project_desc ? project_det.project_desc : '';
+                            let project_end_date = project_det.project_end_date ? formatDate_only(project_det.project_end_date) : '-';
+                            let project_start_date = project_det.project_start_date ? formatDate_only(project_det.project_start_date) : '-';
+
+                            if(project_det.project_status === 1){
+						        var proStatus = '<span class="badge badge-sm bg-success ms-auto fs-8 ls-1">Active</span>';
+					        }else{
+						        var proStatus = '<span class="badge badge-sm bg-danger ms-auto fs-8 ls-1">Inactive</span>';
+					        }
+                            html+= `<div class="mx-1 mb-2 black-thin-border aliceblue-bg">`;
+                                html+=  `<div class="row">
+                                            <div class="col-12 col-sm-12">
+
+                                                <div class="blue-border-bottom blue-border-top px-2 py-1 details_bg">
+                                                    <div class="text-uppercase text-white fs-14">
+                                                        <span class="me-1">${i}.</span>
+                                                        <span class="">${project_det.project_name}</span>
+                                                        <span class="mx-2">${proStatus}</span>               
+                                                    </div><!-- text-uppercase text-white fs-14 -->           
+                                                </div><!-- blue-border-bottom blue-border-top px-2 py-1 details_bg -->         
+
+                                                <div class="fs-13 text-secondary mt-1 fst-italic px-2">
+                                                    ${pro_desc}
+                                                </div>
+
+                                                <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                    <i class="fa fa-calendar me-1 fs-12 text-dark"></i>
+                                                    Project Start Date : 
+                                                    ${project_start_date}
+                                                </div>
+
+                                                <div class="proj_end_dt fs-14 me-1 mt-1 px-2">
+                                                    <i class="fa fa-calendar me-1 fs-12 text-dark"></i> 
+                                                    Project End Date : 
+                                                    ${project_end_date}
+                                                </div>
+
+                                                <div class="fs-14 me-1 mt-1 px-2">
+                                                    <i class="fa fa-user me-1 fs-12 text-dark"></i> 
+                                                    Project Created By : 
+                                                    ${project_det.project_created_by}
+                                                </div>
+                                                
+                                                <div class="fs-14 me-1 mt-1 mb-1 px-2">
+                                                    <i class="fa fa-clock me-1 fs-12 text-dark"></i>
+                                                    Project Creation Date & Time : 
+                                                    ${createdAt}
+                                                </div>
+
+                                                <div class="dashed-border-bottom mt-2 mb-2 mx-2"></div>
+                                            </div><!-- col-12 col-sm-12 -->
+                                        </div><!-- row -->
+                                        
+                                        <div class="row px-2">                                            
+                                            <span class="col-6 col-sm-6 text-start">
+                                                <span class="fs-12 font-600">MODULE(s) : </span>
+                                                <span class="badge badge-sm tg-badge ms-auto">${thisModuleCount}</span>
+                                            </span><! -- col-6 col-sm-6 text-start -->
+
+                                            <span class="col-6 col-sm-6 text-end">
+                                                <i class="fa fa-tags fs-12 text-secondary mx-1"></i>
+                                                <span class="fs-10 badge badge-sm bg-dark text-white">
+                                                    ${thisTestcaseCount}
+                                                </span>
+                                                <span class="fs-12 text-secondary mx-1">Testcase(s) </span>
+                                                <span class="mx-2 text-secondary">|</span>
+
+                                                <i class="fa fa-bookmark fs-12 text-secondary mx-1"></i>
+                                                <span class="fs-10 badge badge-sm bg-dark text-white">
+                                                    ${thisExecutionCount}
+                                                </span>
+                                                <span class="fs-12 text-secondary mx-1">Execution(s)</span>
+                                                <span class="mx-2 text-secondary">|</span>
+
+                                                <i class="fa fa-random fs-12 text-secondary mx-1"></i>
+                                                <span class="fs-10 badge badge-sm bg-dark text-white">
+                                                    ${thisDefectCount}
+                                                </span>
+                                                <span class="fs-12 text-secondary mx-1">Defect(s) </span>
+                                            </span><!-- col-6 col-sm-6 text-end -->
+                                        </div><!-- row px-2-->
+                                        
+                                        <div class="row px-2">
+                                            <div class="col-12 col-sm-12">
+                                                <div class="table-responsive mt-2">
+                                                    <table class="table border" border="1">
+                                                        <tr class="fs-13">
+                                                            <th class="fs-12 text-uppercase text-center table_header">Modules</th>
+                                                            <th class="fs-12 text-uppercase text-center table_header">Status</th>
+                                                            <th class="fs-12 text-uppercase text-center table_header">Created By</th>
+                                                            <th class="fs-12 text-uppercase text-center table_header">Created On</th>
+                                                            <th class="fs-12 text-uppercase text-center table_header">Developers</th>
+                                                            <th class="fs-12 text-uppercase text-center table_header">Testers</th>
+                                                        </tr>`;
+                                                        $.each(projectModules, function(index_dev, module_det) {
+                                                            if(module_det.module_status === 1){
+                                                                var moduleStatus = '<span class="badge badge-sm bg-success ms-auto fs-8 ls-1">Active</span>';
+                                                            }else{
+                                                                var moduleStatus = '<span class="badge badge-sm bg-danger ms-auto fs-8 ls-1">Inactive</span>';
+                                                            } 
+                                                            let ModulecreatedAt = module_det.created_on ? formatDate(new Date(module_det.created_on)) : '-';
+
+                                                            let developers = data.devassignDetails[module_det.project_module_id] || [];
+                                                            let developerNames = developers.length > 0 ? developers.join(', ') : '-';
+
+                                                            let testers = data.testerassignDetails[module_det.project_module_id] || [];
+                                                            let testerNames = testers.length > 0 ? testers.join(', ') : '-';
+
+                                                            html += 
+                                                            `<tr class="bg-white">
+                                                                <td class="fs-13">${module_det.module_name}</td>
+                                                                <td class="fs-13 text-center">${moduleStatus}</td>
+                                                                <td class="fs-13 text-center">${module_det.module_created_by}</td>
+                                                                <td class="fs-13 text-center">${ModulecreatedAt}</td>
+                                                                <td class="fs-13">${developerNames}</td>
+                                                                <td class="fs-13">${testerNames}</td>
+                                                            </tr>`;                                              
+                                                        });                                         
+                                            html+=` </table><!-- table border -->
+                                                </div><!-- table-responsive mt-2 -->
+                                            </div><!-- col-12 col-sm-12 -->
+                                        </div><!-- row px-2-->`;
+
+                                        var j=1;  
+                                        html+=`
+                                        <div class="row px-2">
+                                            <div class="col-12 col-sm-12">
+                                                <div class="ribbon text-uppercase fs-14 font-600 ls-1">testcase(s)</div>
+                                            </div><!-- col-12 col-sm-12 -->
+                                        </div><!-- row px-2 -->`;        
+                                        
+                                        $.each(getTestcaseData, function(index_testcase, tc_det) {
+                                            var test_case_id = tc_det.test_case_id;
+                                            var tc_proj_id = tc_det.project_id;
+                                            let priorityBadge = '';
+                                            switch (tc_det.tcase_priority) {
+                                                case 'High':
+                                                    priorityBadge = 'red-badge';
+                                                    break;
+                                                case 'Medium':
+                                                    priorityBadge = 'orange-badge';
+                                                    break;
+                                                case 'Low':
+                                                    priorityBadge = 'green-badge';
+                                                    break;
+                                            }
+
+                                            if(tc_det.test_case_desc!=='' && tc_det.test_case_desc!==null){
+                                                var desc_tc=`<div class="">
+                                                                <span class="mx-2 text-capitalize ">
+                                                                    description : 
+                                                                </span>
+                                                                <div class="mx-2 text-capitalize text-justify fst-italic text-secondary">
+                                                                    ${tc_det.test_case_desc}
+                                                                </div>
+                                                            </div>`;
+                                            }else{
+                                                var desc_tc=`<span class="mx-2 text-capitalize ">description : </span>
+                                                             <span class="mx-2 text-capitalize ">-</span>`;
+                                            } 
+
+                                            let xls = '';
+                                            if (tc_det.insert_mode === 'E') {
+                                                xls = ` <span>
+                                                            <img class="" src="/images/icons/xls-file.png" height="20" width="20"  />
+                                                        </span>`;
+                                            }
+                                            let tc_createdAt = tc_det.created_on ? formatDate(new Date(tc_det.created_on)) : '-';
+                                            if(project_det.project_id === tc_proj_id){
+                                                html+=  `<div class="row bg-dark mx-2 mb-2">
+                                                            <div class="col-6 col-sm-6 px-2 py-1">
+                                                                <span class="fs-13 text-white">
+                                                                    ${j}. ${tc_det.testcase_number}
+                                                                </span>
+                                                                <span class="fs-12 ms-2 text-white">
+                                                                    [ Version : ${tc_det.testcase_version} ]
+                                                                </span>
+                                                            </div><!-- col-6 col-sm-6 px-2 py-1  -->
+
+                                                            <div class="col-6 col-sm-6 px-2">
+                                                                <div class="text-end pt-1">
+                                                                    <span class="col-2 col-sm-2">
+                                                                        ${xls};
+                                                                    </span>
+
+                                                                    <span class="col-2 col-sm-2">
+                                                                        <span class="badge radius-4 fs-10 font-500 text-dark white-bg">
+                                                                            Category : 
+                                                                            <span class="badge info-bg text-white radius-4 fs-10 font-500">
+                                                                                ${tc_det.tc_category}
+                                                                            </span>
+                                                                        </span>
+                                                                    </span>
+
+                                                                    <span class="col-2 col-sm-2">
+                                                                        <span class="badge radius-4 fs-10 font-500 text-dark white-bg">
+                                                                            Priority : 
+                                                                            <span class="badge ${priorityBadge} text-white radius-4 fs-10 font-500 ">
+                                                                                ${tc_det.tcase_priority}
+                                                                            </span>
+                                                                        </span>
+                                                                    </span>
+
+                                                                    <span class="col-2 col-sm-2">
+                                                                        <span class="badge radius-4 fs-10 font-500 text-dark white-bg">
+                                                                            Status : 
+                                                                            <span class="badge bg-secondary text-white radius-4 fs-10 font-500">
+                                                                                ${tc_det.testcase_status}
+                                                                            </span>
+                                                                        </span>
+                                                                    </span>
+
+                                                                </div>
+                                                            </div><!-- col-6 col-sm-6 px-2 -->
+                                                        </div><!-- row bg-dark mx-2 mb-2 -->
+                                                        
+                                                        <div class="row">
+                                                            <div class="col-12 col-sm-12 px-4">
+                                                                <div class="fs-13">
+                                                                    <span class="mx-2 text-capitalize">title : </span>
+                                                                    ${tc_det.test_case_title}
+                                                                </div>
+
+                                                                <div class="fs-13 text-justify mb-1">
+                                                                    ${desc_tc}
+                                                                </div>                                           
+
+                                                                <div class="fs-13 text-justify">
+                                                                    <span class="mx-2 text-capitalize ">pre-condition : </span>
+                                                                    <span class="">${tc_det.testcase_pre_condition}</span>
+                                                                </div>
+
+                                                                <div class="fs-13 text-justify">
+                                                                    <span class="mx-2 text-capitalize ">expected result : </span>
+                                                                    <span class="">${tc_det.testcase_expected_result}</span>
+                                                                </div>
+
+                                                                <div class="fs-13 text-justify">
+                                                                    <span class="mx-2 text-capitalize "><i class="fa fa-user me-1 fs-12 text-secondary"></i>Testcase  Created By : </span>
+                                                                    ${tc_det.tc_created_by}
+                                                                </div>
+
+                                                                <div class="fs-13 text-justify">
+                                                                    <span class="mx-2 text-capitalize "><i class="fa fa-clock me-1 fs-12 text-secondary"></i>Testcase  Creation Date & Time : </span>
+                                                                    ${tc_createdAt}
+                                                                </div>
+
+                                                            </div><!-- col-12 col-sm-12 px-4 -->
+                                                        </div><!-- row -->`;
+
+                                                        let matchingComments = tc_comments.filter(cmnt => cmnt.test_case_id === test_case_id);
+
+                                                        let matchingExpDates = tc_ExpDates.filter(dts => dts.test_case_id === test_case_id);
+
+                                                        let matchingAttachments = tc_attachments.filter(atch => atch.test_case_id === test_case_id);
+
+                                                        let matchingExecutions = tc_executions.filter(execut => execut.test_case_id === test_case_id);
+
+                                                        let matchingExecComments = execution_comments.filter(exec_cmnts => exec_cmnts.test_case_id === test_case_id);
+
+                                                        let matchingExecAttachment = execution_attachments.filter(exeatt => exeatt.test_case_id === test_case_id);
+
+                                                        html+=` <div class="row mt-2 mb-2 mx-1">
+                                                                    <div class="col-12 col-sm-12 mx-1">
+                                                                        <div class="text-uppercase fs-14 font-600 ls-1 text-info">                          
+                                                                            <img class="me-2" src="/images/icons/comments-1.png" height="25" width="25" />
+                                                                            testcase comment(s) - 
+                                                                            <span class="text-secondary fs-12">
+                                                                                (${matchingComments.length}) Comment<small>(s)</small>
+                                                                            </span>
+                                                                        </div><!-- text-uppercase fs-14 font-600 ls-1 text-info -->
+                                                                    </div><!-- col-12 col-sm-12 mx-1 -->
+                                                                </div><!-- row mt-2 mb-2 mx-1 -->`;
+
+                                                        if (matchingComments.length > 0) {
+                                                            html += `                                       
+                                                                <div class="row mx-2">
+                                                                    <div class="col-12 col-sm-12 mb-2">
+                                                                        <ol class="list-group list-group-numbered fs-12">`;
+                                                                        var k = 1;
+                                                                        $.each(matchingComments, function(index_tc_cmnt, tc_cmnt) {
+                                                                            let tc_comment_createdAt = tc_cmnt.created_on ? formatTime(new Date(tc_cmnt.created_on)) : '-';
+
+                                                                            var tc_comment_date = tc_cmnt.created_on ? formatDate_only(new Date(tc_cmnt.created_on)) : '-';
+                                                                            var tc_comment_time = tc_cmnt.created_on ? formatTime(new Date(tc_cmnt.created_on)) : '-';
+                                                                            var comm_dt_tm = tc_comment_date+" "+tc_comment_time;
+
+                                                                            html += `
+                                                                                <li class="custom-list-item fs-13 mb-1 box-shadow bg-white black-border">
+                                                                                    <span class="me-1">${k}.</span>
+                                                                                    <sup><i class="fa fa-quote-left"></i></sup>
+                                                                                    <span class="text-secondary fs-12 text-uppercase">
+                                                                                        ${tc_cmnt.testcase_comment}
+                                                                                    </span>
+                                                                                    <sup>
+                                                                                        <i class="fa fa-quote-right"></i>
+                                                                                    </sup>    
+                                                                                    
+                                                                                    <div class="text-end">
+                                                                                        <span class="text-secondary fs-12 fst-italic">- commented by ${tc_cmnt.commenter.name} on ${comm_dt_tm}</span>
+                                                                                    </div>
+                                                                                </li>`;
+                                                                            k++;
+                                                                        });
+                                                                html += `</ol></div></div>`;
+                                                        }else{
+                                                            html+=` <div class="row mx-2">
+                                                                        <div class="col-12 col-sm-12 mb-2">
+                                                                            <ol class="list-group list-group-numbered fs-12">
+                                                                                <li class="custom-list-item fs-13 mb-1 box-shadow bg-white black-border">
+                                                                                    <div class="text-danger text-start fs-12 text-capitalize">no comment<small>(s)</small></div>
+                                                                                </li>
+                                                                            </ol>
+                                                                        </div><!-- col-12 col-sm-12 mb-2 -->
+                                                                    </div><!-- row mx-2 -->`;
+                                                        }
+                                                    html+=  `<div class="row mt-2 mb-2 mx-1">
+                                                                <div class="col-12 col-sm-12 mx-1">
+                                                                    <div class="text-uppercase fs-14 font-600 ls-1 text-info">                          
+                                                                        <img class="me-2" src="/images/icons/calendar-1.png" height="25" width="25" />
+                                                                        Expected Execution Date(s) : `;
+                                                                        if(matchingExpDates.length === 0){
+                                                                            html+=`<span class="text-end fs-13 text-dark">
+                                                                                ${ tc_det.expected_execution_date ? formatDate_only(tc_det.expected_execution_date) : 'NO DATE' }
+                                                                                </span>`;
+                                                                        }
+                                                                        html+=`<span class="text-secondary fs-12"></span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>`;    
+                                                    if(matchingExpDates.length > 0){
+                                                        html+=` <div class="row mx-2">
+                                                                    <div class="col-12 col-sm-12 px-3">
+                                                                        <div class="table-responsive mt-2">
+                                                                            <table class="table border" border="1">
+                                                                                <tr class="fs-13">
+                                                                                    <th class="fs-12 text-uppercase text-center table_header">sr no</th>
+                                                                                    <th class="fs-12 text-uppercase text-center table_header">Old Date</th>
+                                                                                    <th class="fs-12 text-uppercase text-center table_header">Changed Date</th>
+                                                                                    <th class="fs-12 text-uppercase text-center table_header">Reason</th>
+                                                                                    <th class="fs-12 text-uppercase text-center table_header">Date & Time</th>
+                                                                                    <th class="fs-12 text-uppercase text-center table_header">Comment By</th>
+                                                                                </tr>`;
+                                                        var z=1;
+                                                        $.each(matchingExpDates, function(index_tc_ex_dt, tc_exp_dt) {
+                                                            let cmntUpdtAt = tc_exp_dt.created_on ? formatDate(new Date(tc_exp_dt.created_on)) : '-';
+                                                            html += 
+                                                                `<tr class="bg-white">
+                                                                    <td class="fs-13 text-center">${z}.</td>
+                                                                    <td class="fs-13 text-center">${ formatDate_only(tc_exp_dt.old_date) }</td>
+                                                                    <td class="fs-13 text-center">${ formatDate_only(tc_exp_dt.changed_date) }</td>
+                                                                    <td class="fs-13">${tc_exp_dt.reason }</td>
+                                                                    <td class="fs-13 text-center">${cmntUpdtAt}</td>
+                                                                    <td class="fs-13">${tc_exp_dt.datechanger.name}</td>
+                                                                </tr>`;  
+                                                            z++;
+                                                        });
+                                                        html+=`</table></div></div></div>`;
+                                                    }
+                                                html+=  `<div class="row mt-2 mb-2 mx-1">
+                                                            <div class="col-12 col-sm-12 mx-1">
+                                                                <div class="text-uppercase fs-14 font-600 ls-1 text-info">                          
+                                                                    <img class="me-2" src="/images/icons/attachment-1.png" height="25" width="25" />
+                                                                    testcase attachemnt(s) - 
+                                                                    <span class="text-secondary fs-12">
+                                                                        (${matchingAttachments.length}) Attachment<small>(s)</small>
+                                                                    </span>
+                                                                </div>
+                                                            </div><!-- col-12 col-sm-12 mx-1 -->
+                                                        </div><!-- row mt-2 mb-2 mx-1 -->`;    
+                                                html+=` 
+                                                        <div class="row mx-3 mb-2 g-2">`;
+                                                            if (matchingAttachments.length > 0) {
+                                                                $.each(matchingAttachments, function(index_tc_attach, tc_attach) {
+                                                                    //console.log(tc_attach+ "---- tc_attach");
+                                                                    let attachedPhotoPath = `{{ asset('images/') }}/${tc_attach.testcase_attachment}`;
+                                                                    let attach_dt_tm = tc_attach.attached_on ? formatDate(new Date(tc_attach.attached_on)) : '-';                                                  
+                                                                    html+=`
+                                                                        <div class="col-2 col-sm-2">
+                                                                            <div class="card">
+                                                                                <img src="${attachedPhotoPath}"  class="card-img-top" height="100" width="100" />
+
+                                                                                <div class="fs-10 text-secondary mx-1 mt-1">
+                                                                                    <i class="fa fa-user me-1 fs-12 text-secondary"></i> : 
+                                                                                    ${tc_attach.creator.name}
+                                                                                </div>
+                                                                                <div class="fs-10 text-secondary mx-1 mt-1">
+                                                                                    <i class="fa fa-clock me-1 fs-12 text-secondary"></i> : 
+                                                                                    ${attach_dt_tm}
+                                                                                </div>
+                                                                            </div><!-- card -->
+                                                                        </div><!-- col-2 col-sm-2 -->`;                        
+                                                                });
+                                                            }else {
+                                                                html+=`
+                                                                    <!--div class="col-12 col-sm-12">
+                                                                        <div class="text-danger text-start fs-12 text-capitalize">No attachment(s)</div>
+                                                                    </div-->`;
+                                                            }
+                                                html+=`</div><!-- row mx-3 mb-2 g-2 -->`;
+                                                html+=`<!-- E X E C U T I O N S -->`;
+                                                html+=` 
+                                                        <div class="row px-2 mt-2">
+                                                            <div class="col-12 col-sm-12">
+                                                                <div class="ribbon ribbon_executions text-uppercase fs-14 font-600 ls-1">execution(s)</div>
+                                                            </div><!-- col-12 col-sm-12 -->
+                                                        </div><!-- row px-2 mt-2 -->`;
+                                                const tc_post_cond = tc_det.testcase_post_condition ? tc_det.testcase_post_condition : '-';
+                                                const tc_actual_res = tc_det.testcase_actual_result ? tc_det.testcase_actual_result : '-';
+                                                const tc_steps_data = tc_det.testcase_steps_and_data ? tc_det.testcase_steps_and_data : '-';
+
+                                                html+= `<div class="row mx-2">
+                                                            <div class="col-12 col-sm-12">
+                                                                <div class="fs-14 me-1 mt-2 px-2">
+                                                                    <i class="fa fa-arrow-right me-1 fs-12 text-dark"></i>
+                                                                    Post Condition : ${tc_post_cond}
+                                                                </div>
+                                                                <div class="fs-14 me-1 mt-2 px-2">
+                                                                    <i class="fa fa-arrow-right me-1 fs-12 text-dark"></i>
+                                                                    Actual Result : ${tc_actual_res}
+                                                                </div>
+                                                                <div class="fs-14 me-1 mt-2 px-2">
+                                                                    <i class="fa fa-arrow-right me-1 fs-12 text-dark"></i>
+                                                                    Steps & Data : ${tc_steps_data}
+                                                                </div>
+                                                            </div><!-- col-12 col-sm-12 -->
+                                                        </div><!-- row mx-2 -->`;
+                                                
+                                                if(matchingExecutions.length > 0){
+                                                    html+=` <div class="row mx-2">
+                                                                <div class="col-12 col-sm-12 px-3">
+                                                                    <div class="table-responsive mt-2">
+                                                                        <table class="table border" border="1">
+                                                                            <tr class="fs-13">
+                                                                                <th class="fs-12 text-uppercase text-center table_header">Execution By</th>
+                                                                                <th class="fs-12 text-uppercase text-center table_header">Updated Testcase Status</th>
+                                                                                <th class="fs-12 text-uppercase text-center table_header">Execution Status</th>
+                                                                                <th class="fs-12 text-uppercase text-center table_header">Date & Time</th>
+                                                                            </tr>`;
+
+                                                    $.each(matchingExecutions, function(index_exe, tc_execute) {
+                                                        let execution_id = tc_execute.execution_id; 
+                                                        let execDoneDate = tc_execute.created_on ? formatDate(new Date(tc_execute.created_on)) : '-';
+                                                        let ex_status = tc_execute.execution_status === 'Pass' ? 'pass-green' : 'text-danger';
+                                                        let execStatustxtClr = '';
+                                                        switch (tc_execute.testcase_status) {
+                                                            case 'New':
+                                                                execStatustxtClr = 'text-primary';
+                                                                break;
+                                                            case 'Attempted':
+                                                                execStatustxtClr = 'text-warning';
+                                                                break;
+                                                            case 'Closed':
+                                                                execStatustxtClr = 'text-success';
+                                                                break;
+                                                        }
+                                                        html += 
+                                                            `<tr class="bg-white">
+                                                                <td class="fs-13 text-center">${tc_execute.executed_by}</td>
+                                                                <td class="fs-13 text-center ${execStatustxtClr}  text-uppercase font-600">${tc_execute.testcase_status}</td>
+                                                                <td class="fs-13 text-center ${ex_status} text-uppercase font-600">${tc_execute.execution_status}</td>
+                                                                <td class="fs-13 text-center">${execDoneDate}</td>
+                                                            </tr>`;                                    
+                                                    });
+                                                    html+=`</table></div></div></div>`;
+                                                }else{
+                                                    html+=`<div class="row mx-2">
+                                                                <div class="col-12 col-sm-12 mb-2 mt-1">
+                                                                    <div class="text-danger text-start fs-14 text-uppercase mx-2">Execution Pending</div>
+                                                                </div><!-- col-12 col-sm-12 mb-2 mt-1 -->
+                                                            </div><!-- row mx-2 -->`;
+                                                }
+                                                html+=`<!-- execution comment icon here -->`;
+                                                html+=` <div class="row mt-2 mb-2 mx-1">
+                                                            <div class="col-12 col-sm-12 mx-1">
+                                                                <div class="text-uppercase fs-14 font-600 ls-1 text-info">                          
+                                                                    <img class="me-2" src="/images/icons/comments-2.png" height="25" width="25" />execution comment(s) - <span class="text-secondary fs-12">(${matchingExecComments.length}) Comment<small>(s)</small></span>
+                                                                </div>
+                                                            </div><!-- col-12 col-sm-12 mx-1 -->
+                                                        </div><!-- row mt-2 mb-2 mx-1 -->`; 
+
+                                                if (matchingExecComments.length > 0) {
+                                                    html += `<div class="row mx-2">
+                                                                <div class="col-12 col-sm-12 mb-2">
+                                                                    <ol class="list-group list-group-numbered fs-12">`;
+                                                                        var m = 1;
+                                                                        $.each(matchingExecComments, function(index_exec_cmnt, exec_cmnt) {
+                                                                            let exec_comment_createdAt = exec_cmnt.created_on ? formatTime(new Date(exec_cmnt.created_on)) : '-';
+                                                                            var exec_comment_date = exec_cmnt.created_on ? formatDate_only(new Date(exec_cmnt.created_on)) : '-';
+                                                                            var exec_comment_time = exec_cmnt.created_on ? formatTime(new Date(exec_cmnt.created_on)) : '-';
+                                                                            var exec_comm_dt_tm = exec_comment_date+" "+exec_comment_time;
+
+                                                                            html += `
+                                                                                    <li class="custom-list-item fs-13 mb-1 box-shadow bg-white black-border">
+                                                                                        <span class="me-1">${m}.</span>
+                                                                                        <sup><i class="fa fa-quote-left"></i></sup>
+                                                                                        <span class="text-secondary fs-12 text-uppercase">
+                                                                                            ${exec_cmnt.execution_comment}
+                                                                                        </span>
+                                                                                        <sup><i class="fa fa-quote-right"></i></sup>
+
+                                                                                        <div class="text-end">
+                                                                                            <span class="text-secondary fs-12 fst-italic">- commented by ${exec_cmnt.commenter.name} on ${exec_comm_dt_tm}</span>
+                                                                                        </div>
+                                                                                    </li>`;
+                                                                            m++;
+                                                                        });
+                                                                    html +=`</ol>
+                                                                </div>
+                                                            </div>`;
+                                                }else{
+                                                    html+=` <div class="row mx-2">
+                                                                <div class="col-12 col-sm-12 mb-2">
+                                                                    <ol class="list-group list-group-numbered fs-12">
+                                                                        <li class="custom-list-item fs-13 mb-1 box-shadow bg-white black-border">
+                                                                            <div class="text-danger text-start fs-12 text-capitalize">no comment<small>(s)</small></div>
+                                                                        </li>
+                                                                    </ol>
+                                                                </div><!-- col-12 col-sm-12 mb-2 -->
+                                                            </div><!-- row mx-2 -->`;
+                                                }
+                                                html+=` <div class="row mt-2 mb-2 mx-1">
+                                                            <div class="col-12 col-sm-12 mx-1">
+                                                                <div class="text-uppercase fs-14 font-600 ls-1 text-info">                          
+                                                                    <img class="me-2" src="/images/icons/attachment-3.png" height="25" width="25" />execution attachemnt(s) - <span class="text-secondary fs-12">(${matchingExecAttachment.length}) Attachment<small>(s)</small></span>
+                                                                </div>
+                                                            </div><!-- col-12 col-sm-12 mx-1 -->
+                                                        </div><!-- row mt-2 mb-2 mx-1 -->`; 
+
+                                                html+=`<div class="row mx-3 mb-2 g-2">`;
+                                                if (matchingExecAttachment.length > 0) {
+                                                    $.each(matchingExecAttachment, function(index_execute_attach, exct_attach) {
+                                                        let execattachedPhotoPath = `{{ asset('images/') }}/${exct_attach.execution_attachment}`;
+                                                        let exec_attach_dt_tm = exct_attach.attached_on ? formatDate(new Date(exct_attach.attached_on)) : '-';                                                  
+                                                            html+=`
+                                                            <div class="col-2 col-sm-2">
+                                                                <div class="card">
+                                                                    <img src="${execattachedPhotoPath}"  class="card-img-top" height="100" width="100" />
+                                                                    <div class="fs-10 text-secondary mx-1 mt-1">
+                                                                        <i class="fa fa-user me-1 fs-12 text-secondary"></i> : 
+                                                                        ${exct_attach.creator.name}
+                                                                    </div>
+                                                                    <div class="fs-10 text-secondary mx-1 mt-1">
+                                                                        <i class="fa fa-clock me-1 fs-12 text-secondary"></i> : 
+                                                                        ${exec_attach_dt_tm}
+                                                                    </div>
+                                                                </div><!-- card -->
+                                                            </div><!-- col-2 col-sm-2 -->`;           
+                                                    });
+                                                }else{
+                                                    html+=`
+                                                        <!--div class="col-12 col-sm-12">
+                                                            <div class="text-danger text-start fs-12 text-capitalize">No attachment(s)</div>
+                                                        </div-->`;
+                                                }
+                                                html+=`</div><!-- row mx-3 mb-2 g-2 -->`;
+                                                html+=`<!-- EXECUTION ENDS -->`;
+
+                                                html+=`<!-- DEFECTS -->`;
+                                                html+=` <div class="row px-2 mt-2">
+                                                            <div class="col-12 col-sm-12">
+                                                                <div class="ribbon ribbon_defects text-uppercase fs-14 font-600 ls-1">defect(s)</div>
+                                                            </div>
+                                                        </div>`;
+
+                                                // Defects Section (Moved after Execution Attachments)
+                                                let matchingDefectData = getDefectData.filter(defectdata => matchingExecutions.some(exec => exec.execution_id === defectdata.execution_id));
+
+                                                if (matchingDefectData.length > 0) {
+                                                    html +=`<div class="row mx-2">`;
+
+                                                    $.each(matchingDefectData, function(index_defect, defect) {
+                                                        let defectCreatedAt = defect.created_on ? formatDate(new Date(defect.created_on)) : '-';
+                                                        let reviewed_dt_Tm = defect.reviewed_dttm ? formatDate(new Date(defect.reviewed_dttm)) : '-';
+                                                        let def_assigned_dttm = defect.defect_assigned_dttm ? formatDate(new Date(defect.defect_assigned_dttm)) : '-';
+
+                                                        let def_resolve_by_dt = defect.resolve_by_dt ? formatDate_only(new Date(defect.resolve_by_dt)) : '-';
+                                                        let def_in_progress_dt = defect.defect_inprogress_dt ? formatDate_only(new Date(defect.defect_inprogress_dt)) : '-';
+                                                        let def_resolved_dt = defect.defect_resolved_dt ? formatDate_only(new Date(defect.defect_resolved_dt)) : '-';
+                                                        let def_closing_dt = defect.defect_closing_date ? formatDate_only(new Date(defect.defect_closing_date)) : '-';
+                                                        let def_created_on = defect.created_on ? formatDate(new Date(defect.created_on)) : '-';
+                                                        let def_assigned_by = defect.defect_assigned_by ? defect.defect_assigned_by : '-';
+                                                        let def_assigned_to = defect.assigned_to_names ? defect.assigned_to_names :'-';
+                                                        let det_reviewed_by = defect.defect_reviewed_by ? defect.defect_reviewed_by : '-';
+
+                                                        let def_closed_by = defect.defect_closed_by ? defect.defect_closed_by : '-';
+                                                        let def_created_by = defect.defect_created_by ? defect.defect_created_by : '-';
+
+                                                        let severityBadge = '';
+                                                        switch (defect.defect_severity.toLowerCase()) {
+                                                            case 'high':
+                                                                severityBadge = 'red-badge';
+                                                                break;
+                                                            case 'medium':
+                                                                severityBadge = 'orange-badge';
+                                                                break;
+                                                            case 'low':
+                                                                severityBadge = 'green-badge';
+                                                                break;
+                                                        }
+                                                        html += `<div class="col-6 col-sm-6 px-3 mb-2">
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2"> 
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>
+                                                                        <span class="font-600">Defect Code : </span>
+                                                                        ${defect.defect_Code}
+                                                                    </div>
+                                                                
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600">Defect Title : </span>
+                                                                        ${defect.defect_title}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600">Description : </span>
+                                                                        ${defect.defect_desc}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Severity : </span>
+                                                                        ${defect.defect_severity}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Priority : </span>
+                                                                        ${defect.defect_priority}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Status : </span>
+                                                                        ${defect.defect_status}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Type : </span>
+                                                                        ${
+                                                                            defect.defect_type.toLowerCase() === 'bug'
+                                                                                ? `<i class="fa fa-bug me-2 text-danger" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${defect.defect_type}"></i>`
+                                                                                : `<i class="fa fa-bookmark me-2 text-success" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="${defect.defect_type}"></i>`
+                                                                        }- ${defect.defect_type}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Defect Reviewed ?  : </span>
+                                                                        ${defect.reviewed===1 ? 'Yes' : 'No' }
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Defect Reviewed By : </span>
+                                                                        ${det_reviewed_by}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Review Date & Time : </span>
+                                                                        ${reviewed_dt_Tm}
+                                                                    </div>                                 
+                                                                
+                                                                </div>
+
+                                                                <div class="col-6 col-sm-6 px-3 mb-2">                                   
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Assigned by : </span>
+                                                                        ${def_assigned_by}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Assigned To : </span>
+                                                                        ${def_assigned_to}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Defect Assigned Date & Time : </span>
+                                                                        ${def_assigned_dttm}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600"> Defect Resolved By Date : </span>
+                                                                        ${def_resolve_by_dt}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600">Defect In Progress Date : </span>
+                                                                        ${def_in_progress_dt}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600">Defect Resolved Date : </span>
+                                                                        ${def_resolved_dt}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600">Defect Closing Date : </span>
+                                                                        ${def_closing_dt}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600">Defect Closed By : </span>
+                                                                        ${def_closed_by}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600">Defect Creation Date & Time : </span>
+                                                                        ${def_created_on}
+                                                                    </div>
+
+                                                                    <div class="proj_start_dt fs-14 me-1 mt-2 px-2">
+                                                                        <i class="fa fa-angle-double-right me-1 fs-12 text-dark"></i>   
+                                                                        <span class="font-600">Defect Created By : </span>
+                                                                        ${def_created_by}
+                                                                    </div>
+                                                                </div>`;
+                                                    });
+                                                    html += `</div>`;                   
+                                                } else {
+                                                    html += `
+                                                        <div class="row mx-2">
+                                                            <div class="col-12 col-sm-12 mb-2 mt-1">
+                                                                <div class="text-danger text-start fs-14 text-uppercase mx-2">defect pending</div>
+                                                            </div>
+                                                        </div>`;
+                                                }
+                                                j++;
+                                            } // end project_det.project_id === tc_proj_id //                 
+                                        }); // getTestcaseData - loop //
+
+                            html+=`</div><!-- mx-1 mb-2 black-thin-border aliceblue-bg -->`;
+                            html+=  `<hr/>`;                  
+                            i++;
+                        }); // projectDetails_res - loop //
+            html+=` </div><!-- black-border p-2 -->`;
+            $(".gen_rep_summerized").removeAttr('disabled');
+            $(".summerized_rep_data_div").html(html); 
+            $(".summerized-pdf-button").removeClass('display-none').addClass('display-block');
+            document.addEventListener('DOMContentLoaded', function () {
+                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+                tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                    new coreui.Tooltip(tooltipTriggerEl, {
+                        html: true // Enable HTML rendering in the tooltip
+                    });
+                });                
+            });     
+            $(".summerized_report_spinner").removeClass('display-flex').addClass('display-none'); 
+        } // success ends //
+    }); // AJAX ends //    
+}
+function generateSummerizedReportPDF(){
+    $(".summerized_report_spinner").removeClass('display-none').addClass('display-flex');
+    var company_name = $("#company_name").val();
+    $(".gen_rep_summerized").attr('disabled', 'disabled');
+    $.ajax({
+        url: "{{ route('export.summerized_rep.pdf') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'company_name':company_name },
+        xhrFields: {
+            responseType: 'blob' // Important for handling binary PDF response
+        },
+        success: function(response, status, xhr) {
+            // Get the filename from the response headers (optional)
+            const disposition = xhr.getResponseHeader('Content-Disposition');
+            let filename = 'summerized_report_' + new Date().toISOString().replace(/[:.]/g, '-') + '.pdf';
+            if (disposition && disposition.indexOf('attachment') !== -1) {
+                const matches = /filename="([^"]*)"/.exec(disposition);
+                if (matches != null && matches[1]) {
+                    filename = matches[1];
+                }
+            }
+            // Create a Blob URL and trigger download
+            const blob = new Blob([response], { type: 'application/pdf' });
+            const link = document.createElement('a');
+            link.href = window.URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            $(".summerized_report_spinner").removeClass('display-flex').addClass('display-none'); 
+        },
+        error: function(xhr) {
+            alert('Error generating PDF: ' + (xhr.responseJSON?.message || 'Unknown error'));
+            $(".summerized_report_spinner").removeClass('display-flex').addClass('display-none'); 
+        }
+    });
+}
+// --------------------------------------- C H A R T - S C R I P T --------------------------------------- //
+// CANVAS CHART //
+let myProjectChart = null;
+function getChartProjectId(chart_proj_id){
+    if (!chart_proj_id) {
+        $("#myProjectChart").empty(); // Clear chart if no project selected
+        return;
+    }
+    $(".loader-container-chart").show();
+    $("#collapseOne .loader-container-chart-pm-rep").show();
+    $.ajax({
+        url: "{{ route('chart.project') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'chart_proj_id': chart_proj_id },
+        success: function(data) {
+            var result = data.chart_counts;
+            var testcase_count = result.testcase_count;
+            var execution_count = result.execution_count;
+            var defect_count = result.defect_count;
+            var options = {
+                title: {
+                    text: "Project - Testcases, Executions & Defects Counts",
+                    fontSize: 16,
+                },
+                data: [{
+                    type: "pie",
+                    startAngle: 45,
+                    showInLegend: "true",
+                    legendText: "{label}",
+                    indexLabel: "{label} ({y})",
+                    yValueFormatString:"#,##0.#"%"",
+                    dataPoints: [
+                        { label: "Testcases", y: testcase_count },
+                        { label: "Executions", y: execution_count },
+                        { label: "Defects", y: defect_count }
+                    ]
+                }]
+            };
+            $("#myProjectChart").CanvasJSChart(options);            
+            $(".loader-container-chart").hide();
+            $("#collapseOne .loader-container-chart-pm-rep").hide();
+            $(".canvasjs-chart-credit").hide();
+        },
+        error: function(xhr, status, error) {
+            console.error('AJAX Error:', status, error);
+            $(".loader-container-chart").hide();
+            $("#collapseOne .loader-container-chart-pm-rep").hide();
+        }
+    });
+}
+
+function getChartProjectModuleId(chart_project_nm){
+    $(".loader-container-chart").show();
+    $("#collapseProjModule .loader-container-chart-pm-projmod-rep").show();
+    $.ajax({
+        url: "{{ route('chart.project_module') }}",
+        type: "POST",
+        data: { _token: $('meta[name="csrf-token"]').attr('content'),'chart_project_nm': chart_project_nm },
+        success: function(data) {
+            /*var result = data.module_counts;
+            const dataPoints = {
+                testcases: result.map(item => ({ label: item.module_name, y: item.module_testcase_count })),
+                executions: result.map(item => ({ label: item.module_name, y: item.module_execution_count })),
+                defects: result.map(item => ({ label: item.module_name, y: item.module_defect_count }))
+            };
+            // CanvasJS chart configuration
+            var chart = new CanvasJS.Chart("myProjectModuleChart", {
+                animationEnabled: true,
+                title: {
+                    text: "Modulewise Testcase, Execution & Defect Counts of Project"
+                },
+                axisX: {
+                    title: "Modules",
+                    labelAngle: -45 // Rotate labels if module names are long
+                },
+                axisY: {
+                    title: "Count",
+                    minimum: 0,
+                    includeZero: true
+                },
+                legend: {
+                    cursor: "pointer",
+                    itemclick: function (e) {
+                        if (typeof (e.dataSeries.visible) === "undefined" || e.dataSeries.visible) {
+                            e.dataSeries.visible = false;
+                        } else {
+                            e.dataSeries.visible = true;
+                        }
+                        chart.render();
+                    }
+                },
+                data: [
+                    {
+                        type: "stackedBar",
+                        name: "Testcases",
+                        showInLegend: true,
+                        color: "#36A2EB",
+                        dataPoints: dataPoints.testcases
+                    },
+                    {
+                        type: "stackedBar",
+                        name: "Executions",
+                        showInLegend: true,
+                        color: "#FF9F40",
+                        dataPoints: dataPoints.executions
+                    },
+                    {
+                        type: "stackedBar",
+                        name: "Defects",
+                        showInLegend: true,
+                        color: "#FF6384",
+                        dataPoints: dataPoints.defects
+                    }
+                ]
+            });
+
+            chart.render();
+            $(".loader-container-chart").hide();
+            $(".canvasjs-chart-credit").hide();
+            */
+
+            var result = data.module_counts;
+            const dataPoints = {
+                testcases: result.map(item => ({ label: item.module_name, y: item.module_testcase_count })),
+                executions: result.map(item => ({ label: item.module_name, y: item.module_execution_count })),
+                defects: result.map(item => ({ label: item.module_name, y: item.module_defect_count }))
+            };
+            var chart = new CanvasJS.Chart("myProjectModuleChart", {
+                animationEnabled: true,
+                title: { text: "Modulewise Testcase, Execution & Defect Counts",fontSize: 16 },
+                axisX: { title: "Modules", labelAngle: 180 },
+                axisY: { title: "Count", minimum: 0, includeZero: true },
+                legend: { cursor: "pointer",
+                    itemclick: function (e) {
+                        if (typeof (e.dataSeries.visible) === "undefined" || e.dataSeries.visible) {
+                            e.dataSeries.visible = false;
+                        } else {
+                            e.dataSeries.visible = true;
+                        }
+                        chart.render();
+                    }
+                 },
+                /*data: [
+                    { type: "line", name: "Testcases", showInLegend: true, color: "#36A2EB", dataPoints: dataPoints.testcases },
+                    { type: "line", name: "Executions", showInLegend: true, color: "#FF9F40", dataPoints: dataPoints.executions },
+                    { type: "line", name: "Defects", showInLegend: true, color: "#FF6384", dataPoints: dataPoints.defects }
+                ]*/
+                data: [
+                    {
+                        type: "line",
+                        name: "Testcases",
+                        showInLegend: true,
+                        color: "#36a3eb7a",
+                        lineDashType: "solid",
+                        markerType: "circle",
+                        //markerSize: 10,
+                        markerSize: 12,
+                        lineThickness: 4,
+                        dataPoints: dataPoints.testcases
+                    },
+                    {
+                        type: "line",
+                        name: "Executions",
+                        showInLegend: true,
+                        color: "#FF9F40",
+                        lineDashType: "dash",
+                        markerType: "square",
+                        //markerSize: 10,
+                        markerSize: 6,
+                        lineThickness: 2,
+                        dataPoints: dataPoints.executions
+                    },
+                    {
+                        type: "line",
+                        name: "Defects",
+                        showInLegend: true,
+                        color: "#059c7b",
+                        lineDashType: "dot",
+                        markerType: "triangle",
+                        //markerSize: 10,
+                        markerSize: 10,
+                        lineThickness: 2,
+                        dataPoints: dataPoints.defects
+                    }
+                ]
+            });
+            chart.render();
+            $(".loader-container-chart").hide();
+            $(".canvasjs-chart-credit").hide();
+            $("#collapseProjModule .loader-container-chart-pm-projmod-rep").hide();
+        },
+        error: function(xhr, status, error) {
+            console.error('AJAX Error:', status, error);
+            $(".loader-container-chart").hide();
+            $("#collapseProjModule .loader-container-chart-pm-projmod-rep").hide();
+        }
+    });
+}
+function defect_showNotificationDetails_oldview(){
+    $(".defect-loader-container").show();
+    $.ajax({
+        url: '{{ route("defect.NotResolvedDefects") }}',        
+        type: 'POST',
+        data: { _token: $('meta[name="csrf-token"]').attr('content')},
+        success: function(response) {
+            var getNotResolvedDefects = response.getNotResolvedDefects;
+            var cnt_getNotResolvedDefects = response.cnt_getNotResolvedDefects;
+            var getInprocandResolvedStatus = response.getInprocandResolvedStatus;
+            var role = response.role;
+            $(".tot_nr_defs").html('');
+            var html = '';
+            let loadpic = `{{ asset('assets/img/div-gif.gif') }}`;
+
+            let def_codepic = `{{ asset('images/icons/defect/dc-1.png') }}`;
+            let def_titlepic = `{{ asset('images/icons/defect/tl-1.png') }}`;
+            let oldresbydtpic = `{{ asset('images/icons/defect/ed-1.png') }}`;
+            let oldrespic = `{{ asset('images/icons/defect/ed-2.png') }}`;
+            let reassignpic = `{{ asset('images/icons/defect/as-1.png') }}`;
+            let remarkpic = `{{ asset('images/icons/defect/rm-1.png') }}`;
+
+            if (cnt_getNotResolvedDefects === 0) {
+                html+=` <div class="defect-loader-container" style="display: none;">
+                            <div class="${
+                                ['Administrator', 'administrator', 'Admin', 'admin'].includes(role)
+                                ? 'loaderDiv_defects_no_data'
+                                : 'loaderDiv_defects_user_data'
+                            }">
+                            <img src="${loadpic}">
+                            </div>
+                        </div>
+                    <div class="card-body p-0">
+                        <ul class="list-group fs-12">
+                            <li class="list-group-item justify-content-between align-items-center text-secondary text-center border-none">No Notifications.</li>
+                        </ul>
+                    </div>`;
+            }else{
+                html+=`<div class="defect-loader-container" style="display: none;">
+                            <div class="${
+                                ['Administrator', 'administrator', 'Admin', 'admin'].includes(role)
+                                ? 'loaderDefectDiv'
+                                : 'loaderDiv_user_def'
+                            }">
+                            <img src="${loadpic}">
+                            </div>
+                        </div>
+                        
+                        <div class="card-body p-0">
+                            <ul class="list-group fs-12 list-style-none">`; 
+                                getNotResolvedDefects.forEach((nr_defect, index) => {
+                                    var reaolve_by_date = nr_defect.resolve_by_dt ? formatDate_only(new Date(nr_defect.resolve_by_dt)) : 'NO DATE';
+                                    var old_res_bt_dt = nr_defect.old_resolve_by_dt ? formatDate_only(new Date(nr_defect.old_resolve_by_dt)) : 'NO DATE';
+                                    var old_resolved_dt = nr_defect.old_defect_resolved_dt ? formatDate_only(new Date(nr_defect.old_defect_resolved_dt)) : 'NO DATE';
+                                    var remark_def = nr_defect.log_reason ? nr_defect.log_reason : 'NO REMARK';
+                                    var ass_by = nr_defect.mark_as_unresolved_by ? nr_defect.mark_as_unresolved_by : '-';
+                                    if(nr_defect.repeation_time > 0){
+                                        if(nr_defect.repeation_time !== undefined ){
+                                            var rep_time = `<span class="mx-2 fs-12 icon-wrapper" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Defect Repetition"><i class="icon icon-xs cil-loop"></i> <span class="badge count_badge badge-sm bg-danger text-white">${nr_defect.repeation_time}</span>
+                                                    </span>`;
+                                        }else{
+                                            var rep_time = '';
+                                        }                                        
+                                    }else{
+                                        var rep_time = '';
+                                    }
+                                    html+=`<li class="list-group-item border-right-radius border-right-radius justify-content-between align-items-center dash-card-radius text-secondary dashed-border-bottom pb-0">
+                                                <div class="mb-1">
+                                                    <span class="text-secondary"><img src="${def_codepic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Defect Code"> : <span class="badge radius-4 fs-10 font-500 tg-badge text-white">${nr_defect.defect_Code}</span>${rep_time}</span>
+                                                </div>
+                                                <div class="badge skyblue-badge rounded-pill float-end font-500 fs-10">${reaolve_by_date}</div>
+                                                <span class="float-end">Resolve By Date:  </span>
+                                                <div class="mb-1">                                            
+                                                    <span class="text-secondary"><img src="${def_titlepic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Defect Title"> : <span class="fs-11 font-500"><span class="fs-11 font-500">${nr_defect.defect_title}</span></span>
+                                                </div>
+                                                <div class="mb-1">    
+                                                    <span class="text-secondary"><img src="${oldresbydtpic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Old Resolve By Date"> : <span class="fs-11 font-500 me-2">${old_res_bt_dt}</span></span>
+
+                                                    <span class="text-secondary"><img src="${oldrespic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Old Resolved Date"> : <span class="fs-11 font-500 me-2">${old_resolved_dt}</span></span>
+
+                                                    <span class="text-secondary"><img src="${reassignpic}" height="18" width="18" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Reassigned By"> : <span class="fs-11 font-500">${ass_by}</span></span>
+                                                </div>
+
+                                                <div class="">                                            
+                                                    <span class="text-secondary"><img src="${remarkpic}" height="20" width="20" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Remark"> : <span class="fs-11 font-500">${remark_def}</span></span>
+                                                </div>
+
+                                                <div class="mb-1">
+                                                    <span class="text-secondary text-uppercase fs-10"> Update Status : </span>
+                                                    <select class="form-select-sm fs-10 ps-2" id="def_st" onchange="updateDefectStatus(this.value,${nr_defect.defect_id})">
+                                                        <option value="">-- SELECT --</option>`;
+                                                        getInprocandResolvedStatus.forEach((def_st, index_df) => {  
+                                                            html+=`<option value="${def_st.defect_status_id}">${ def_st.defect_status}</option>`;                    
+                                                        });
+                                            html+= `</select>
+                                                </div>
+                                           </li>`;
+                                });
+                     html+=`</ul>
+                        </div>`;
+            }
+            $(".nr-def-data").html(html);
+            $(".tot_nr_defs").html(cnt_getNotResolvedDefects);
+            document.addEventListener('DOMContentLoaded', function () {
+                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+                tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                    new coreui.Tooltip(tooltipTriggerEl, {
+                        html: true // Enable HTML rendering in the tooltip
+                    });
+                });                
+            });    
+            $(".defect-loader-container").hide();
+        },error: function(xhr, status, error) {
+            console.log("AJAX error: " + error);
+            $(".defect-loader-container").hide();
+        }
+    });
+}
+
+function defect_showNotificationDetails(){
+    $(".defect-loader-container").show();
+    $.ajax({
+        url: '{{ route("defect.NotResolvedDefects") }}',        
+        type: 'POST',
+        data: { _token: $('meta[name="csrf-token"]').attr('content')},
+        success: function(response) {
+            var getNotResolvedDefects = response.getNotResolvedDefects;
+            var cnt_getNotResolvedDefects = response.cnt_getNotResolvedDefects;
+            var getInprocandResolvedStatus = response.getInprocandResolvedStatus;
+            var role = response.role;
+            $(".tot_nr_defs").html('');
+            var html = '';
+            let loadpic = `{{ asset('assets/img/div-gif.gif') }}`;
+            let def_codepic = `{{ asset('images/icons/defect/dc-1.png') }}`;
+            let def_titlepic = `{{ asset('images/icons/defect/tl-1.png') }}`;
+            let oldresbydtpic = `{{ asset('images/icons/defect/ed-1.png') }}`;
+            let oldrespic = `{{ asset('images/icons/defect/ed-2.png') }}`;
+            let reassignpic = `{{ asset('images/icons/defect/as-1.png') }}`;
+            let remarkpic = `{{ asset('images/icons/defect/rm-1.png') }}`;
+            if (cnt_getNotResolvedDefects === 0) {
+                html+=` <div class="defect-loader-container" style="display: none;">
+                            <div class="${
+                                ['Administrator', 'administrator', 'Admin', 'admin'].includes(role)
+                                ? 'loaderDiv_defects_no_data'
+                                : 'loaderDiv_defects_user_data'
+                            }">
+                            <img src="${loadpic}">
+                            </div>
+                        </div>
+                    <div class="card-body p-0">
+                        <ul class="list-group fs-12">
+                            <li class="list-group-item justify-content-between align-items-center text-secondary text-center border-none">No Notifications.</li>
+                        </ul>
+                    </div>`;
+            }else{
+                // Group getNotResolvedDefects by defect_Code
+                const groupedDefects = getNotResolvedDefects.reduce((acc, defect) => {
+                    if (!acc[defect.defect_Code]) {
+                        acc[defect.defect_Code] = [];
+                    }
+                    acc[defect.defect_Code].push(defect);
+                    return acc;
+                }, {});
+
+                html+=`<div class="defect-loader-container" style="display: none;">
+                            <div class="${
+                                ['Administrator', 'administrator', 'Admin', 'admin'].includes(role)
+                                ? 'loaderDefectDiv'
+                                : 'loaderDiv_user_def'
+                            }">
+                            <img src="${loadpic}">
+                            </div>
+                        </div>
+                        
+                        <div class="card-body p-0">
+                            <ul class="list-group fs-12 list-style-none">`; 
+                                /*getNotResolvedDefects.forEach((nr_defect, index) => {
+                                    var reaolve_by_date = nr_defect.resolve_by_dt ? formatDate_only(new Date(nr_defect.resolve_by_dt)) : 'NO DATE';
+                                    var old_res_bt_dt = nr_defect.old_resolve_by_dt ? formatDate_only(new Date(nr_defect.old_resolve_by_dt)) : 'NO DATE';
+                                    var old_resolved_dt = nr_defect.old_defect_resolved_dt ? formatDate_only(new Date(nr_defect.old_defect_resolved_dt)) : 'NO DATE';
+                                    var remark_def = nr_defect.log_reason ? nr_defect.log_reason : 'NO REMARK';
+                                    var ass_by = nr_defect.mark_as_unresolved_by ? nr_defect.mark_as_unresolved_by : '-';
+                                    if(nr_defect.repeation_time > 0){
+                                        if(nr_defect.repeation_time !== undefined ){
+                                            var rep_time = `<span class="mx-2 fs-12 icon-wrapper" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Defect Repetition"><i class="icon icon-xs cil-loop"></i> <span class="badge count_badge badge-sm bg-danger text-white">${nr_defect.repeation_time}</span>
+                                                    </span>`;
+                                        }else{
+                                            var rep_time = '';
+                                        }                                        
+                                    }else{
+                                        var rep_time = '';
+                                    }
+                                    html+=`<li class="list-group-item border-right-radius border-right-radius justify-content-between align-items-center dash-card-radius text-secondary dashed-border-bottom pb-0">
+                                                <div class="mb-1">
+                                                    <span class="text-secondary"><img src="${def_codepic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Defect Code"> : <span class="badge radius-4 fs-10 font-500 tg-badge text-white">${nr_defect.defect_Code}</span>${rep_time}</span>
+                                                </div>
+                                                <div class="badge skyblue-badge rounded-pill float-end font-500 fs-10">${reaolve_by_date}</div>
+                                                <span class="float-end">Resolve By Date:  </span>
+                                                <div class="mb-1">                                            
+                                                    <span class="text-secondary"><img src="${def_titlepic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Defect Title"> : <span class="fs-11 font-500"><span class="fs-11 font-500">${nr_defect.defect_title}</span></span>
+                                                </div>
+                                                <div class="mb-1">    
+                                                    <span class="text-secondary"><img src="${oldresbydtpic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Old Resolve By Date"> : <span class="fs-11 font-500 me-2">${old_res_bt_dt}</span></span>
+
+                                                    <span class="text-secondary"><img src="${oldrespic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Old Resolved Date"> : <span class="fs-11 font-500 me-2">${old_resolved_dt}</span></span>
+
+                                                    <span class="text-secondary"><img src="${reassignpic}" height="18" width="18" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Reassigned By"> : <span class="fs-11 font-500">${ass_by}</span></span>
+                                                </div>
+
+                                                <div class="">                                            
+                                                    <span class="text-secondary"><img src="${remarkpic}" height="20" width="20" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Remark"> : <span class="fs-11 font-500">${remark_def}</span></span>
+                                                </div>
+
+                                                <div class="mb-1">
+                                                    <span class="text-secondary text-uppercase fs-10"> Update Status : </span>
+                                                    <select class="form-select-sm fs-10 ps-2" id="def_st" onchange="updateDefectStatus(this.value,${nr_defect.defect_id})">
+                                                        <option value="">-- SELECT --</option>`;
+                                                        getInprocandResolvedStatus.forEach((def_st, index_df) => {  
+                                                            html+=`<option value="${def_st.defect_status_id}">${ def_st.defect_status}</option>`;                    
+                                                        });
+                                            html+= `</select>
+                                                </div>
+                                           </li>`;
+                                });*/
+
+                                Object.keys(groupedDefects).forEach((defectCode, index) => {
+                                    const defectDetails = groupedDefects[defectCode];
+                                    let i = 1;
+
+                                    defectDetails.forEach((defect, defIndex) => {
+                                        var reaolve_by_date = defect.resolve_by_dt ? formatDate_only(new Date(defect.resolve_by_dt)) : 'NO DATE';
+                                        var old_res_bt_dt = defect.old_resolve_by_dt ? formatDate_only(new Date(defect.old_resolve_by_dt)) : 'NO DATE';
+                                        var old_resolved_dt = defect.old_defect_resolved_dt ? formatDate_only(new Date(defect.old_defect_resolved_dt)) : 'NO DATE';
+                                        var remark_def = defect.log_reason ? defect.log_reason : 'NO REMARK';
+                                        var ass_by = defect.mark_as_unresolved_by ? defect.mark_as_unresolved_by : '-';
+                                        if (defIndex === 0) {
+                                            html += `<div class="px-2 py-2 light-blue-bg font-500">
+                                                        <span class="mx-2 fs-13 text-blue">
+                                                            <img src="${def_codepic}" class="me-1" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Defect Code">
+                                                            ${defect.defect_Code}
+                                                        </span>`;
+                                            if (defect.repeation_time > 0) {
+                                                html += `<span class="mx-2 mt-1 fs-12 icon-wrapper position-relative float-end" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Defect Repetition">
+                                                            <i class="icon icon-xs cil-loop text-secondary"></i>
+                                                            <span class="badge count_badge badge-sm bg-danger text-white">${defect.repeation_time}</span>
+                                                        </span>`;
+                                            }
+                                            html += `</div>
+                                                    <div class="px-3 py-1 user_clr10_light">
+                                                        <span class="text-secondary">
+                                                            <img src="${def_titlepic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Defect Title"> :
+                                                            <span class="fs-11 font-500">
+                                                                <span class="fs-12 font-500">${defect.defect_title}</span>
+                                                            </span>
+                                                        </span>
+                                                    </div>`;
+                                        }
+
+                                        html += `<li class="list-group-item border-right-radius justify-content-between align-items-center dash-card-radius text-secondary dashed-border-bottom pb-0">
+                                                    <span class="text-secondary me-1">${i}.</span>
+                                                    <div class="badge skyblue-badge rounded-pill float-end font-500 fs-10">
+                                                        ${reaolve_by_date}
+                                                    </div>
+                                                    <span class="float-end">Resolve By Date: &nbsp;</span>
+                                                    <span class="mb-1">
+                                                        <span class="text-secondary">
+                                                            <img src="${oldresbydtpic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Old Resolve By Date"> :
+                                                            <span class="fs-11 font-500 me-2">${old_res_bt_dt}</span>
+                                                        </span>
+                                                        <span class="text-secondary">
+                                                            <img src="${oldrespic}" height="17" width="17" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Old Resolved Date"> :
+                                                            <span class="fs-11 font-500 me-2">${old_resolved_dt}</span>
+                                                        </span>
+                                                        <span class="text-secondary">
+                                                            <img src="${reassignpic}" height="18" width="18" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Reassigned By"> :
+                                                            <span class="fs-11 font-500">${ass_by}</span>
+                                                        </span>
+                                                    </span>
+                                                    <div class="">
+                                                        <span class="text-secondary mx-3">
+                                                            <img src="${remarkpic}" height="20" width="20" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Remark"> :
+                                                            <span class="fs-11 font-500">${remark_def}</span>
+                                                        </span>
+                                                    </div>`;
+                                                    //alert(i+"==="+ defect.repeation_time);
+                                                    if (i === Number(defect.repeation_time)) {
+                                                        //console.log(`Rendering select for ${defect.defect_Code}, i=${i}, repeation_time=${defect.repeation_time}`);
+                                                    html+=` <div class="mb-1 mx-3">
+                                                            <span class="text-secondary text-uppercase fs-10"> Update Status : </span>
+                                                            <select class="form-select-sm fs-10 px-1" onchange="updateDefectStatus(this.value, ${defect.defect_id})">
+                                                                <option value="">-- SELECT --</option>
+                                                                ${getInprocandResolvedStatus.map(status => 
+                                                                    `<option value="${status.defect_status_id}">${status.defect_status}</option>`
+                                                                ).join('')}
+                                                            </select>
+                                                        </div>`;
+                                                    }
+                                            html+=` </li>`;
+                                        i++;
+                                    });
+                                });
+
+                html += `</ul></div>`;
+            }
+            $(".nr-def-data").html(html);
+            $(".tot_nr_defs").html(cnt_getNotResolvedDefects);
+            document.addEventListener('DOMContentLoaded', function () {
+                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-coreui-toggle="tooltip"]'));
+                tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+                    new coreui.Tooltip(tooltipTriggerEl, {
+                        html: true // Enable HTML rendering in the tooltip
+                    });
+                });                
+            });    
+            $(".defect-loader-container").hide();
+        },error: function(xhr, status, error) {
+            console.log("AJAX error: " + error);
+            $(".defect-loader-container").hide();
+        }
+    });
+}
+$("#changePasswordForm").on('submit', function(event) {
+    event.preventDefault(); 
+    let form = $(this);
+    let actionUrl = form.attr('action');
+    let method = form.attr('method');
+    let formData = form.serialize();
+    var hidd_user_id = $("#hidd_user_id").val();
+
+    // Clear previous error messages
+    $('#OldPasswordError').text('');
+    $('#NewPasswordError').text('');
+    $('#ConfirmPasswordError').text('');
+
+    $(".spinner_loader").removeClass('display-none').addClass('display-flex');
+    $('.savebtn').attr('disabled', 'disabled');
+    $.ajax({
+        url: actionUrl,
+        method: method,
+        data: formData,
+        success: function(response) {
+            $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            window.location.href = '/user/viewProfile/'+hidd_user_id;
+        },
+        error: function(response) {
+            let errors = response.responseJSON.errors;
+            if(errors.old_password){
+                //$('#OldPasswordError').text(errors.old_password[0]);
+                $('#OldPasswordError').text(errors.old_password);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#OldPasswordError').html('');
+            }
+            if(errors.new_password){
+                $('#NewPasswordError').text(errors.new_password[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#NewPasswordError').html('');
+            }
+            if(errors.confirm_password){
+                $('#ConfirmPasswordError').text(errors.confirm_password[0]);
+                $(".savebtn").removeAttr('disabled');
+                $(".spinner_loader").removeClass('display-flex').addClass('display-none');
+            }else{
+                $('#ConfirmPasswordError').html('');
+            }
+        }
+    });
+});
+function checkOldPassword(entered_old_pwd){
+    alert(entered_old_pwd);
 }
 </script>
 

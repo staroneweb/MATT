@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><a href="#">Project Management</a></li>
             <li class="breadcrumb-item active"><span>Projects</span></li>
@@ -45,7 +45,14 @@
             <form id="deleteProjectForm" method="POST" action="{{ route('project.deleteProject') }}">
             @csrf
                 <div class="card mb-4 {{ ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 'box-shadow' : '' }}">                
-                    <div class="card-body">                        
+                    <div class="card-body">     
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <span class="text-dark fs-16">Projects</span>
+                            </div>
+                            <div class="col-sm-6"></div>
+                        </div>   
+                        <hr/>                   
                         <div class="row">
                             <div class="col-sm-6">
                                 <div class="row">
@@ -189,7 +196,7 @@
                                                 <div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div>
                                                 <span class="editAccess display-none">
                                                     <li class="btn btn-info btn-sm fs-12 dropdown_li">
-                                                        <a class="dropdown-item fs-12 text-white drp" href="{{ route('project.editProject',['project_id'=>$project->project_id]) }}">
+                                                        <a class="dropdown-item fs-12 text-white drp" href="{{ route('project.editProject',['project_id'=>Crypt::encrypt($project->project_id)]) }}">
                                                             <span class="nav-icon me-lg-1">
                                                                 <i class="icon-md cil-pencil"></i>
                                                             </span>Edit Project
@@ -201,7 +208,7 @@
                                                 <div class="spinner-border text-secondary access-spinner me-5 text-center" role="status"></div>
                                                 <span class="viewAccess display-none">
                                                     <li class="btn btn-secondary btn-sm fs-12 dropdown_li">
-                                                        <a class="dropdown-item fs-12 text-white drp" href="{{ route('project.viewProject',['project_id'=>$project->project_id]) }}">
+                                                        <a class="dropdown-item fs-12 text-white drp" href="{{ route('project.viewProject',['project_id'=>Crypt::encrypt($project->project_id)]) }}">
                                                             <span class="nav-icon me-lg-1">
                                                                 <i class="icon-md cil-magnifying-glass"></i>
                                                             </span>View Project

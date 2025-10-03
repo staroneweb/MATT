@@ -4,7 +4,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Access</a></li>
             <li class="breadcrumb-item"><a href="{{ route('permission.permissions') }}">Role & Permissions</a></li>
             <li class="breadcrumb-item active"><span>Add Roles & Permissions</span></li>
         </ol>
@@ -17,7 +17,7 @@
             <div class="col-md-12">
                 <div class="card mb-4">
                     <div class="card-header bg-dark text-white"><strong>{{ $getRoleName->first()->role_name }}</strong><span class="small ms-1">- Permission(s)</span></div>
-                    <form method="POST" action="{{ route('permission.role_permission',['role_id'=>$role_id ]) }}" id="addRolePermissionsForm" >
+                    <form method="POST" action="{{ route('permission.role_permission',['role_id'=>Crypt::encrypt($role_id)]) }}" id="addRolePermissionsForm" >
                     @csrf 
                         <div class="card-body p-0">
                             <div class="table-responsive">

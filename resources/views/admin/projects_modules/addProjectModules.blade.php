@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><a href="#">Project Management</a></li>
             <li class="breadcrumb-item"><a href="{{ route('project_module.project_modules') }}">Project Modules</a></li>
@@ -60,7 +60,7 @@
                                                         <option value="{{ $activeProject->project_id }}">{{ $activeProject->project_name }}</option>
                                                     @endforeach
                                                 </select>
-                                                <span class="text-danger fs-12 font-600" id="ProjectNameError">@error('project_id'){{$message}}@enderror</span>
+                                                <span class="text-danger fs-12" id="ProjectNameError">@error('project_id'){{$message}}@enderror</span>
                                             </div>
                                         </div>
 
@@ -68,7 +68,7 @@
                                             <label class="col-sm-3 col-form-label fs-14" for="project_name">Module Name<span class="text-danger fs-14">*</span></label>
                                             <div class="col-sm-9">
                                                 <input type="text" class="form-control fs-14" id="module_name" name="module_name" />
-                                                <span class="text-danger fs-12 font-600" id="ProjectModuleNameError">@error('module_name'){{$message}}@enderror</span>
+                                                <span class="text-danger fs-12" id="ProjectModuleNameError">@error('module_name'){{$message}}@enderror</span>
                                             </div>
                                         </div>
 

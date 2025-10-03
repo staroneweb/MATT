@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
+use Intervention\Image\Facades\Image;
+use Illuminate\Support\Facades\Log;
+
 
 use App\Models\Client;
 use App\Models\RolePermission;
@@ -79,11 +83,12 @@ class ClientController extends Controller{
                 'company_name' => 'required|string',
                 'client_name' => 'required|string',
                 'email' => 'required',
-                'contact_no' => 'required|numeric'
+                'contact_no' => 'required|numeric',
+                'company_logo' => 'nullable|image|mimes:jpeg,png,jpg',
             ]);
             if ($validator->fails()) {
                 return response()->json(['errors' => $validator->errors()], 422);
-            }
+            }            
 
             $client = new Client();
             $client->company_name = $request->company_name;
@@ -91,6 +96,25 @@ class ClientController extends Controller{
             $client->email = $request->email;
             $client->contact_no = $request->contact_no;
             $client->client_status = $request->has('client_status') && $request->client_status === 'on' ? 1 : 0;
+            
+
+            $clientDIr = public_path('images/client_images');
+            if (!File::exists($clientDIr)) {
+                Log::info('Creating main directory: ' . $clientDIr);
+                File::makeDirectory($clientDIr, 0755, true);                
+            }
+            if ($request->hasFile('company_logo')) {
+                Log::info('Files received: ' . $request->file('company_logo'));
+                $image = $request->file('company_logo');
+                $imageName = time() . '.' . $image->getClientOriginalExtension();
+                $image->move($clientDIr, $imageName);
+                $client->company_logo = 'client_images/' . $imageName;
+            }else {
+                Log::info('Upload default company logo image.');
+                $defaultImagePath = 'default_user_images/no-logo-1.jpg';
+                $client->company_logo = $defaultImagePath;
+            }
+
             $client->created_on = now();
             $client->created_by = Auth::id();
             $client->save();
@@ -102,13 +126,17 @@ class ClientController extends Controller{
     }
     function EditClient($client_id,Request $request){
         try {
-            $clientEdit = Client::findOrFail($client_id);
+            $decryptedId = Crypt::decrypt($client_id);  
+            $clientEdit = Client::findOrFail($decryptedId);
+            //$clientEdit = Client::findOrFail($client_id);
+
             if ($request->isMethod('post')) {
                 $validator = Validator::make($request->all(), [
                     'company_name' => 'required|string',
                     'client_name' => 'required|string',
                     'email' => 'required',
-                    'contact_no' => 'required|numeric'
+                    'contact_no' => 'required|numeric',
+                    'company_logo' => 'nullable|image|mimes:jpeg,png,jpg',
                 ]);
                 if ($validator->fails()) {
                     return response()->json(['errors' => $validator->errors()], 422);
@@ -119,6 +147,22 @@ class ClientController extends Controller{
                 $clientEdit->email = $request->email;
                 $clientEdit->contact_no = $request->contact_no;
                 $clientEdit->client_status = $request->has('client_status') && $request->client_status === 'on' ? 1 : 0;
+
+                $clientDIr = public_path('images/client_images');
+                if ($request->hasFile('company_logo')) {
+                    //$oldUserImagePath = public_path('images/' . $request->input('hidden_company_logo'));
+                    $oldUserImagePath = str_replace(url('/') . '/images/', '', $request->input('hidden_company_logo'));
+                    $oldUserImageFullPath = public_path('images/' . $oldUserImagePath);
+                    // Check if the old user photo is not from the default_user_images directory
+                    if (!str_contains($oldUserImageFullPath, 'default_user_images') && File::exists($oldUserImageFullPath)) {
+                        File::delete($oldUserImageFullPath);
+                    }                    
+                    Log::info('Files received: ' . $request->file('company_logo'));
+                    $image = $request->file('company_logo');
+                    $imageName = time() . '.' . $image->getClientOriginalExtension();
+                    $image->move($clientDIr, $imageName);
+                    $clientEdit->company_logo = 'client_images/' . $imageName;
+                }
                 $clientEdit->updated_on = now();
                 $clientEdit->updated_by = Auth::id();
                 $clientEdit->save();
@@ -131,7 +175,9 @@ class ClientController extends Controller{
     }
     function ViewClient($client_id){
         //$clientView = Client::findOrFail($client_id);
-        $clientView = Client::with('creator', 'updater')->findOrFail($client_id);
+        $decryptedId = Crypt::decrypt($client_id);  
+        $clientView = Client::with('creator', 'updater')->findOrFail($decryptedId);
+//        $clientView = Client::with('creator', 'updater')->findOrFail($client_id);
         return view('admin.clients.viewClients', compact('clientView'));
     }
     function DeleteClient(Request $request){
@@ -140,6 +186,14 @@ class ClientController extends Controller{
             try {
                 $decryptedId = Crypt::decrypt($id);
                 $client = Client::find($decryptedId);
+                $company_logo = $client['company_logo'];
+                if (strpos($company_logo, 'default_user_images') === false) {
+                    $file_path = public_path('images/' .$company_logo);                    
+                    if (file_exists($file_path)) {
+                        unlink($file_path);
+                    }
+                }
+
                 if ($client) {
                     $client->delete();
                 }

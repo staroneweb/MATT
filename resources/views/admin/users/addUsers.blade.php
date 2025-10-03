@@ -4,7 +4,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><a href="{{ route('user.users') }}">Users</a></li>
             <li class="breadcrumb-item active"><span>Add User</span></li>
@@ -32,7 +32,7 @@
                                                         <option value="{{ $activerole->role_id }}">{{ $activerole->role_name }}</option>
                                                     @endforeach
                                                 </select>
-                                                <span class="text-danger fs-12 font-600" id="RoleNameError">@error('role_id'){{$message}}@enderror</span>
+                                                <span class="text-danger fs-12 font-500" id="RoleNameError">@error('role_id'){{$message}}@enderror</span>
                                             </div>
                                         </div>
 
@@ -40,7 +40,7 @@
                                             <label class="col-sm-3 col-form-label fs-14" for="name">Name<span class="text-danger fs-14">*</span></label>
                                             <div class="col-sm-9">
                                                 <input type="text" class="form-control fs-14" id="name" name="name" />
-                                                <span class="text-danger fs-12 font-600" id="NameError">@error('name'){{$message}}@enderror</span>
+                                                <span class="text-danger fs-12 font-500" id="NameError">@error('name'){{$message}}@enderror</span>
                                             </div>
                                         </div>
 
@@ -48,7 +48,7 @@
                                             <label class="col-sm-3 col-form-label fs-14" for="email">Email<span class="text-danger fs-14">*</span></label>
                                             <div class="col-sm-9">
                                                 <input type="email" class="form-control fs-14" id="email" name="email" />
-                                                <span class="text-danger fs-12 font-600" id="EmailError">@error('email'){{$message}}@enderror</span>
+                                                <span class="text-danger fs-12 font-500" id="EmailError">@error('email'){{$message}}@enderror</span>
                                             </div>
                                         </div>
 
@@ -63,7 +63,7 @@
                                                     <input class="form-check-input" id="inlineRadio2" type="radio" name="gender" value="F">
                                                     <label class="form-check-label fs-14" for="inlineRadio2">Female</label>
                                                 </div>
-                                                <span class="text-danger fs-12 font-600" id="GenderError">@error('gender'){{$message}}@enderror</span>
+                                                <span class="text-danger fs-12 font-500" id="GenderError">@error('gender'){{$message}}@enderror</span>
                                             </div>
                                         </div>                                  
 

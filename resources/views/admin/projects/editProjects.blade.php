@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><a href="#">Project Management</a></li>
             <li class="breadcrumb-item"><a href="{{ route('project.projects') }}">Projects</a></li>
@@ -46,7 +46,7 @@
             <div class="col-md-12">
                 <div class="card mb-4">                
                     <div class="card-body white-bg {{ ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 'box-shadow' : '' }}">
-                        <form method="POST" action="{{ route('project.editProject', ['project_id' => $projectEdit->project_id]) }}" id="editProjectForm">
+                        <form method="POST" action="{{ route('project.editProject', ['project_id' => Crypt::encrypt($projectEdit->project_id) ]) }}" id="editProjectForm">
                         @csrf
                             <div class="row"> 
                                 <div class="col-md-6">   
@@ -60,7 +60,7 @@
                                                         <option value="{{ $activeclient->client_id }}" {{ $activeclient->client_id == $projectEdit->client_id ? 'selected' : '' }}>{{ $activeclient->client_name }}</option>
                                                     @endforeach
                                                 </select>
-                                                <span class="text-danger fs-12 font-600" id="ClientNameError">@error('client_id'){{$message}}@enderror</span>
+                                                <span class="text-danger fs-12" id="ClientNameError">@error('client_id'){{$message}}@enderror</span>
                                             </div>
                                         </div>
 
@@ -68,7 +68,7 @@
                                             <label class="col-sm-3 col-form-label fs-14" for="project_name">Project Name<span class="text-danger fs-14">*</span></label>
                                             <div class="col-sm-9">
                                                 <input type="text" class="form-control fs-14" id="project_name" name="project_name" value="{{ $projectEdit->project_name }}" />
-                                                <span class="text-danger fs-12 font-600" id="ProjectNameError">@error('project_name'){{$message}}@enderror</span>
+                                                <span class="text-danger fs-12" id="ProjectNameError">@error('project_name'){{$message}}@enderror</span>
                                             </div>
                                         </div>
 

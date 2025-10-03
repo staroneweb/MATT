@@ -47,7 +47,7 @@
                 <div class="card mb-4 white-bg {{ ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 'box-shadow' : '' }}">                
                 <div class="card-header bg-dark text-white">Project Assignment to {{ $getUserName->first()->name }} - <span class="teal-green ms-1">{{ "(".$getRoleName->first()->role_name.")" }}</span><span class="small ms-1"></span></div>
                     <div class="card-body">
-                        <form method="POST" action="{{ route('projects.ProjectAssign', ['user_id' => $user_id,'role_id' => $role_id]) }}" id="assignProjectForm">
+                        <form method="POST" action="{{ route('projects.ProjectAssign', ['user_id' => Crypt::encrypt($user_id),'role_id' => Crypt::encrypt($role_id)]) }}" id="assignProjectForm">
                         @csrf
                             <div class="row"> 
                                 <div class="col-md-6">   
@@ -61,7 +61,7 @@
                                                         <option value="{{ $activeProject->project_id }}">{{ $activeProject->project_name }}</option>
                                                     @endforeach
                                                 </select>
-                                                <span class="text-danger fs-12 font-600" id="ProjectNameError">@error('project_id'){{$message}}@enderror</span>
+                                                <span class="text-danger fs-12" id="ProjectNameError">@error('project_id'){{$message}}@enderror</span>
                                             </div>
                                             <div class="col-sm-2">
                                                 <div id="form_loader" class="form_loader" style="display: none;"></div>
@@ -75,8 +75,9 @@
                                                 <!--select class="form-select fs-14" name="project_module_id" id="project_module_id">
                                                     <option value="">Select Project Module</option>                                           
                                                 </select-->
-                                                <div class="project_module_id" id="project_module_id"></div>                                                
-                                                <span class="text-danger fs-12 font-600" id="ProjectModuleError">@error('project_module_id'){{$message}}@enderror</span>
+                                                <div class="project_module_id" id="project_module_id"></div>      
+                                                <br/><br/>                                          
+                                                <div class="text-danger fs-12" id="ProjectModuleError">@error('project_module_id'){{$message}}@enderror</div>
                                             </div>
                                         </div>                                  
                                     </div>

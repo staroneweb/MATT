@@ -24,4 +24,7 @@ class Execution extends Model{
     public function testcase() {
         return $this->belongsTo(Testcase::class, 'test_case_id', 'test_case_id');
     }
+    public function defects(){
+        return $this->hasMany(Defect::class, 'execution_id', 'execution_id');
+    }
 }

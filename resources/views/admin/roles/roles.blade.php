@@ -4,7 +4,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item active"><span>Roles</span></li>
         </ol>
@@ -18,7 +18,14 @@
             <form id="deleteRoleForm" method="POST" action="{{ route('role.deleteRole') }}">
             @csrf
                 <div class="card mb-4">                
-                    <div class="card-body">                        
+                    <div class="card-body">                           
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <span class="text-dark fs-16">Roles</span>
+                            </div>
+                            <div class="col-sm-6"></div>
+                        </div>   
+                        <hr/>                      
                         <div class="row">
                             <div class="col-sm-6">
                                 <div class="row">
@@ -157,7 +164,8 @@
                                         <td>
                                         <div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div>
                                             <span class="editAccess display-none">
-                                                <a href="{{ route('role.editRole',['role_id'=>$role->role_id]) }}" class="btn btn-info btn-sm text-white fs-12">                                
+                                                <!--a href="{{ route('role.editRole',['role_id'=> $role->role_id ]) }}" class="btn btn-info btn-sm text-white fs-12"-->  
+                                                <a href="{{ route('role.editRole',['role_id'=> Crypt::encrypt($role->role_id) ]) }}" class="btn btn-info btn-sm text-white fs-12">                              
                                                     <span class="nav-icon">
                                                         <i class="icon-md cil-pencil"></i>
                                                     </span>

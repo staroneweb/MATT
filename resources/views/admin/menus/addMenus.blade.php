@@ -10,7 +10,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Configuration</a></li>
             <li class="breadcrumb-item"><a href="#">Menu Settings</a></li>
             <li class="breadcrumb-item active"><a href="{{ route('menu.menus') }}">Menus</a></li>
             <li class="breadcrumb-item active"><span>{{ $menu_mode }}</span></li>
@@ -23,9 +23,9 @@
         <div class="row">
             <div class="col-md-12">
                 @if ($mode === 'edit')
-                    <form id="editMenuForm" method="POST" action="{{ route('menu.editMenu',['menu_label_id'=>$menu_label_id]) }}">
+                    <form id="editMenuForm" method="POST" action="{{ route('menu.editMenu',['menu_label_id'=>Crypt::encrypt($menu_label_id)]) }}">
                 @else
-                    <form id="addMenuForm" method="POST" action="{{ route('menu.addMenu',['menu_label_id'=>$menu_label_id]) }}">
+                    <form id="addMenuForm" method="POST" action="{{ route('menu.addMenu',['menu_label_id'=>Crypt::encrypt($menu_label_id)]) }}">
                 @endif                
                 @csrf
                     <div class="row">

@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a>
             <li class="breadcrumb-item"><span>Testcase Management</span></li>
             <li class="breadcrumb-item"><a href="{{ route('testcase.testcases') }}">Testcases</a></li>
@@ -56,7 +56,7 @@
                     </div>
 
                     <div class="card-body p-2">
-                        <form method="POST" action="{{ route('testcase.editTestcase',['test_case_id'=>$testcaseEdit->test_case_id]) }}" id="editTestCaseForm" enctype="multipart/form-data">
+                        <form method="POST" action="{{ route('testcase.editTestcase',['test_case_id'=>Crypt::encrypt($testcaseEdit->test_case_id)]) }}" id="editTestCaseForm" enctype="multipart/form-data">
                         @csrf
                             <div class="row"> 
                                 <div class="col-md-6">                                                   
@@ -158,7 +158,7 @@
                                         <label class="col-sm-4 col-form-label fs-14" for="testcase_expected_result">Expected Result<span class="text-danger fs-14">*</span></label>
                                         <div class="col-sm-8">
                                             <input type="text" class="form-control fs-14" id="testcase_expected_result" name="testcase_expected_result" value="{{ $testcaseEdit->testcase_expected_result }}"/>
-                                            <span class="text-danger fs-12" id="TestCaseExpResError">@error('testcase_expected_result	'){{$message}}@enderror</span>
+                                            <span class="text-danger fs-12" id="TestCaseExpResError">@error('testcase_expected_result'){{$message}}@enderror</span>
                                         </div>
                                     </div>                               
 
@@ -252,13 +252,13 @@
                                                 <div class="row row-cols-md-3 g-2">               
                                                     @foreach ($testcaseEdit->attachments as $attachment)
                                                     <div class="col"> 
-                                                        <div class="card card-border">
+                                                        <div class="card">
                                                             <input type="hidden" name="hidden_attachments[]" id="hidden_attachments" value="{{ asset('images/'.$attachment->testcase_attachment) }}" />
                                                             @php
                                                                 $width = ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 350 : 310;
                                                             @endphp
                                                             <img src="{{ asset('images/'.$attachment->testcase_attachment) }}" height="180" width="{{ $width }}"
-                                                             class="m-5px"/>
+                                                             class="card-img-top"/>
                                                             <!--div class="card-body">
                                                                 <h6 class="card-title text-muted">{{ basename($attachment->testcase_attachment);
                                                                 }}</h6>
@@ -272,7 +272,7 @@
                                                                         </small>
                                                                     </div>
                                                                     <div class="col-3 text-end">
-                                                                        <a href="{{ route('testcase.deleteAttachmentId',['testcase_attachment_id'=>$attachment->testcase_attachment_id]) }}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Delete Attachment"><i class="fa fa-trash text-danger fs-12"></i></a>                          
+                                                                        <a href="{{ route('testcase.deleteAttachmentId',['testcase_attachment_id'=>Crypt::encrypt($attachment->testcase_attachment_id)]) }}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Delete Attachment"><i class="fa fa-trash text-danger fs-12"></i></a>                          
                                                                     </div>
                                                                 </div>                           
                                                             </div>

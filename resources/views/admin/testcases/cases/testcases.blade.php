@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><span>Testcase Management</span></li>
             <li class="breadcrumb-item active"><span>Testcases</span></li>
@@ -45,12 +45,19 @@
         <form id="deleteTestcases" method="POST" action="{{ route('testcases.DelTestcases') }}">
         @csrf
         <div class="card mb-4 white-bg {{ ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 'box-shadow' : '' }}">                
-            <div class="card-body">   
+            <div class="card-body">  
+                <div class="row">
+                    <div class="col-sm-6">
+                        <span class="text-dark fs-16">Testcases</span>
+                    </div>
+                    <div class="col-sm-6"></div>
+                </div>   
+                <hr/> 
                 <div class="row">
                     <div class="col-sm-6">
                         <div class="row">
                             <!--div class="col-6"></div-->
-                            <div class="col-5 lh-2">
+                            <div class="col-4 lh-2">
                                 <div class="tg-text text-secondary fs-12 font-600 lh totalTestcases">Total Record(s) : <span class="badge badge-sm fs-10 tg-badge ms-auto">{{ $totalTestcases }}</span></div>
                             </div>
                             <div class="col-6">
@@ -62,7 +69,7 @@
                     </div>
                     <div class="col-sm-6">
                         <div class="row mb-1">
-                            <div class="col-sm-7 text-end">
+                            <div class="col-sm-6 text-end">
                                 <div class="btn-group" role="group">                                    
                                     @foreach($testcasePriprities as $priorities)
                                         @php
@@ -86,11 +93,11 @@
                                 <div class="filter_loader spinner-border spinner-border-sm ms-2" role="status" style="display: none;"></div>
                             </div>
                             
-                            <div class="col-sm-5">
+                            <div class="col-sm-6 ps-0">
                                 <div class="text-end">
                                 <div class="spinner-border text-blue access-spinner me-5" role="status"></div>
                                     <span class="addAccess display-none">
-                                        <a class="btn btn-success btn-sm text-white fs-13 mx-2 add_btn" href="{{ route('testcase.addTestcase') }}">                                
+                                        <a class="btn btn-success btn-sm text-white fs-13 mx-0 add_btn" href="{{ route('testcase.addTestcase') }}">                                
                                             <span class="nav-icon">
                                                 <i class="fa fa-plus"></i>
                                             </span>Add Testcase
@@ -104,6 +111,43 @@
                                             </span>
                                         </button>
                                     </span>
+
+                                    <div class="spinner-border text-blue access-spinner me-5" role="status"></div>
+                                    <span class="addAccess display-none">
+                                        <!--button type="button" id="download_format" class="btn btn-primary btn-sm text-white fs-13" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Download Testcase Excel Format" onclick="DownloadFormat()">
+                                            <span class="nav-icon">
+                                                <i class="fa fa-download"></i>
+                                            </span>
+                                        </button-->
+
+                                        <a href="{{ asset('excel_formats/Testcase_format.xlsx') }}" 
+                                        class="btn btn-primary btn-sm text-white fs-13" 
+                                        data-coreui-toggle="tooltip" 
+                                        data-coreui-placement="top" 
+                                        data-coreui-original-title="Download Testcase Excel Format" 
+                                        download>
+                                            <span class="nav-icon">
+                                                <i class="fa fa-download"></i>
+                                            </span>
+                                        </a>
+
+                                        <a data-coreui-toggle="tooltip" id="import" data-coreui-placement="top" data-coreui-original-title="Import Testcase" class="cursor-pointer testcase_import_view btn tg-badge btn-sm text-white fs-13" >
+                                            <i class="fa fa-upload clip-cls text-white" ></i>
+                                        </a>
+
+                                        <a data-coreui-toggle="tooltip" id="import" data-coreui-placement="top" data-coreui-original-title="Export All Testcase" class="cursor-pointer btn btn-secondary btn-sm text-white fs-13" onclick="downloadTestcases()">
+                                            <i class="fa fa-file-excel text-white"></i>
+                                        </a>
+                                        <div class="spinner-border spinner-border-sm mt-2 export_spinner_tc" role="status"></div>
+
+                                        
+                                        <!--button type="button"  class="" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="">
+                                            <span class="nav-icon">
+                                                <i class="fa fa-upload"></i>
+                                            </span>
+                                        </button-->
+                                    </span>
+
                                 </div>
                             </div>
                         </div>
@@ -134,6 +178,8 @@
                         </div>
                     </div>
                 </div>
+
+                <!--span class="text-danger fs-12" id="TCImportError">@error('tc_import'){{$message}}@enderror</span-->
 
                 <div class="table-responsive">
                     <table class="table border" border="1">
@@ -190,10 +236,13 @@
                                             <!--tr class="align-middle {{ ($role === 'Project Manager' || $role === 'Project manager' || $role === 'project Manager' || $role === 'project manager') ? $tr_cls : '' }}"-->
                                             <tr class="align-middle {{ ($role !== 'Developer' || $role !== 'developer') ? $tr_cls : '' }}">
                                                 <td class="text-center">
-                                                    <input class="form-check-input no-radius select-item" type="checkbox" name="test_case_ids[]" value="{{ Crypt::encrypt($t_case->test_case_id) }}"><label class="form-check-label" for="flexCheckDefault"></label>
+                                                    <input class="form-check-input no-radius select-item" type="checkbox" name="test_case_ids[]" value="{{ Crypt::encrypt($t_case->test_case_id) }}"><label class="form-check-label" for="flexCheckDefault"></label><br/>
+                                                    @if($t_case->insert_mode == 'E')
+                                                        <img class="" src="{{ asset('images/icons/xls-file.png') }}" height="20" width="20" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Excel import data" />
+                                                    @endif
                                                 </td>
                                                 <td class="fs-12">
-                                                    <a href="{{ route('testcase.viewTestcase',['test_case_id'=>$t_case->test_case_id]) }}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Testcase"><span class="dotted-underline">{{ $t_case->testcase_number }}</span></a>
+                                                    <a href="{{ route('testcase.viewTestcase',['test_case_id'=>Crypt::encrypt($t_case->test_case_id)]) }}" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="View Testcase"><span class="dotted-underline">{{ $t_case->testcase_number }}</span></a>
                                                     @if($role !== 'Developer' || $role !== 'developer' ) 
                                                         @if($date2 != '' && $date2 != null)
                                                             @if($date1 > $date2)
@@ -258,14 +307,27 @@
                                                     </div>
                                                 </td>
                                                 <td>
-                                                    <div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div>
-                                                    <span class="editAccess display-none">
-                                                        <a href="{{ route('testcase.editTestcase',['test_case_id'=>$t_case->test_case_id]) }}" class="btn btn-info btn-sm text-white fs-12">                                
-                                                            <span class="nav-icon">
-                                                                <i class="icon-md cil-pencil"></i>
-                                                            </span>
-                                                        </a>     
-                                                    </span>                                       
+                                                    @if ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin' && $role !== 'ADMINISTRATOR' && $role !== 'ADMIN')
+                                                        @if($t_case->testcase_status!=='Closed' &&$t_case->testcase_status!=='closed' && $t_case->testcase_status!=='CLOSED')
+                                                            <div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div>
+                                                            <span class="editAccess display-none">
+                                                                <a href="{{ route('testcase.editTestcase',['test_case_id'=>Crypt::encrypt($t_case->test_case_id)]) }}" class="btn btn-info btn-sm text-white fs-12">                                
+                                                                    <span class="nav-icon">
+                                                                        <i class="icon-md cil-pencil"></i>
+                                                                    </span>
+                                                                </a>     
+                                                            </span> 
+                                                        @endif
+                                                    @else
+                                                        <div class="spinner-border text-skyblue access-spinner me-5 text-center" role="status"></div>
+                                                        <span class="editAccess display-none">
+                                                            <a href="{{ route('testcase.editTestcase',['test_case_id'=>Crypt::encrypt($t_case->test_case_id)]) }}" class="btn btn-info btn-sm text-white fs-12">                                
+                                                                <span class="nav-icon">
+                                                                    <i class="icon-md cil-pencil"></i>
+                                                                </span>
+                                                            </a>     
+                                                        </span>
+                                                    @endif                                      
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -326,4 +388,45 @@
     </div>
 </div>
 
+
+<div class="modal fade" id="viewTCImportModal" tabindex="-1" aria-labelledby="viewTCImportModalLabel" aria-hidden="true">
+    <form method="POST" id="TcImportForm" action="{{ route('testcase.importData') }}">
+    @csrf
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content position-relative">
+                <!-- Loader Overlay -->
+                <div class="loader-overlay display-none" id="modalLoaderTC">
+                    <div class="loader-content">
+                        <span class="spinner-border load-border spinner-border-sm text-dark" role="status" aria-hidden="true"></span>
+                        <span class="ms-2 text-dark fs-12">Saving Data...</span>
+                    </div>
+                </div>
+                <!-- Loader Overlay ends -->
+                <div class="modal-header bg-dark text-white p-2">
+                    <h5 class="modal-title fs-14" id="viewTCImportModalLabel">Import Testcase Data</h5>
+                    <button type="button" class="btn-close fs-12 text-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body"> 
+                    <div class="">
+                        <div class="mb-3">
+                            <label class="form-label fs-12" for="formFileSm">Upload Excel File<span class="text-danger fs-14">*</span></label>
+                            <input class="form-control form-control-sm" name="importTC" id="formFileSm" type="file">
+                            <span class="text-danger fs-12" id="TCImportError">@error('tc_import'){{$message}}@enderror</span>
+                        </div>
+                    </div>                 
+                </div>
+                <div class="modal-footer">
+                    <div class="row">
+                        <div id="loader" class="spinner_loader display-none">
+                            <span class="spinner float-start col-3"></span>
+                            <span class="col-9 ms-2 fs-14 align-top">Saving...</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-secondary" type="button" data-coreui-dismiss="modal">Close</button>
+                    <button class="btn btn-sm btn-dark savebtn" type="submit">Save</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
 @endsection

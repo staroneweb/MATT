@@ -1,5 +1,6 @@
 <?php
 
+
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\LoginController;
@@ -16,6 +17,17 @@ use App\Http\Controllers\TestCaseController;
 use App\Http\Controllers\DefectController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProjectAssignmentController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ChartController;
+
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\DefectExport;
+use App\Exports\ExecutionReportExport;
+use App\Exports\TestcaseExport;
+use App\Exports\TestcaseReportExport;
+use App\Exports\DefectReportExport;
+
+use Illuminate\Http\Request;
 
 /*
 |--------------------------------------------------------------------------
@@ -51,6 +63,7 @@ Route::middleware(['guest','PreventBackHistory'])->group(function () {
     })->name('login');
 
     Route::post('admin/authenticate', [LoginController::class, 'Authenticate'])->name('admin.authenticate');
+    Route::match(['get', 'post'], 'forgotPassword',[UserController::class,'ForgotPassword'])->name('forgotPassword');
 });
 
 Route::middleware(['auth.user','check.route.exists','PreventBackHistory'])->group(function () {
@@ -67,7 +80,8 @@ Route::middleware(['auth.user','check.route.exists','PreventBackHistory'])->grou
           
     Route::get('/logout',[LoginController::class,'Logout'])->name('logout');
     Route::get('/dashboard',[DashboardController::class,'Dashboard'])->name('dashboard');
-    Route::get('/home',[HomeController::class,'index'])->name('home');
+//    Route::get('/home',[HomeController::class,'index'])->name('home');
+    Route::match(['get', 'post'], '/home',[HomeController::class,'index'])->name('home');
     Route::post('admin/localStorageUpdate',[LoginController::class,'UpdateLocalData'])->name('admin.localStorageUpdate'); // commented bcz know idea from where and when it is called //
 
     // ROLE ROUTES //
@@ -82,8 +96,9 @@ Route::middleware(['auth.user','check.route.exists','PreventBackHistory'])->grou
     //Route::get('user/users',[UserController::class,'Users'])->name('user.users');
     Route::match(['get', 'post'], 'user/users',[UserController::class,'Users'])->name('user.users');
     Route::match(['get', 'post'], 'user/addUser', [UserController::class, 'AddUser'])->name('user.addUser');
-    Route::match(['get', 'post'], 'user/editUser/{user_id}',[UserController::class,'EditUser'])->name('user.editUser');
-    Route::match(['get', 'post'], 'user/viewUser/{user_id}',[UserController::class,'ViewUser'])->name('user.viewUser');
+    Route::match(['get', 'post'], 'user/editProfile/{user_id}',[UserController::class,'EditUser'])->name('user.editProfile');
+    Route::match(['get', 'post'], 'user/viewProfile/{user_id}',[UserController::class,'ViewUser'])->name('user.viewProfile');
+    Route::match(['get', 'post'], 'changePassword/{user_id}',[UserController::class,'changePassword'])->name('changePassword');
     Route::post('user/deleteUser',[UserController::class,'DeleteUser'])->name('user.deleteUser');
     Route::post('user/notificationSign', [UserController::class,'NotificationSign'])->name('user.notificationSign');
     Route::post('user/seenNotification', [UserController::class,'SeenNotification'])->name('user.seenNotification');
@@ -119,7 +134,7 @@ Route::middleware(['auth.user','check.route.exists','PreventBackHistory'])->grou
     //Route::post('menu/check-permission', [MenusController::class, 'checkPermission'])->name('menu.check-permission');
     
     // SUBMENU ROUTES //
-    Route::get('submenu/submenus',[MenusController::class,'Submenus'])->name('submenu.submenus');
+    Route::get('/submenu/submenus',[MenusController::class,'Submenus'])->name('submenu.submenus');
     Route::match(['get', 'post'], 'submenu/addSubMenu/{menu_id}', [MenusController::class, 'AddSubMenu'])->name('submenu.addSubMenu');
     Route::match(['get', 'post'], 'submenu/editSubMenu/{menu_id}', [MenusController::class, 'EditSubMenu'])->name('submenu.editSubMenu');
     Route::post('submenu/deleteSubMenu',[MenusController::class,'DeleteSubMenu'])->name('submenu.deleteSubMenu');
@@ -148,7 +163,7 @@ Route::middleware(['auth.user','check.route.exists','PreventBackHistory'])->grou
 
     //Route::post('roles/getProjDevelopers', [RoleController::class,'GetProjectDevelopers'])->name('roles.getProjDevelopers');
     //Route::post('roles/getProjTesters', [RoleController::class,'GetProjectTesters'])->name('roles.getProjTesters');
-    Route::post('roles/getProjUsers',[RoleController::class,'GetProjectUsers'])->name('roles.getProjUsers');;
+    Route::post('roles/getProjUsers',[RoleController::class,'GetProjectUsers'])->name('roles.getProjUsers');
     Route::match(['get', 'post'], 'projects/assignProject', [ProjectAssignmentController::class,'ListAssignedProject'])->name('projects.assignProject');
     Route::match(['get', 'post'], 'projects/assignProjectToUser', [ProjectAssignmentController::class,'AssigneProject'])->name('projects.assignProjectToUser');
     //Route::match(['get', 'post'], 'projects/assignProject',[ProjectAssignmentController::class,'AssignProject'])->name('projects.assignProject');
@@ -205,7 +220,8 @@ Route::middleware(['auth.user','check.route.exists','PreventBackHistory'])->grou
     Route::match(['get', 'post'], 'execution/deleteExecAttachmentId/{execution_attachment_id}', [ExecutionController::class,'DeleteExecutionAttachmentByID'])->name('execution.deleteExecAttachmentId');
     Route::match(['get', 'post'], 'execution/saveExecutionComment', [ExecutionController::class, 'saveExecutionComment'])->name('execution.saveExecutionComment');
     Route::post('execution/deleteexecutioncomment', [ExecutionController::class, 'DeleteCExecomment'])->name('execution.deleteexecutioncomment');
-    Route::match(['get', 'post'], 'execution/viewExecution/{execution_id}/{test_case_id}', [ExecutionController::class,'ViewExecution'])->name('execution.viewExecution');
+    Route::match(['get', 'post'], 'execution/viewExecution/{execution_id}/{test_case_id}', [ExecutionController::class,'ViewExecutionDetails'])->name('execution.viewExecution');
+    
     
     // status //
     //Route::get('execution/execution_status', [ExecutionController::class, 'Execution_status'])->name('execution.execution_status');
@@ -227,6 +243,7 @@ Route::middleware(['auth.user','check.route.exists','PreventBackHistory'])->grou
     Route::match(['get', 'post'], 'defect/addDefectPriority', [DefectController::class,'AddDefectPriority'])->name('defect.addDefectPriority');
     Route::match(['get', 'post'], 'defect/editDefectPriority/{defect_pri_id}', [DefectController::class,'EditDefectPriority'])->name('defect.editDefectPriority');
     Route::post('defect/deleteDefectPriority', [DefectController::class,'DefectPriorityDelete'])->name('defect.deleteDefectPriority');
+    Route::match(['get', 'post'], 'defect/assignDeveloperDefect', [DefectController::class, 'DefectDeveloperAssign'])->name('defect.assignDeveloperDefect');
     
     // severity //
     //Route::get('defect/defect_severity', [DefectController::class, 'Defect_severities'])->name('defect.defect_severity');
@@ -234,6 +251,7 @@ Route::middleware(['auth.user','check.route.exists','PreventBackHistory'])->grou
     Route::match(['get', 'post'], 'defect/addDefectSeverity', [DefectController::class,'AddDefectSeverity'])->name('defect.addDefectSeverity');
     Route::match(['get', 'post'], 'defect/editDefectSeverity/{defect_sev_id}', [DefectController::class,'EditDefectSeverity'])->name('defect.editDefectSeverity');
     Route::post('defect/deleteDefectSeverity', [DefectController::class,'DefectSeverityDelete'])->name('defect.deleteDefectSeverity');
+    
 
     // status //
     //Route::get('defect/defect_status', [DefectController::class, 'Defect_status'])->name('defect.defect_status');
@@ -248,10 +266,96 @@ Route::middleware(['auth.user','check.route.exists','PreventBackHistory'])->grou
     Route::match(['get', 'post'], 'defect/editDefectType/{defect_type_id}', [DefectController::class,'EditDefectType'])->name('defect.editDefectType');
     Route::post('defect/deleteDefectType', [DefectController::class,'DefectTypeDelete'])->name('defect.deleteDefectType');
     
+    // defects //
+    Route::match(['get', 'post'], 'defect/defects', [DefectController::class, 'Defects'])->name('defect.defects');
+    Route::match(['get', 'post'], 'defect/addDefects/{execution_id}', [DefectController::class,'AddDefect'])->name('defect.addDefects');
+    Route::match(['get', 'post'], 'defect/editDefects/{defect_id}/{execution_id}', [DefectController::class,'EditDefect'])->name('defect.editDefects');
+    Route::post('defect/deldefects', [DefectController::class,'DefectDelete'])->name('defect.deldefects');
+    Route::match(['get', 'post'], 'defect/viewDefect/{defect_id}/{execution_id}', [DefectController::class, 'ViewDefectDetails'])->name('defect.viewDefect');
+    Route::match(['get','post'], 'defect/defect_assignment', [DefectController::class, 'Defect_Assign'])->name('defect.defect_assignment');
+    Route::post('defect/markreviewedDefect/{defect_id}',[DefectController::class,'MarkReviewedDefect'])->name('defect.markreviewedDefect');
+    Route::match(['get','post'], 'defect/assignDefectToDev', [DefectController::class, 'AssignDefect'])->name('defect.assignDefectToDev');
+    Route::match(['get','post'], 'defect/ChangeDefectStatus', [DefectController::class, 'DefectStatusUpdate'])->name('defect.ChangeDefectStatus');
+    Route::post('defect/notresolvedDefect',[DefectController::class,'NotResolvedDefect'])->name('defect.notResolvedDefect');
+    Route::post('defect/notresolvedDefectsList',[DefectController::class,'NotResolvedDefectList'])->name('defect.NotResolvedDefects');
     
     Route::post('admin/updateSession',[LoginController::class,'UpdateSession'])->name('admin.update.session');
     Route::get('/getSessionData', [LoginController::class, 'getSessionData'])->name('getSessionData');
-
     Route::get('/notifications', [UserController::class, 'projectAssignmentNotifications'])->name('notifications');
+    Route::match(['get', 'post'], '/board',[HomeController::class,'Board'])->name('board');
 
+    // PROJECT MANAGER DEFECT CARD VIEW - EXPORT DATA //
+    Route::post('board/exportDefectExcel', function (Request $request) {
+        $resolveFromDate = $request->input('resolve_from_date');
+        $resolveToDate = $request->input('resolve_to_date');
+        return Excel::download(new DefectExport($resolveFromDate, $resolveToDate), 'bug_issues.xlsx');
+    })->name('export.defect_pm.excel')->withoutMiddleware(['PreventBackHistory']);
+
+    Route::post('testcase/importData',[TestCaseController::class,'SaveImportTCData'])->name('testcase.importData');
+
+    // All Users Testcases - EXPORT DATA //
+    Route::post('testcase/exportTestcaseExcel', function () {
+        //$resolveFromDate = $request->input('resolve_from_date');
+        //$resolveToDate = $request->input('resolve_to_date');
+        return Excel::download(new TestcaseExport, 'testcases.xlsx');
+    })->name('export.tesecase_excel.excel')->withoutMiddleware(['PreventBackHistory']);
+    
+
+    // R E P O R T S //
+    Route::match(['get', 'post'], 'report/testcaseReport',[ReportController::class,'TestcaseReport'])->name('report.testcase_report');
+    Route::match(['get', 'post'], 'report/executionReport',[ReportController::class,'ExecutionReport'])->name('report.execution_report');
+    Route::match(['get', 'post'], 'report/defectReport',[ReportController::class,'DefectReport'])->name('report.defect_report');
+
+
+    // T E S T C A S E - E X P O R T D A T A //
+    Route::post('report/exportTestcaseExcel', function (Request $request) {
+        $date = now()->format('d-m-Y_H-i-s');
+        $keyword = $request->input('keyword');
+        $testcase_number = $request->input('testcase_number');
+        $testcase_category = $request->input('testcase_category');
+        $testcase_priority = $request->input('testcase_priority');
+        $testcase_status = $request->input('testcase_status');
+        $createFromDate = $request->input('created_date_from');
+        $createToDate = $request->input('created_date_to');
+        //\Log::info('Export Request Data', $request->all());
+        return Excel::download(new TestcaseReportExport($keyword,$testcase_number,$testcase_category,$testcase_priority,$testcase_status,$createFromDate, $createToDate), 'testcase_export.xlsx');
+    })->name('export.export_tc.excel')->withoutMiddleware(['PreventBackHistory']);
+
+    // E X E C U T I O N - E X P O R T D A T A //
+    Route::post('report/exportExecutionExcel', function (Request $request) {
+        $exe_created_date_from = $request->input('exe_created_date_from');
+        $exe_created_date_to = $request->input('exe_created_date_to');
+        $execution_status = $request->input('execution_status');
+        return Excel::download(new ExecutionReportExport($exe_created_date_from,$exe_created_date_to,$execution_status),'execution_export.xlsx');
+    })->name('export.export_exe.excel')->withoutMiddleware(['PreventBackHistory']);
+
+    // D E F E C T - E X P O R T D A T A //
+    Route::post('report/exportDefectExcel', function (Request $request) {
+        $keyword = $request->input('keyword');
+        $testcase_number = $request->input('testcase_number');
+        $defect_priority = $request->input('defect_priority');
+        $defect_severity = $request->input('defect_severity');
+        $defect_status = $request->input('defect_status');
+        $defect_type = $request->input('defect_type');
+        $defect_created_date_from = $request->input('defect_created_date_from');
+        $defect_created_date_to = $request->input('defect_created_date_to');
+        //\Log::info('Export Request Data', $request->all());
+        return Excel::download(new DefectReportExport($keyword,$testcase_number,$defect_priority,$defect_severity,$defect_status,$defect_type,$defect_created_date_from, $defect_created_date_to), 'defect_export.xlsx');
+    })->name('export.export_def.excel')->withoutMiddleware(['PreventBackHistory']);
+
+    // C L I E N T - P D F  R E P O R T //
+    Route::match(['get', 'post'], 'report/client_report',[ReportController::class,'ClientReprot'])->name('report.client_report');
+    Route::post('report/exportClientRepPDF', [ReportController::class, 'exportPDFClientRep'])->name('export.client_rep.pdf');
+    //
+
+    Route::match(['get', 'post'], 'report/summerized_report',[ReportController::class,'SummerizedReprot'])->name('report.summerized_report'); 
+    Route::post('report/exportSummerizedRepPDF', [ReportController::class, 'exportPDFSummerizedRep'])->name('export.summerized_rep.pdf');
+
+    Route::get('export/ExportClientReport', [ReportController::class, 'exportClientReportPDF'])->name('export.report.client_report');
+    // C H A R T - R O U T E S //
+    
+    Route::match(['get', 'post'], 'chart/project',[ChartController::class,'ProjectChart'])->name('chart.project');
+    Route::match(['get', 'post'], 'chart/project_module',[ChartController::class,'ProjectModuleChart'])->name('chart.project_module');
+
+    Route::match(['get', 'post'], 'charts',[ChartController::class,'Charts'])->name('charts');
 }); 

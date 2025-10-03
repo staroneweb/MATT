@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 // models //
 use App\Models\Menulabel;
@@ -19,6 +20,10 @@ use App\Models\Testcase_category;
 use App\Models\Testcase_priority;
 //use App\Models\Execution_status;
 use App\Models\Testcase_status;
+
+use App\Models\Execution;
+use App\Models\Defect;
+use App\Models\Defect_type;
 use App\Models\Defect_priority;
 use App\Models\Defect_severity;
 use App\Models\Defect_status;
@@ -51,6 +56,8 @@ class CommonViewServiceProvider extends ServiceProvider
         $project_count = Project::count();
         $project_module_count = ProjectModule::count();
         $testcase_count = Testcase::count();        
+        $execution_count = Execution::count();
+        $defect_count = Defect::count();
         $testcase_category_count = Testcase_category::count();
         $testcase_priority_count = Testcase_priority::count();
         //$execution_status_count = Execution_status::count();
@@ -58,6 +65,7 @@ class CommonViewServiceProvider extends ServiceProvider
         $defect_priority_count = Defect_priority::count();
         $defect_severity_count = Defect_severity::count();
         $defect_status_count = Defect_status::count();
+        $defect_type_count = Defect_type::count();
 
         // Fetch session //
         View::composer('*', function ($view) {
@@ -68,7 +76,7 @@ class CommonViewServiceProvider extends ServiceProvider
                 $session_role_id = $user->role->role_id;
                 $sess_user_id = $user->user_id;
                 // Fetch projects based on the user's role
-                if ($role === 'Administrator') {
+                if ($role === 'Administrator' || $role === 'administrator' || $role === 'Admin' || $role === 'admin' || $role === 'Project Manager' || $role === 'project manager' || $role === 'PROJECT MANAGER') {
                     $globalProjects = Project::all();
 
                     $proj_ass_notification = ProjectAssignment::query()->where('notification_seen',0)->join('users', 'users.user_id', '=', 'project_assignment.user_id')->join('roles', 'roles.role_id', '=', 'project_assignment.role_id')->join('projects', 'projects.project_id', '=', 'project_assignment.project_id')->join('project_modules', 'project_modules.project_module_id', '=', 'project_assignment.project_module_id')
@@ -79,9 +87,25 @@ class CommonViewServiceProvider extends ServiceProvider
                         'projects.project_name as project_name',
                         'project_modules.module_name as module_name'
                     )->get();
+
+//                    $online_users = User::where('login_status',1)->get();
+                    $online_users = User::where('login_status',1)->with('role')->get();
                 } else {
                     //$projects = Project::where('assigned_to', $user->id)->get();
-                    $globalProjects = Project::all();
+                    //$globalProjects = Project::all();
+//                    $globalProjects = ProjectAssignment::query()->where('project_assignment.role_id', $session_role_id)->join('projects', 'projects.project_id', '=', 'project_assignment.project_id')->where('project_assignment.user_id', $sess_user_id)->groupBy('projects.project_name')->get();
+
+                    $globalProjects = ProjectAssignment::query()
+                    ->select(
+                        'projects.project_name',
+                        'projects.project_id',
+                        DB::raw('COUNT(project_assignment.project_assignment_id) as assignment_count')
+                    )
+                    ->where('project_assignment.role_id', $session_role_id)
+                    ->join('projects', 'projects.project_id', '=', 'project_assignment.project_id')
+                    ->where('project_assignment.user_id', $sess_user_id)
+                    ->groupBy('projects.project_name','projects.project_id')
+                    ->get();
 
                     $proj_ass_notification = ProjectAssignment::query()->where('project_assignment.role_id', $session_role_id)->where('project_assignment.user_id', $sess_user_id)->where('notification_seen',0)->join('users', 'users.user_id', '=', 'project_assignment.user_id')->join('roles', 'roles.role_id', '=', 'project_assignment.role_id')->join('projects', 'projects.project_id', '=', 'project_assignment.project_id')->join('project_modules', 'project_modules.project_module_id', '=', 'project_assignment.project_module_id')
                     ->select(
@@ -91,6 +115,7 @@ class CommonViewServiceProvider extends ServiceProvider
                         'projects.project_name as project_name',
                         'project_modules.module_name as module_name'
                     )->get();
+                    $online_users = '';
                 }
                 $rolePermissions = RolePermission::where('role_id', $session_role_id)->get();
                 session(['user_rolePermissions' => $rolePermissions]);
@@ -108,7 +133,8 @@ class CommonViewServiceProvider extends ServiceProvider
                     ->with('menusWithSubmenuPermissions', $menusWithSubmenuPermissions)
                     ->with('submenuPermissions', $submenuPermissions);
                     // for notification //          
-                $view->with('proj_ass_notification', $proj_ass_notification);                
+                $view->with('proj_ass_notification', $proj_ass_notification);   
+                $view->with('online_users', $online_users);             
             } else { 
                 //$view->with('role', null)->with('projects', collect());
                 $view->with('role', null)
@@ -117,6 +143,7 @@ class CommonViewServiceProvider extends ServiceProvider
                     ->with('menusWithSubmenuPermissions', [])
                     ->with('submenuPermissions', []);                    
                 //$view->with('proj_ass_notification', []);
+                $view->with('online_users', []);
             }
         });
 
@@ -139,6 +166,9 @@ class CommonViewServiceProvider extends ServiceProvider
         View::share('testcase_status_count', $testcase_status_count);
         View::share('defect_priority_count', $defect_priority_count);
         View::share('defect_severity_count', $defect_severity_count);
-        View::share('defect_status_count', $defect_status_count);        
+        View::share('defect_status_count', $defect_status_count); 
+        View::share('execution_count', $execution_count); 
+        View::share('defect_count', $defect_count); 
+        View::share('defect_type_count', $defect_type_count);        
     }
 }

@@ -22,4 +22,7 @@ class Project extends Model
     public function updater(){
         return $this->belongsTo(User::class, 'updated_by', 'user_id');
     }
+    public function defects() {
+        return $this->hasMany(Defect::class);
+    }
 }

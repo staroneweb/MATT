@@ -104,7 +104,7 @@ class ProjectModuleController extends Controller{
                 }
             }
         }])->paginate(1);*/
-        $project_modules = $query->with(['modules' => function($query) use ($request) {
+        /*$project_modules = $query->with(['modules' => function($query) use ($request) {
             if ($request->has('project_module_search_data')) {
                 $search = $request->project_module_search_data;
                 // Only filter modules if the search term is not a project name
@@ -119,14 +119,44 @@ class ProjectModuleController extends Controller{
             }
         },
         'creator', // Eager load project creator
-    'updater', // Eager load project updater
-    'modules.creator', // Eager load module creator
-    'modules.updater'  ])->paginate(10);
+        'updater', // Eager load project updater
+        'modules.creator', // Eager load module creator
+        'modules.updater'])->paginate(3);
+        */
+
+        $project_modules = $query->with(['modules' => function($query) use ($request) {
+                if ($request->has('project_module_search_data')) {
+                    $search = $request->project_module_search_data;
+                    if (!Project::where('project_name', 'like', '%' . $search . '%')->exists()) {
+                        $query->where('module_name', 'like', '%' . $search . '%')
+                            ->orWhere('module_desc', 'like', '%' . $search . '%')
+                            ->orWhereHas('creator', function ($query) use ($search) {
+                                $query->where('name', 'like', '%' . $search . '%');
+                            })
+                            ->orWhereHas('updater', function ($query) use ($search) {
+                                $query->where('name', 'like', '%' . $search . '%');
+                            });
+                    }
+                }
+            },
+            'creator',
+            'updater',
+            'modules.creator',
+            'modules.updater'
+        ])->paginate(3);
 
         $totalProjectModules = $project_modules->total();
         if ($request->ajax()) {
-            $project_modules->getCollection()->transform(function ($project_module) {
+            /*$project_modules->getCollection()->transform(function ($project_module) {
                 $project_module->encrypted_id = Crypt::encrypt($project_module->project_module_id);
+                return $project_module;
+            });*/
+            $project_modules->getCollection()->transform(function ($project_module) {
+                $project_module->encrypted_id = Crypt::encrypt($project_module->project_id); 
+                $project_module->modules->transform(function ($module) {
+                    $module->encrypted_id = Crypt::encrypt($module->project_module_id);
+                    return $module;
+                });
                 return $project_module;
             });
             return response()->json([
@@ -172,7 +202,9 @@ class ProjectModuleController extends Controller{
     }
     function EditProjectModule($project_module_id,Request $request){
         try {
-            $projectmoduleEdit = ProjectModule::findOrFail($project_module_id);
+            $decryptedId = Crypt::decrypt($project_module_id);  
+            $projectmoduleEdit = ProjectModule::findOrFail($decryptedId);
+            //$projectmoduleEdit = ProjectModule::findOrFail($project_module_id);
             if ($request->isMethod('post')) {
                 $validator = Validator::make($request->all(), [
                     'project_id' => 'required',
@@ -216,11 +248,39 @@ class ProjectModuleController extends Controller{
         return redirect()->route('project_module.project_modules')->with('danger', 'Selected project module(s) deleted successfully.');
     }
     function getProjectModules(Request $request){
+        $userSession = session('userSession');
+        $role_name = $userSession['role_name'];
         $projectID = $request->projectID; 
-        $activeProjectModules = ProjectModule::where('module_status', 1)->where('project_id', $projectID)->get();
+        $userID = Auth::id();
+
+        if($role_name == 'Administrator' || $role_name === 'administrator' || $role_name == 'ADMINISTRATOR' || $role_name === 'Admin' || $role_name === 'admin' || $role_name == 'ADMIN' || $role_name === 'Project Manager' || $role_name === 'Project manager' || $role_name === 'project manager' || $role_name === 'PROJECT MANAGER' || $role_name === 'project Manager'){
+            $activeProjectModules = ProjectModule::where('module_status', 1)->where('project_id', $projectID)
+                ->whereIn('project_module_id', function ($query) use ($userID) {
+                $query->select('project_module_id')
+                        ->from('project_assignment');
+            })->get();   
+        }else{
+            $activeProjectModules = ProjectModule::where('module_status', 1)->where('project_id', $projectID)
+                ->whereIn('project_module_id', function ($query) use ($userID) {
+                $query->select('project_module_id')
+                        ->from('project_assignment')
+                        ->where('user_id', $userID);
+            })->get();            
+        }
         return response()->json([
             'response'=>$activeProjectModules
         ]);
+        
+        /*$activeProjectModules = ProjectModule::where('module_status', 1)->where('project_id', $projectID)
+            ->whereIn('project_module_id', function ($query) use ($userID) {
+            $query->select('project_module_id')
+                    ->from('project_assignment')
+                    ->where('user_id', $userID);
+        })->get();
+
+        return response()->json([
+            'response'=>$activeProjectModules
+        ]);*/
     }
     /*function getModulesassigned(Request $request){
         $projectID = $request->projectID; 

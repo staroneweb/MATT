@@ -4,7 +4,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><a href="{{ route('client.clients') }}">Clients</a></li>
             <li class="breadcrumb-item active"><span>Add Client</span></li>
@@ -19,21 +19,28 @@
                 <div class="card mb-4">                
                     <div class="card-body">
                         <div class="col-md-6">
-                            <form method="POST" action="{{ route('client.addClient') }}" id="addClientForm" >
+                            <form method="POST" action="{{ route('client.addClient') }}" id="addClientForm" enctype="multipart/form-data">
                                 @csrf                         
                                 <div class="mb-3 row">
                                     <label class="col-sm-3 col-form-label fs-14" for="company_name">Company Name<span class="text-danger fs-14">*</span></label>
                                     <div class="col-sm-9">
                                         <input type="text" class="form-control fs-14" id="company_name" name="company_name" />
-                                        <span class="text-danger fs-12 font-600" id="CompanyNameError">@error('company_name'){{$message}}@enderror</span>
+                                        <span class="text-danger fs-12" id="CompanyNameError">@error('company_name'){{$message}}@enderror</span>
                                     </div>
                                 </div>
+
+                                <div class="mb-3 row">
+                                    <label class="col-sm-3 col-form-label fs-14" for="company_logo">Company Logo</label>
+                                    <div class="col-sm-9">
+                                        <input type="file" class="form-control form-control-sm" id="company_logo" name="company_logo">
+                                    </div>
+                                </div>  
 
                                 <div class="mb-3 row">
                                     <label class="col-sm-3 col-form-label fs-14" for="client_name">Client Name<span class="text-danger fs-14">*</span></label>
                                     <div class="col-sm-9">
                                         <input type="text" class="form-control fs-14" id="client_name" name="client_name" />
-                                        <span class="text-danger fs-12 font-600" id="ClientNameError">@error('client_name'){{$message}}@enderror</span>
+                                        <span class="text-danger fs-12" id="ClientNameError">@error('client_name'){{$message}}@enderror</span>
                                     </div>
                                 </div>
 
@@ -41,7 +48,7 @@
                                     <label class="col-sm-3 col-form-label fs-14" for="email">Email<span class="text-danger fs-14">*</span></label>
                                     <div class="col-sm-9">
                                         <input type="email" class="form-control fs-14" id="email" name="email" />
-                                        <span class="text-danger fs-12 font-600" id="ClientEmailError">@error('email'){{$message}}@enderror</span>
+                                        <span class="text-danger fs-12" id="ClientEmailError">@error('email'){{$message}}@enderror</span>
                                     </div>
                                 </div>
 
@@ -49,7 +56,7 @@
                                     <label class="col-sm-3 col-form-label fs-14" for="contact_no">Contact No<span class="text-danger fs-14">*</span></label>
                                     <div class="col-sm-9">
                                         <input type="number" class="form-control fs-14" id="contact_no" name="contact_no" />
-                                        <span class="text-danger fs-12 font-600" id="ClientContactError">@error('contact_no'){{$message}}@enderror</span>
+                                        <span class="text-danger fs-12" id="ClientContactError">@error('contact_no'){{$message}}@enderror</span>
                                     </div>
                                 </div>
 

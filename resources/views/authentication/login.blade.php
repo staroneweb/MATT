@@ -86,7 +86,7 @@
                         </span>
                         <input class="form-control input-border login-input-radius" type="email" placeholder="Email" name="email">
                       </div>                    
-                      <div class="text-danger fs-12 font-600" id="EmailError">@error('email'){{$message}}@enderror</div>
+                      <div class="text-danger fs-12 font-500" id="EmailError">@error('email'){{$message}}@enderror</div>
                     </div>
 
                     <div class="mb-5 pwdDiv">
@@ -96,7 +96,7 @@
                         </span>
                         <input class="form-control input-border login-input-radius" type="password" placeholder="Password" name="password">
                       </div>                    
-                      <div class="text-danger fs-12 font-600" id="PasswordError">@error('password'){{$message}}@enderror</div>
+                      <div class="text-danger fs-12 font-500" id="PasswordError">@error('password'){{$message}}@enderror</div>
                     </div>
                     
                     <div class="row">
@@ -114,7 +114,7 @@
                         <button class="btn btn-primary px-4 bg-teal-green" type="submit">Login</button>                        
                       </div>
                       <div class="col-5 text-end">
-                        <button class="btn btn-link px-0 fs-14" type="button">Forgot password?</button>
+                        <a href="{{ route('forgotPassword') }}" class="btn btn-link px-0 fs-14" target="_blank">Forgot password?</a>
                       </div>
                     </div>
                   </form>

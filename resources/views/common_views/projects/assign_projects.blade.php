@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><span>Project Management</span></li>
             <li class="breadcrumb-item active"><span>Project Assignment</span></li>
@@ -42,10 +42,17 @@
     <div class="{{ ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 'container-flauid px-5 mx-3' : 'container-lg px-3' }}">
       <div class="row">
         <div class="col-md-12">
-        <form id="deleteProjAssigned" method="POST" action="{{ route('projects.DelProjAssigned') }}">
+        <!--form id="deleteProjAssigned" method="POST" action="{{ route('projects.DelProjAssigned') }}"-->
         @csrf
         <div class="card mb-4 white-bg {{ ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 'box-shadow' : '' }}">                
-            <div class="card-body">   
+            <div class="card-body">  
+                <div class="row">
+                    <div class="col-sm-6">
+                        <span class="text-dark fs-16">Project Assignment</span>
+                    </div>
+                    <div class="col-sm-6"></div>
+                </div>   
+                <hr/> 
                 <div class="row">
                     <div class="col-sm-6">
                         <div class="row">
@@ -64,22 +71,26 @@
                         <div class="row mb-1">
                             <div class="text-end">
                                 <input type="hidden" name="hidden_mode" id="hidden_mode" />
-                                <span class="card white-bg box-shadow col-1 py-1 float-start mx-2 module_icon">
+                                <span class="card white-bg box-shadow col-1 py-1 float-start mx-1 module_icon">
                                     <a data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Modular Project Assignment" class=" cursor-pointer text-center" onclick="setAssignmentMode('module')"><img src="{{ asset('images/icons/module.gif') }}" height="30" width="30" /></a>
                                 </span>
 
-                                <span class="card white-bg box-shadow col-1 py-1 user_icon">
+                                <span class="card white-bg box-shadow col-1 py-1 float-start mx-1 user_icon">
                                     <a data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="User Project Assignment" class="cursor-pointer text-center" onclick="setAssignmentMode('user')"><img src="{{ asset('images/icons/user_assign-3.gif') }}" height="30" width="30" /></a>
                                 </span>
 
-                                <div class="spinner-border text-danger access-spinner" role="status"></div>
+                                <!--span class="card white-bg box-shadow col-1 py-1 float-start mx-1 project_icon">
+                                    <a data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Summarized View" class="cursor-pointer text-center" onclick="setAssignmentMode('project')"><img src="{{ asset('images/icons/user_assign-1.gif') }}" height="30" width="30" /></a>
+                                </span-->
+
+                                <!--div class="spinner-border text-danger access-spinner" role="status"></div>
                                 <span class="deleteAccess display-none">
                                     <button type="submit" id="deleteSelectedClients" class="btn btn-danger btn-sm text-white fs-13">
                                         <span class="nav-icon">
                                             <i class="icon-md cil-trash"></i>
                                         </span>
                                     </button>
-                                </span>
+                                </span-->
                             </div>
                         </div>
                     </div>
@@ -114,7 +125,7 @@
                     <table class="table border" border="1">
                         <thead class="fw-semibold text-nowrap fs-12">
                             <tr class="align-middle">
-                                <th class="table_header text-center"></th>
+                                <!--th class="table_header text-center"></th-->
                                 <th class="table_header font-600">Module(s)</th>
                                 <!--th class="table_header font-600">Assignment Details</th>                                    
                                 <th class="table_header font-600">Updation Details</th-->
@@ -131,7 +142,7 @@
                                 @foreach($projects as $project)
                                     <tr class="align-middle">
                                         <td class="fs-14 text-capitalize p-1 green_td" colspan="4">
-                                            <div class="mx-3 teal-green"><span class="text-blue font-500 ">Project : </span>  {{ $project->project_name }}</div>
+                                            <div class="mx-1 teal-green"><span class="text-blue font-500 ">Project : </span>  {{ $project->project_name }}</div>
                                         </td>
                                     </tr>
                                     @if($project->modules->isEmpty())
@@ -141,7 +152,7 @@
                                     @else                                      
                                         @foreach($project->modules as $module)
                                         <tr>
-                                            <td></td>
+                                            <!--td></td-->
                                             <td class="">
                                                 <div class="fs-13 text-capitalize">
                                                     {{ $module->module_name }}
@@ -247,7 +258,7 @@
                         <tbody id="project-assign-user-data">
                             @if(!$users || $users->isEmpty())
                                 <tr class="text-center fs-12">
-                                    <td colspan="5" class="text-danger">No Data Available.</td>
+                                    <td colspan="6" class="text-danger">No Data Available.</td>
                                 </tr>
                             @else
                                 @foreach($users as $user)                        
@@ -260,7 +271,7 @@
                                         {{ $user->name }} ({{ $user->role->role_name ?? 'N/A' }})
                                     </td>
                                     <td class="fs-13">
-                                        {{ $user->email }} }}
+                                        {{ $user->email }}
                                     </td>
                                     <td class="fs-13">
                                         {{ $user->contact_no ?? 'N/A' }}
@@ -272,13 +283,13 @@
                                     </td>
                                     <td>
                                         @if($user->status=='Active')
-                                            <a class="btn btn-sm text-white fs-11 mx-2 tg-btn me-1" href="{{ route('projects.ProjectAssign',['user_id'=>$user->user_id,'role_id'=>$user->role_id]) }}">
+                                            <a class="btn btn-sm text-white fs-11 mx-2 tg-btn me-1" href="{{ route('projects.ProjectAssign',['user_id'=>$user->encrypted_user_id,'role_id'=>$user->encrypted_role_id]) }}">
                                                 <span class="nav-icon">
                                                     <i class="fa fa-tags me-sm-1"></i>
                                                 </span>Assign Project
                                             </a>
 
-                                            <a class="btn btn-sm text-blue fs-11 btn-info me-1" href="{{ route('projects.ViewProjectAssign',['user_id'=>$user->user_id,'role_id'=>$user->role_id]) }}">
+                                            <a class="btn btn-sm text-blue fs-11 btn-info me-1" href="{{ route('projects.ViewProjectAssign',['user_id'=>$user->encrypted_user_id,'role_id'=>$user->encrypted_role_id]) }}">
                                                 <span class="nav-icon">
                                                     <i class="fa fa-eye me-sm-1"></i>
                                                 </span>Assignment Details
@@ -318,7 +329,7 @@
                 <!--/div-->  <!-- table responsive class -->
             </div>
         </div>
-        </form>
+        <!--/form-->
 
 
         <!-- Bootstrap Modal -->
@@ -352,13 +363,17 @@
                                 <select class="form-select fs-14 select2 developers_select2" name="project_developers[]" id="project_developers" multiple="multiple" >
                                     <option value="">Select Developer(s)</option>                                           
                                 </select>
-                                <span class="text-danger fs-12 font-600" id="ProjectDeveloperError">@error('project_developers'){{$message}}@enderror</span>
+                                <div class="text-danger fs-12" id="ProjectDeveloperError">@error('project_developers'){{$message}}@enderror</div>
                             </div>
                         </div> 
                     </div>
                     <div class="modal-footer">
                         <button class="btn btn-sm btn-secondary" type="button" data-coreui-dismiss="modal">Close</button>
-                        <button class="btn btn-sm btn-dark" type="submit">Save</button>
+                        <div id="loader" class="spinner_loader display-none text-start">
+                            <span class="spinner float-start col-3"></span>
+                            <span class="col-9 ms-2 fs-14 align-top">Saving...</span>
+                        </div>
+                        <button class="btn btn-sm btn-dark savebtn" type="submit">Save</button>
                     </div>
                 </div>
             </div>
@@ -395,13 +410,17 @@
                                 <select class="form-select fs-14 select2 testers_select2" name="project_testers[]" id="project_testers" multiple="multiple" >
                                     <option value="">Select Tester(s)</option>                                           
                                 </select>
-                                <span class="text-danger fs-12 font-600" id="ProjectTesterError">@error('project_testers'){{$message}}@enderror</span>
+                                <div class="text-danger fs-12" id="ProjectTesterError">@error('project_testers'){{$message}}@enderror</div>
                             </div>
                         </div> 
                     </div>
                     <div class="modal-footer">
                         <button class="btn btn-sm btn-secondary" type="button" data-coreui-dismiss="modal">Close</button>
-                        <button class="btn btn-sm btn-dark" type="submit">Save</button>
+                        <div id="loader" class="spinner_loader display-none text-start">
+                            <span class="spinner float-start col-3"></span>
+                            <span class="col-9 ms-2 fs-14 align-top">Saving...</span>
+                        </div>
+                        <button class="btn btn-sm btn-dark savebtn" type="submit">Save</button>
                     </div>
                 </div>
             </div>
@@ -573,13 +592,17 @@
                                 <select class="form-select fs-14 select2 change_developers_select2" name="project_developers[]" id="edit_project_developers" multiple="multiple" >
                                     <option value="">Select Developer(s)</option>                                           
                                 </select>
-                                <span class="text-danger fs-12 font-600" id="ChangeProjectDeveloperError">@error('project_developers'){{$message}}@enderror</span>
+                                <div class="text-danger fs-12" id="ChangeProjectDeveloperError">@error('project_developers'){{$message}}@enderror</div>
                             </div>
                         </div> 
                     </div>
                     <div class="modal-footer">
                         <button class="btn btn-sm btn-secondary" type="button" data-coreui-dismiss="modal">Close</button>
-                        <button class="btn btn-sm btn-dark hidebtn" type="submit">Save</button>
+                        <div id="loader" class="spinner_loader display-none text-start">
+                            <span class="spinner float-start col-3"></span>
+                            <span class="col-9 ms-2 fs-14 align-top">Saving...</span>
+                        </div>
+                        <button class="btn btn-sm btn-dark hidebtn savebtn" type="submit">Save</button>
                     </div>
                 </div>
             </div>
@@ -622,13 +645,17 @@
                                 <select class="form-select fs-14 select2 change_testers_select2" name="project_testers[]" id="edit_project_testers" multiple="multiple" >
                                     <option value="">Select Tester(s)</option>                                           
                                 </select>
-                                <span class="text-danger fs-12 font-600" id="ChangeProjectTestersError">@error('project_testers'){{$message}}@enderror</span>
+                                <div class="text-danger fs-12" id="ChangeProjectTestersError">@error('project_testers'){{$message}}@enderror</div>
                             </div>
                         </div> 
                     </div>
                     <div class="modal-footer">
                         <button class="btn btn-sm btn-secondary" type="button" data-coreui-dismiss="modal">Close</button>
-                        <button class="btn btn-sm btn-dark hidebtn_tester" type="submit">Save</button>
+                        <div id="loader" class="spinner_loader display-none text-start">
+                            <span class="spinner float-start col-3"></span>
+                            <span class="col-9 ms-2 fs-14 align-top">Saving...</span>
+                        </div>
+                        <button class="btn btn-sm btn-dark hidebtn_tester savebtn" type="submit">Save</button>
                     </div>
                 </div>
             </div>

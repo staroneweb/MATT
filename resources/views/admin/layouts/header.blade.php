@@ -12,8 +12,6 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
     <meta name="description" content="CoreUI - Open Source Bootstrap Admin Template">
-    <meta name="author" content="Łukasz Holeczek">
-    <meta name="keyword" content="Bootstrap,Admin,Template,Open,Source,jQuery,CSS,HTML,RWD,Dashboard">
     <title>Manual Application Testing Tool </title>
     <link rel="icon" type="image/png" href="{{ asset('assets/favicon/favicon.ico') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('assets/favicon/apple-touch-icon.png') }}">
@@ -49,6 +47,7 @@
     <link href="{{ asset('css/jquery-ui.css') }}" rel="stylesheet" >
     <meta name="csrf-token" content="{{ csrf_token() }}">
   </head>
+
  <body>
 <!-- SESSION PROJECT TOAST -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3">
@@ -66,7 +65,7 @@
     <div class="toast-body"> You can now access and manage all tasks and resources for <span class="text-dark font-600 toast-msg"></span> project.</div>
   </div>
 </div>
-</div>
+
 <div id="loader-wrapper" style="display: none;">
   <div id="middle_loader" class="{{ ($role !== 'Administrator' && $role !== 'administrator' && $role !== 'Admin' && $role !== 'admin') ? 'loader1' : 'middle_loader' }}" ></div>
 </div>

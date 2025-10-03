@@ -9,9 +9,9 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('menulabel.menulabels') }}">Menu Labels</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('menu.menus') }}">Menus</a></li>
+            <li class="breadcrumb-item"><a href="#">Configuration</a></li>
+            <li class="breadcrumb-item"><a href="#">Menu Settings</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('submenu.submenus') }}">Submenus</a></li>
             <li class="breadcrumb-item active"><span>{{ $sub_menu_mode }}</span></li>
         </ol>
     </nav>
@@ -22,9 +22,9 @@
         <div class="row">
             <div class="col-md-12">
                 @if ($mode === 'edit')
-                    <form id="editSubMenuForm" method="POST" action="{{ route('submenu.editSubMenu',['menu_id'=>$menu_id]) }}">
+                    <form id="editSubMenuForm" method="POST" action="{{ route('submenu.editSubMenu',['menu_id'=>Crypt::encrypt($menu_id)]) }}">
                 @else
-                    <form id="addSubMenuForm" method="POST" action="{{ route('submenu.addSubMenu',['menu_id'=>$menu_id]) }}">
+                    <form id="addSubMenuForm" method="POST" action="{{ route('submenu.addSubMenu',['menu_id'=>Crypt::encrypt($menu_id)]) }}">
                 @endif                
                 @csrf
                 <div class="row">
@@ -889,7 +889,7 @@
                                                 <div class="" id='addr{{ $a }}'>
                                                     <li class="row ui-state-default move-cursor m-0 mb-2 flex_nowrap radius-5">
                                                         <div class="col-1">
-                                                            <input class="form-check-input no-radius select-item" type="checkbox" name="delSubMenu" data-menu-id="{{ $submenu->sub_menu_id }}><label class="form-check-label"></label>
+                                                            <input class="form-check-input no-radius select-item" type="checkbox" name="delSubMenu" data-sub-menu-id="{{ $submenu->sub_menu_id }}"><label class="form-check-label"></label>
                                                             <span class="position fs-14 p-0">{{ $z }}</span>
                                                             <input type="hidden" name="sub_menu_old_order[]" id="sub_menu_old_order_{{ $a }}" value="{{ $z }}"/>
                                                             <input type="hidden" name="sub_menu_order[]" id="sub_menu_order_{{ $a }}" value="{{ $z }}"/>
@@ -1689,7 +1689,11 @@
 
                                         <div class="row">
                                             <div class="text-end">
-                                                <button class="btn btn-dark text-white fs-12"  type="submit" name="save" value="save">                                
+                                                <div id="loader" class="spinner_loader display-none text-start">
+                                                    <span class="spinner float-start col-3"></span>
+                                                    <span class="col-9 ms-2 fs-14 align-top">Saving...</span>
+                                                </div>
+                                                <button class="btn btn-dark text-white fs-12 savebtn"  type="submit" name="save" value="save">                                
                                                     <span class="nav-icon">
                                                         <i class="icon-md cil-save"></i>
                                                     </span>Save Submenu(s)

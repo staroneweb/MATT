@@ -4,7 +4,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Masters</a></li>
             <li class="breadcrumb-item"><a href="{{ route('menu.master_config') }}">Master Config</a></li>
             <li class="breadcrumb-item"><a href="#">Defect Management</a></li>
             <li class="breadcrumb-item active"><span>Defect Status</span></li>
@@ -19,7 +19,14 @@
             <form id="deleteDefectStatusForm" method="POST" action="{{ route('defect.deleteDefectStatus') }}">
             @csrf
                 <div class="card mb-4">                
-                    <div class="card-body">                        
+                    <div class="card-body">   
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <span class="text-dark fs-16">Defect Status</span>
+                            </div>
+                            <div class="col-sm-6"></div>
+                        </div>   
+                        <hr/>                     
                         <div class="row">
                             <div class="col-sm-6">
                                 <div class="row">

@@ -68,7 +68,7 @@ class ProjectAssignmentController extends Controller{
                         $query->whereIn('role_id', [$role_id_developer, $role_id_tester])->with('user');
                     }]);
             }]);
-            $projects = $projects->paginate(10);
+            $projects = $projects->paginate(5);
             $totalassignedProj = $projects->total();
             if ($request->ajax()) {
                 $projects->getCollection()->transform(function ($project) {
@@ -79,7 +79,8 @@ class ProjectAssignmentController extends Controller{
                     'assignment_mode' => 'module',
                     'projects' => $projects,
                     'totalassignedProj' => $totalassignedProj,
-                    'pagination' => (string) $projects->appends(['assign_proj_search_data' => $request->assign_proj_search_data])->links(),
+                    //'pagination' => (string) $projects->appends(['assign_proj_search_data' => $request->assign_proj_search_data])->links(),
+                    'pagination' => (string) $projects->appends(['assign_proj_search_data' => $search, 'assignment_mode' => 'module'])->links(),
                     'role_id_developer' => $role_id_developer,
                     'role_id_tester' => $role_id_tester,
                     'clicked_menu' => $clicked_menu,
@@ -92,24 +93,39 @@ class ProjectAssignmentController extends Controller{
             }
         }else {
             // User-based logic
-            $users = User::whereIn('role_id', [$developer_role_id, $tester_role_id])
+            /*$users = User::whereIn('role_id', [$developer_role_id, $tester_role_id])
                 ->when($search, function ($query, $search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%")
                         ->orWhere('contact_no', 'like', "%{$search}%");
                 })
                 ->with('role') // Assuming a relationship exists to fetch role details
-                ->paginate(10);
+                ->paginate(3); */
+            $users = User::whereIn('role_id', [$role_id_developer, $role_id_tester])  
+                ->when($search, function ($query, $search) {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('contact_no', 'like', "%{$search}%");
+                })->with('role')->paginate(3);
             $totalUsers = $users->total();
 
+            $users->getCollection()->transform(function ($user) {
+                $user->encrypted_user_id = Crypt::encrypt($user->user_id);
+                $user->encrypted_role_id = Crypt::encrypt($user->role_id);
+                return $user;
+            });
+
             if ($request->ajax()) {
+                
                 return response()->json([
                     'assignment_mode' => 'user',
                     'users' => $users,
                     'totalUsers' => $totalUsers,
                     'pagination' => (string) $users->appends(['assign_proj_search_data' => $search, 'assignment_mode' => 'user'])->links(),
-                    'role_id_developer' => $developer_role_id,
-                    'role_id_tester' => $tester_role_id,
+                    //'role_id_developer' => $developer_role_id,
+                    //'role_id_tester' => $tester_role_id,
+                    'role_id_developer' => $role_id_developer,
+                    'role_id_tester' => $role_id_tester,
                     'clicked_menu' => $clicked_menu,
                     'clicked_submenu' => $clicked_submenu,
                     'can_add' => $can_add,
@@ -125,21 +141,80 @@ class ProjectAssignmentController extends Controller{
     function AssigneProject(Request $request){
         if ($request->isMethod('post')) {
             //echo "<pre>";print_r($request->all());echo "</pre>";die;
-            $validator = Validator::make($request->all(), [
+            /*$validator = Validator::make($request->all(), [
                 'project_developers.*' => 'required',
             ], [
                 'project_developers.*.required' => 'Select Developer(s).'
+            ]);*/
+            $hidd_assign_type = $request->hidd_assign_type;
+            if($hidd_assign_type==='Developer'){
+                $validator = Validator::make($request->all(), [
+                    'project_developers' => 'required|min:1', 
+                    'project_developers.*' => 'required',
+                ], [
+                    'project_developers.required' => 'Please select at least one developer.',
+                    'project_developers.min' => 'Please select at least one developer.',
+                    'project_developers.*.required' => 'Each selected developer must be valid.'
+                ]);
+                if ($validator->fails()) {
+                    return response()->json([
+                        'errors' => [
+                            'project_developers' => $validator->errors()->first('project_developers') 
+                                ? [$validator->errors()->first('project_developers')] 
+                                : $validator->errors()->get('project_developers.*'),
+                        ]
+                    ], 422);
+                } 
+            }else{
+                $validator = Validator::make($request->all(), [
+                    'project_testers'  => 'required|min:1',
+                    'project_testers.*' => 'required',
+                ], [
+                    'project_testers.required' => 'Please select at least one tester.',
+                    'project_testers.min' => 'Please select at least one tester.',
+                    'project_testers.*.required' => 'Each selected tester must be valid.'
+                ]);
+                if ($validator->fails()) {                    
+                    return response()->json([
+                        'errors' => [
+                            'project_testers' => $validator->errors()->first('project_testers') 
+                                ? [$validator->errors()->first('project_testers')] 
+                                : $validator->errors()->get('project_testers.*'),
+                        ]
+                    ], 422);
+                } 
+            }
+            /*$validator = Validator::make($request->all(), [
+                'project_developers' => 'required|min:1', // Ensure the field is present, is an array, and has at least one element
+                'project_developers.*' => 'required', // Ensure each element in the array is non-empty
+                'project_testers'  => 'required|min:1',
+                'project_testers.*' => 'required',
+            ], [
+                'project_developers.required' => 'Please select at least one developer.',
+                'project_developers.min' => 'Please select at least one developer.',
+                'project_developers.*.required' => 'Each selected developer must be valid.',
+                'project_testers.required' => 'Please select at least one tester.',
+                'project_testers.min' => 'Please select at least one tester.',
+                'project_testers.*.required' => 'Each selected tester must be valid.'
             ]);
             if ($validator->fails()) {
-                $errors = $validator->errors();
-                $formattedErrors = [];
-                if ($errors->has('project_developers.*')) {
-                    $formattedErrors['project_developers'] = ['Select Developer(s).'];
-                }
-                return response()->json(['errors' => $formattedErrors], 422);
-            }            
-            
-            $hidd_assign_type = $request->hidd_assign_type;
+                //$errors = $validator->errors();
+                //$formattedErrors = [];
+                //if ($errors->has('project_developers.*')) {
+                //    $formattedErrors['project_developers'] = ['Select Developer(s).'];
+                //}
+                //return response()->json(['errors' => $formattedErrors], 422);
+                return response()->json([
+                    'errors' => [
+                        'project_developers' => $validator->errors()->first('project_developers') 
+                            ? [$validator->errors()->first('project_developers')] 
+                            : $validator->errors()->get('project_developers.*'),
+                        'project_testers' => $validator->errors()->first('project_testers') 
+                            ? [$validator->errors()->first('project_testers')] 
+                            : $validator->errors()->get('project_testers.*'),
+                    ]
+                ], 422);
+            }     */    
 
             if($hidd_assign_type==='Developer'){
                 $project_developers = $request->project_developers;
@@ -158,6 +233,7 @@ class ProjectAssignmentController extends Controller{
                     }
                 }                
             }else{
+                // assignment to TESTER //
                 $project_testers = $request->project_testers;
                 $hidd_tester_proj_id = $request->hidd_tester_proj_id;
                 $hidd_tester_module_id = $request->hidd_tester_module_id;
@@ -246,6 +322,8 @@ class ProjectAssignmentController extends Controller{
         
     }
     function Project_Assign($user_id,$role_id,Request $request){
+        $user_id = Crypt::decrypt($user_id);
+        $role_id = Crypt::decrypt($role_id); 
         if ($request->isMethod('post')) {
             $validator = Validator::make($request->all(), [
                 'project_id' => 'required',

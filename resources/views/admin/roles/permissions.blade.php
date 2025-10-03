@@ -4,7 +4,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Access</a></li>
             <li class="breadcrumb-item active"><span>Roles & Permissions</span></li>
         </ol>
     </nav>
@@ -16,7 +16,14 @@
             <div class="col-md-12">
             
                 <div class="card mb-4">                
-                    <div class="card-body">                        
+                    <div class="card-body"> 
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <span class="text-dark fs-16">Roles & Permissions</span>
+                            </div>
+                            <div class="col-sm-6"></div>
+                        </div>   
+                        <hr/>                       
                         <div class="row">
                             <div class="col-sm-6">
                                 <div class="row">
@@ -73,6 +80,7 @@
                                 <tr class="align-middle">
                                     <th class="table_header font-600">Role</th>
                                     <th class="table_header font-600">Role Status</th>
+                                    <th class="table_header font-600">Users</th>
                                     <th class="table_header font-600">Action</th>
                                 </tr>
                                 </thead>
@@ -98,11 +106,37 @@
                                                 </span>                                                
                                             @endif
                                         </td>
+                                        <td class="fs-12">
+                                            <span class="me-2">
+                                                <span class="text-secondary">Total User(s) : </span>
+                                                <span class="badge badge-sm fs-10 blue-badge ms-auto">
+                                                    {{ isset($roleUserCounts[$role->role_id]) ? ($roleUserCounts[$role->role_id]->active_count + $roleUserCounts[$role->role_id]->inactive_count) : 0 }}
+                                                </span>
+                                            </span>
+
+                                            <i class="fa fa-long-arrow-right me-2"></i>
+
+                                            <span class="me-3" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Active User(s)">
+                                                <i class="fa fa-users text-success me-2"></i>
+                                                <span class="badge badge-sm fs-10 bg-success ms-auto">
+                                                    {{ isset($roleUserCounts[$role->role_id]) ? $roleUserCounts[$role->role_id]->active_count : 0 }}
+                                                </span>
+                                            </span> 
+                                            
+                                            <span class="me-2">|</span>
+
+                                            <span class="me-3" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-original-title="Inactive User(s)">
+                                                <i class="fa fa-users text-secondary me-2"></i> 
+                                                <span class="badge badge-sm fs-10 bg-secondary ms-auto">
+                                                    {{ isset($roleUserCounts[$role->role_id]) ? $roleUserCounts[$role->role_id]->inactive_count : 0 }}
+                                                </span>
+                                            </span>
+                                        </td>
                                         <td>
                                         @if(isset($rolePermissions[$role->role_id]) && $rolePermissions[$role->role_id]->isNotEmpty())
                                             <div class="spinner-border text-warning access-spinner me-5 text-center" role="status"></div>
                                             <span class="editAccess display-none">
-                                                <a href="{{ route('permission.change_permission', ['role_id' => $role->role_id]) }}" class="btn btn-warning  ms-1 btn-sm text-white fs-12" title="Change Permission(s)">
+                                                <a href="{{ route('permission.change_permission', ['role_id' => Crypt::encrypt($role->role_id)]) }}" class="btn btn-warning  ms-1 btn-sm text-white fs-12" title="Change Permission(s)">
                                                     <span class="nav-icon">
                                                         <i class="fa fa-shield"></i>
                                                     </span>Change Permission(s)
@@ -111,7 +145,7 @@
                                         @else
                                             <div class="spinner-border text-primary access-spinner me-5" role="status"></div>
                                             <span class="addAccess display-none">
-                                                <a href="{{ route('permission.role_permission', ['role_id' => $role->role_id]) }}" class="btn btn-primary ms-1 btn-sm text-white fs-12" title="Grant Permission(s)">
+                                                <a href="{{ route('permission.role_permission', ['role_id' => Crypt::encrypt($role->role_id)]) }}" class="btn btn-primary ms-1 btn-sm text-white fs-12" title="Grant Permission(s)">
                                                     <span class="nav-icon">
                                                         <i class="fa fa-shield"></i>
                                                     </span>Grant Permission(s)

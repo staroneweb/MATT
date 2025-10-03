@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 use App\Models\Menu;
 use App\Models\Menulabel;
@@ -1025,9 +1026,7 @@ public function Menus_aa_perfect_Che(Request $request)
 
     return view('admin.menus.menus', compact('menus', 'totalMenus', 'groupedMenus', 'role_id_developer', 'role_id_tester'));
 }
-
-
-public function Menus(Request $request){
+public function Menus_hina(Request $request){
     $clicked_menu = $request->input('clicked_menu');
     $clicked_submenu = $request->input('clicked_submenu');
     $userSession = session('userSession');
@@ -1051,7 +1050,7 @@ public function Menus(Request $request){
     $perPage = 5;
 
     // Query for menus with menulabel relationship
-    $menuQuery = Menu::with('menulabel');
+    $menuQuery = Menu::with('menulabel','creator', 'updater');
     $matchingLabels = collect();
     if ($search) {
         $menuQuery->where(function ($query) use ($search) {
@@ -1189,13 +1188,782 @@ public function Menus(Request $request){
             'can_view' => $can_view
         ]);
     }
-
     return view('admin.menus.menus', compact('menus', 'totalMenus', 'groupedMenus', 'role_id_developer', 'role_id_tester','allMenulabels'));
+}
+public function Menus_hina1(Request $request)
+{
+    $clicked_menu = $request->input('clicked_menu');
+    $clicked_submenu = $request->input('clicked_submenu');
+    $userSession = session('userSession');
+    $sess_role_id = $userSession['user']['role_id'];
+    $query_rolepermission = RolePermission::where('role_id', $sess_role_id)->where('menu_id', $clicked_menu);
+    if ($clicked_submenu !== 'NULL') {
+        $query_rolepermission->where('sub_menu_id', $clicked_submenu);
+    }
+    $permission = $query_rolepermission->first();
+    $can_add = $permission ? $permission->can_add : false;
+    $can_edit = $permission ? $permission->can_edit : false;
+    $can_delete = $permission ? $permission->can_delete : false;
+    $can_view = $permission ? $permission->can_view : false;
+
+    $developer_role_id = Role::where('role_name', 'Developer')->pluck('role_id');
+    $role_id_developer = $developer_role_id->first();
+    $tester_role_id = Role::where('role_name', 'Tester')->pluck('role_id');
+    $role_id_tester = $tester_role_id->first();
+
+    $search = $request->input('menu_search_data');
+    $perPage = 5;
+
+    // Query for all menulabels
+    $allMenulabelsQuery = Menulabel::orderBy('menu_label_id');
+    if ($search) {
+        $allMenulabelsQuery->where(function ($query) use ($search) {
+            $query->where('menu_label', 'like', "%{$search}%")
+                  ->orWhereHas('menus', function ($q) use ($search) {
+                      $q->where('menu_title', 'like', "%{$search}%");
+                  });
+        });
+    }
+    $allMenulabels = $allMenulabelsQuery->get()->keyBy('menu_label_id');
+
+    // Paginate menulabels
+    $totalMenulabels = $allMenulabelsQuery->count();
+    $menulabels = $allMenulabelsQuery->paginate($perPage);
+
+    // Query for menus with relationships
+    $menuQuery = Menu::with('menulabel', 'creator', 'updater');
+    if ($search) {
+        $menuQuery->where(function ($query) use ($search) {
+            $query->where('menu_title', 'like', "%{$search}%")
+                  ->orWhereHas('menulabel', function ($q) use ($search) {
+                      $q->where('menu_label', 'like', "%{$search}%");
+                  });
+        });
+    }
+    $menuQuery->orderBy('menu_label_id')->orderBy('menu_order');
+    $allMenus = $menuQuery->get();
+    $groupedMenus = $allMenus->groupBy('menu_label_id')->map(function ($group) {
+        return $group->values()->all();
+    })->all();
+
+    // Add empty menulabels to groupedMenus
+    foreach ($allMenulabels as $labelId => $menulabel) {
+        if (!isset($groupedMenus[$labelId])) {
+            $groupedMenus[$labelId] = [];
+        }
+    }
+
+    // Build menusPaginator for the current page of menulabels
+    $menusPaginator = [];
+    foreach ($menulabels as $menulabel) {
+        $labelId = $menulabel->menu_label_id;
+        $labelName = $menulabel->menu_label;
+        $menusForLabel = $groupedMenus[$labelId] ?? [];
+
+        // Add the menulabel with no menus
+        if (empty($menusForLabel)) {
+            $menusPaginator[] = [
+                'menu_label_id' => $labelId,
+                'menu_label' => $labelName,
+                'menu' => null
+            ];
+        } else {
+            // Add each menu for the menulabel
+            foreach ($menusForLabel as $menu) {
+                $menusPaginator[] = [
+                    'menu_label_id' => $menu->menu_label_id,
+                    'menu_label' => $labelName,
+                    'menu' => [
+                        'encrypted_id' => Crypt::encrypt($menu->menu_id),
+                        'menu_title' => $menu->menu_title,
+                        'menu_icon' => $menu->menu_icon,
+                        'menu_order' => $menu->menu_order,
+                        'publish_menu' => $menu->publish_menu,
+                        'only_admin_menu' => $menu->only_admin_menu,
+                        'created_by' => $menu->creator ? $menu->creator->name : ($menu->created_by ?: '-'),
+                        'created_on' => $menu->created_on,
+                        'updated_by' => $menu->updater ? $menu->updater->name : ($menu->updated_by ?: '-'),
+                        'updated_on' => $menu->updated_on,
+                    ]
+                ];
+            }
+        }
+    }
+
+    if ($request->ajax()) {
+        return response()->json([
+            'menus' => $menulabels,
+            'totalMenus' => $totalMenulabels,
+            'groupedMenus' => $groupedMenus,
+            'menusPaginator' => $menusPaginator,
+            'allMenulabels' => $allMenulabels->pluck('menu_label', 'menu_label_id')->all(),
+            'pagination' => $menulabels->appends(['menu_search_data' => $search])->links()->toHtml(),
+            'role_id_developer' => $role_id_developer,
+            'role_id_tester' => $role_id_tester,
+            'clicked_menu' => $clicked_menu,
+            'clicked_submenu' => $clicked_submenu,
+            'can_add' => $can_add,
+            'can_edit' => $can_edit,
+            'can_delete' => $can_delete,
+            'can_view' => $can_view
+        ]);
+    }
+
+    return view('admin.menus.menus', compact('menulabels', 'totalMenulabels', 'groupedMenus', 'role_id_developer', 'role_id_tester', 'allMenulabels', 'menusPaginator'));
+}
+public function Menus_hina2(Request $request)
+{
+    $clicked_menu = $request->input('clicked_menu');
+    $clicked_submenu = $request->input('clicked_submenu');
+    $userSession = session('userSession');
+    $sess_role_id = $userSession['user']['role_id'];
+    $query_rolepermission = RolePermission::where('role_id', $sess_role_id)->where('menu_id', $clicked_menu);
+    if ($clicked_submenu !== 'NULL') {
+        $query_rolepermission->where('sub_menu_id', $clicked_submenu);
+    }
+    $permission = $query_rolepermission->first();
+    $can_add = $permission ? $permission->can_add : false;
+    $can_edit = $permission ? $permission->can_edit : false;
+    $can_delete = $permission ? $permission->can_delete : false;
+    $can_view = $permission ? $permission->can_view : false;
+
+    $developer_role_id = Role::where('role_name', 'Developer')->pluck('role_id');
+    $role_id_developer = $developer_role_id->first();
+    $tester_role_id = Role::where('role_name', 'Tester')->pluck('role_id');
+    $role_id_tester = $tester_role_id->first();
+
+    $search = $request->input('menu_search_data');
+    $perPage = 5;
+    //$perPage = 10;
+
+    // Query for all menulabels
+    $allMenulabelsQuery = Menulabel::orderBy('menu_label_id');
+    if ($search) {
+        $allMenulabelsQuery->where(function ($query) use ($search) {
+            $query->where('menu_label', 'like', "%{$search}%")
+                  ->orWhereHas('menus', function ($q) use ($search) {
+                      $q->where('menu_title', 'like', "%{$search}%");
+                  });
+        });
+    }
+    $allMenulabels = $allMenulabelsQuery->get()->keyBy('menu_label_id');
+
+    // Paginate menulabels
+//    $totalMenulabels = $allMenulabelsQuery->count();
+//    $menulabels = $allMenulabelsQuery->paginate($perPage);
+
+    // Query for menus with relationships
+    $menuQuery = Menu::with('menulabel', 'creator', 'updater');
+    if ($search) {
+        $menuQuery->where(function ($query) use ($search) {
+            $query->where('menu_title', 'like', "%{$search}%")
+                  ->orWhereHas('menulabel', function ($q) use ($search) {
+                      $q->where('menu_label', 'like', "%{$search}%");
+                  });
+        });
+    }
+    $menuQuery->orderBy('menu_label_id')->orderBy('menu_order');
+    $allMenus = $menuQuery->get();
+    $groupedMenus = $allMenus->groupBy('menu_label_id')->map(function ($group) {
+        return $group->values()->all();
+    })->all();
+
+    // Calculate total number of menus
+    $totalMenus = $allMenus->count();
+
+    // Add empty menulabels to groupedMenus
+    foreach ($allMenulabels as $labelId => $menulabel) {
+        if (!isset($groupedMenus[$labelId])) {
+            $groupedMenus[$labelId] = [];
+        }
+    }
+
+    // Build menusPaginator for the current page of menulabels
+    $menusPaginator = [];
+    foreach ($allMenulabels as $menulabel) {
+        $labelId = $menulabel->menu_label_id;
+        $labelName = $menulabel->menu_label;
+        $menusForLabel = $groupedMenus[$labelId] ?? [];
+
+        // Add the menulabel header
+        $menusPaginator[] = [
+            'menu_label_id' => $labelId,
+            'menu_label' => $labelName,
+            'menu' => null,
+            'is_header' => true
+        ];
+
+        // Add each menu for the menulabel
+        foreach ($menusForLabel as $menu) {
+            $menusPaginator[] = [
+                'menu_label_id' => $menu->menu_label_id,
+                'menu_label' => $labelName,
+                'menu' => [
+                    'encrypted_id' => Crypt::encrypt($menu->menu_id),
+                    'menu_title' => $menu->menu_title,
+                    'menu_icon' => $menu->menu_icon,
+                    'menu_order' => $menu->menu_order,
+                    'publish_menu' => $menu->publish_menu,
+                    'only_admin_menu' => $menu->only_admin_menu,
+                    'created_by' => $menu->creator ? $menu->creator->name : ($menu->created_by ?: '-'),
+                    'created_on' => $menu->created_on,
+                    'updated_by' => $menu->updater ? $menu->updater->name : ($menu->updated_by ?: '-'),
+                    'updated_on' => $menu->updated_on,
+                ],
+                'is_header' => false
+            ];
+        }
+    }
+
+    /*$currentPage = $request->input('page', 1);
+    $totalItems = count($menusPaginator);
+    $offset = ($currentPage - 1) * $perPage;
+    $paginatedMenus = array_slice($menusPaginator, $offset, $perPage);
+    $totalPages = ceil($totalItems / $perPage);*/
+
+    $currentPage = (int)$request->input('page', 1);
+    $totalMenuItems = $allMenus->count(); // Total number of menu items
+    $totalPages = ceil($totalMenuItems / $perPage);
+    $offset = ($currentPage - 1) * $perPage;
+    $paginatedMenus = [];
+
+    $menuIndex = 0;
+    $labelIndex = 0;
+    foreach ($menusPaginator as $item) {
+        if ($item['is_header']) {
+            $paginatedMenus[] = $item; // Include header
+            $labelIndex++;
+        } elseif (!$item['is_header'] && $menuIndex >= $offset && count($paginatedMenus) - $labelIndex < $perPage) {
+            $paginatedMenus[] = $item;
+            $menuIndex++;
+        }
+        if ($menuIndex >= $offset + $perPage) break;
+    }
+    \Log::info('Total Menu Items: ' . $totalMenuItems . ', Total Pages: ' . $totalPages . ', Current Page: ' . $currentPage);
+    $pagination = $this->generatePaginationLinks($currentPage, $totalPages, $perPage, $totalMenuItems, $search);
+        \Log::info('Pagination HTML: ' . $pagination);
+    if ($request->ajax()) {
+        
+        return response()->json([
+            //'menus' => $menulabels,
+            'menus' => $paginatedMenus,
+            'totalMenus' => $totalMenus,
+            'groupedMenus' => $groupedMenus,
+            //'menusPaginator' => $menusPaginator,
+            'menusPaginator' => $paginatedMenus,
+            'allMenulabels' => $allMenulabels->pluck('menu_label', 'menu_label_id')->all(),
+            //'pagination' => $menulabels->appends(['menu_search_data' => $search])->links()->toHtml(),
+            //'pagination' => $this->generatePaginationLinks($currentPage, $totalPages, $perPage, $totalItems, $search),
+            'pagination' => $pagination,
+            'role_id_developer' => $role_id_developer,
+            'role_id_tester' => $role_id_tester,
+            'clicked_menu' => $clicked_menu,
+            'clicked_submenu' => $clicked_submenu,
+            'can_add' => $can_add,
+            'can_edit' => $can_edit,
+            'can_delete' => $can_delete,
+            'can_view' => $can_view
+        ]);
+    }
+
+    //return view('admin.menus.menus', compact('menulabels', 'totalMenulabels', 'totalMenus', 'groupedMenus', 'role_id_developer', 'role_id_tester', 'allMenulabels', 'menusPaginator'));
+    return view('admin.menus.menus', compact('paginatedMenus', 'totalMenus', 'groupedMenus', 'role_id_developer', 'role_id_tester', 'allMenulabels','pagination'));
+}
+public function Menus_hina3(Request $request)
+{
+    $clicked_menu = $request->input('clicked_menu');
+    $clicked_submenu = $request->input('clicked_submenu');
+    $userSession = session('userSession');
+    $sess_role_id = $userSession['user']['role_id'];
+    $query_rolepermission = RolePermission::where('role_id', $sess_role_id)->where('menu_id', $clicked_menu);
+    if ($clicked_submenu !== 'NULL') {
+        $query_rolepermission->where('sub_menu_id', $clicked_submenu);
+    }
+    $permission = $query_rolepermission->first();
+    $can_add = $permission ? $permission->can_add : false;
+    $can_edit = $permission ? $permission->can_edit : false;
+    $can_delete = $permission ? $permission->can_delete : false;
+    $can_view = $permission ? $permission->can_view : false;
+
+    $developer_role_id = Role::where('role_name', 'Developer')->pluck('role_id');
+    $role_id_developer = $developer_role_id->first();
+    $tester_role_id = Role::where('role_name', 'Tester')->pluck('role_id');
+    $role_id_tester = $tester_role_id->first();
+
+    $search = $request->input('menu_search_data');
+    $perPage = 5;
+    //$perPage = 10;
+
+    // Query for all menulabels
+    $allMenulabelsQuery = Menulabel::orderBy('menu_label_id');
+    if ($search) {
+        $allMenulabelsQuery->where(function ($query) use ($search) {
+            $query->where('menu_label', 'like', "%{$search}%")
+                  ->orWhereHas('menus', function ($q) use ($search) {
+                      $q->where('menu_title', 'like', "%{$search}%");
+                  });
+        });
+    }
+    $allMenulabels = $allMenulabelsQuery->get()->keyBy('menu_label_id');
+
+    // Query for menus with relationships
+    $menuQuery = Menu::with('menulabel', 'creator', 'updater');
+    if ($search) {
+        $menuQuery->where(function ($query) use ($search) {
+            $query->where('menu_title', 'like', "%{$search}%")
+                  ->orWhereHas('menulabel', function ($q) use ($search) {
+                      $q->where('menu_label', 'like', "%{$search}%");
+                  });
+        });
+    }
+    $menuQuery->orderBy('menu_label_id')->orderBy('menu_order');
+    $allMenus = $menuQuery->get();
+    $groupedMenus = $allMenus->groupBy('menu_label_id')->map(function ($group) {
+        return $group->values()->all();
+    })->all();
+
+    // Calculate total number of menus
+    $totalMenus = $allMenus->count();
+
+    // Add empty menulabels to groupedMenus
+    foreach ($allMenulabels as $labelId => $menulabel) {
+        if (!isset($groupedMenus[$labelId])) {
+            $groupedMenus[$labelId] = [];
+        }
+    }
+
+    // Build menusPaginator for the current page of menulabels
+    $menusPaginator = [];
+    foreach ($allMenulabels as $menulabel) {
+        $labelId = $menulabel->menu_label_id;
+        $labelName = $menulabel->menu_label;
+        $menusForLabel = $groupedMenus[$labelId] ?? [];
+
+        // Add the menulabel header
+        $menusPaginator[] = [
+            'menu_label_id' => $labelId,
+            'menu_label' => $labelName,
+            'menu' => null,
+            'is_header' => true
+        ];
+
+        // Add each menu for the menulabel
+        foreach ($menusForLabel as $menu) {
+            $menusPaginator[] = [
+                'menu_label_id' => $menu->menu_label_id,
+                'menu_label' => $labelName,
+                'menu' => [
+                    'encrypted_id' => Crypt::encrypt($menu->menu_id),
+                    'menu_title' => $menu->menu_title,
+                    'menu_icon' => $menu->menu_icon,
+                    'menu_order' => $menu->menu_order,
+                    'publish_menu' => $menu->publish_menu,
+                    'only_admin_menu' => $menu->only_admin_menu,
+                    'created_by' => $menu->creator ? $menu->creator->name : ($menu->created_by ?: '-'),
+                    'created_on' => $menu->created_on,
+                    'updated_by' => $menu->updater ? $menu->updater->name : ($menu->updated_by ?: '-'),
+                    'updated_on' => $menu->updated_on,
+                ],
+                'is_header' => false
+            ];
+        }
+    }
+
+    $currentPage = (int)$request->input('page', 1); // Cast to integer
+    $totalMenuItems = $allMenus->count(); // Total number of menu items
+    $totalPages = ceil($totalMenuItems / $perPage);
+    $offset = ($currentPage - 1) * $perPage;
+    $paginatedMenus = [];
+
+    $menuIndex = 0;
+    $labelIndex = 0;
+    foreach ($menusPaginator as $item) {
+        if ($item['is_header']) {
+            $paginatedMenus[] = $item; // Include header
+            $labelIndex++;
+        } elseif (!$item['is_header'] && $menuIndex >= $offset && count($paginatedMenus) - $labelIndex < $perPage) {
+            $paginatedMenus[] = $item;
+            $menuIndex++;
+        }
+        if ($menuIndex >= $offset + $perPage) break;
+    }
+    \Log::info('Total Menu Items: ' . $totalMenuItems . ', Total Pages: ' . $totalPages . ', Current Page: ' . $currentPage);
+    $pagination = $this->generatePaginationLinks($currentPage, $totalPages, $perPage, $totalMenuItems, $search);
+    \Log::info('Pagination HTML: ' . $pagination);
+    if ($request->ajax()) {
+        return response()->json([
+            'menus' => $paginatedMenus,
+            'totalMenus' => $totalMenus,
+            'groupedMenus' => $groupedMenus,
+            'menusPaginator' => $paginatedMenus,
+            'allMenulabels' => $allMenulabels->pluck('menu_label', 'menu_label_id')->all(),
+            'pagination' => $pagination,
+            'role_id_developer' => $role_id_developer,
+            'role_id_tester' => $role_id_tester,
+            'clicked_menu' => $clicked_menu,
+            'clicked_submenu' => $clicked_submenu,
+            'can_add' => $can_add,
+            'can_edit' => $can_edit,
+            'can_delete' => $can_delete,
+            'can_view' => $can_view
+        ]);
+    }
+
+    return view('admin.menus.menus', compact('paginatedMenus', 'totalMenus', 'groupedMenus', 'role_id_developer', 'role_id_tester', 'allMenulabels', 'pagination'));
+}
+public function Menus_hey(Request $request)
+{
+    $clicked_menu = $request->input('clicked_menu');
+    $clicked_submenu = $request->input('clicked_submenu');
+    $userSession = session('userSession');
+    $sess_role_id = $userSession['user']['role_id'];
+    $query_rolepermission = RolePermission::where('role_id', $sess_role_id)->where('menu_id', $clicked_menu);
+    if ($clicked_submenu !== 'NULL') {
+        $query_rolepermission->where('sub_menu_id', $clicked_submenu);
+    }
+    $permission = $query_rolepermission->first();
+    $can_add = $permission ? $permission->can_add : false;
+    $can_edit = $permission ? $permission->can_edit : false;
+    $can_delete = $permission ? $permission->can_delete : false;
+    $can_view = $permission ? $permission->can_view : false;
+
+    $developer_role_id = Role::where('role_name', 'Developer')->pluck('role_id');
+    $role_id_developer = $developer_role_id->first();
+    $tester_role_id = Role::where('role_name', 'Tester')->pluck('role_id');
+    $role_id_tester = $tester_role_id->first();
+
+    $search = $request->input(' mountains_search_data');
+    $perPage = 5; // Limit applies to menus only
+
+    // Query for all menulabels
+    $allMenulabelsQuery = Menulabel::orderBy('menu_label_id');
+    if ($search) {
+        $allMenulabelsQuery->where(function ($query) use ($search) {
+            $query->where('menu_label', 'like', "%{$search}%")
+                  ->orWhereHas('menus', function ($q) use ($search) {
+                      $q->where('menu_title', 'like', "%{$search}%");
+                  });
+        });
+    }
+    $allMenulabels = $allMenulabelsQuery->get()->keyBy('menu_label_id');
+
+    // Query for menus with relationships
+    $menuQuery = Menu::with('menulabel', 'creator', 'updater');
+    if ($search) {
+        $menuQuery->where(function ($query) use ($search) {
+            $query->where('menu_title', 'like', "%{$search}%")
+                  ->orWhereHas('menulabel', function ($q) use ($search) {
+                      $q->where('menu_label', 'like', "%{$search}%");
+                  });
+        });
+    }
+    $menuQuery->orderBy('menu_label_id')->orderBy('menu_order');
+    $allMenus = $menuQuery->get();
+    $groupedMenus = $allMenus->groupBy('menu_label_id')->map(function ($group) {
+        return $group->values()->all();
+    })->all();
+
+    // Calculate total number of menus
+    $totalMenus = $allMenus->count();
+
+    // Pagination parameters
+    $currentPage = (int)$request->input('page', 1);
+    $totalMenuItems = $allMenus->count();
+    $totalPages = ceil($totalMenuItems / $perPage);
+    $offset = ($currentPage - 1) * $perPage;
+
+    // Slice the menus for the current page
+    $slicedMenus = $allMenus->slice($offset, $perPage);
+
+$paginatedMenus = [];
+$currentLabel = null;
+
+foreach ($slicedMenus as $menu) {
+    $labelId = $menu->menu_label_id;
+    if ($currentLabel !== $labelId) {
+        $paginatedMenus[] = [
+            'menu_label_id' => $labelId,
+            'menu_label' => $allMenulabels[$labelId]->menu_label,
+            'menu' => null,
+            'is_header' => true
+        ];
+        $currentLabel = $labelId;
+    }
+    $paginatedMenus[] = [
+        'menu_label_id' => $menu->menu_label_id,
+        'menu_label' => $allMenulabels[$labelId]->menu_label,
+        'menu' => [
+            'encrypted_id' => Crypt::encrypt($menu->menu_id),
+            'menu_title' => $menu->menu_title,
+            'menu_icon' => $menu->menu_icon,
+            'menu_order' => $menu->menu_order,
+            'publish_menu' => $menu->publish_menu,
+            'only_admin_menu' => $menu->only_admin_menu,
+            'created_by' => $menu->creator ? $menu->creator->name : ($menu->created_by ?: '-'),
+            'created_on' => $menu->created_on,
+            'updated_by' => $menu->updater ? $menu->updater->name : ($menu->updated_by ?: '-'),
+            'updated_on' => $menu->updated_on,
+        ],
+        'is_header' => false
+    ];
+}
+
+// Replace your existing if ($currentPage === $totalPages) block with this
+if ($currentPage === $totalPages) {
+    \Log::info('All Menulabels: ', $allMenulabels->toArray());
+    \Log::info('Grouped Menus: ', $groupedMenus);
+    $includedLabelIds = array_unique(array_column($paginatedMenus, 'menu_label_id'));
+    \Log::info('Included Label IDs on Page ' . $currentPage . ': ', $includedLabelIds);
+    foreach ($allMenulabels as $labelId => $menulabel) {
+        if (empty($groupedMenus[$labelId])) {
+            \Log::info('Menulabel ' . $labelId . ' is empty');
+            // Check if the menulabel is not already in paginatedMenus
+            //if (!in_array($labelId, array_column($paginatedMenus, 'menu_label_id'))) {
+            if (!in_array($labelId, $includedLabelIds)) {
+                \Log::info('Adding menulabel ' . $labelId . ' to paginatedMenus');
+                $paginatedMenus[] = [
+                    'menu_label_id' => $labelId,
+                    'menu_label' => $menulabel->menu_label,
+                    'menu' => null,
+                    'is_header' => true
+                ];
+            }else {
+                \Log::info('Menulabel ' . $labelId . ' already included');
+            }
+        }else {
+            \Log::info('Menulabel ' . $labelId . ' has menus');
+        }
+    }
+    \Log::info('Final Paginated Menus: ', $paginatedMenus);
+}
+
+    \Log::info('Total Menu Items: ' . $totalMenuItems . ', Total Pages: ' . $totalPages . ', Current Page: ' . $currentPage . ', Offset: ' . $offset);
+    \Log::info('Paginated Menus: ', $paginatedMenus);
+    $pagination = $this->generatePaginationLinks($currentPage, $totalPages, $perPage, $totalMenuItems, $search);
+    \Log::info('Pagination HTML: ' . $pagination);
+
+    if ($request->ajax()) {
+        return response()->json([
+            'menus' => $paginatedMenus,
+            'totalMenus' => $totalMenus,
+            'groupedMenus' => $groupedMenus,
+            'menusPaginator' => $paginatedMenus,
+            'allMenulabels' => $allMenulabels->pluck('menu_label', 'menu_label_id')->all(),
+            'pagination' => $pagination,
+            'role_id_developer' => $role_id_developer,
+            'role_id_tester' => $role_id_tester,
+            'clicked_menu' => $clicked_menu,
+            'clicked_submenu' => $clicked_submenu,
+            'can_add' => $can_add,
+            'can_edit' => $can_edit,
+            'can_delete' => $can_delete,
+            'can_view' => $can_view
+        ]);
+    }
+
+    return view('admin.menus.menus', compact('paginatedMenus', 'totalMenus', 'groupedMenus', 'role_id_developer', 'role_id_tester', 'allMenulabels', 'pagination'));
+}
+public function Menus(Request $request){
+    $clicked_menu = $request->input('clicked_menu');
+    $clicked_submenu = $request->input('clicked_submenu');
+    $userSession = session('userSession');
+    $sess_role_id = $userSession['user']['role_id'];
+    $query_rolepermission = RolePermission::where('role_id', $sess_role_id)->where('menu_id', $clicked_menu);
+    if ($clicked_submenu !== 'NULL') {
+        $query_rolepermission->where('sub_menu_id', $clicked_submenu);
+    }
+    $permission = $query_rolepermission->first();
+    $can_add = $permission ? $permission->can_add : false;
+    $can_edit = $permission ? $permission->can_edit : false;
+    $can_delete = $permission ? $permission->can_delete : false;
+    $can_view = $permission ? $permission->can_view : false;
+
+    $developer_role_id = Role::where('role_name', 'Developer')->pluck('role_id');
+    $role_id_developer = $developer_role_id->first();
+    $tester_role_id = Role::where('role_name', 'Tester')->pluck('role_id');
+    $role_id_tester = $tester_role_id->first();
+
+    $search = $request->input('menu_search_data'); // Corrected from 'mountains_search_data'
+    $perPage = 10; // Limit applies to menus only
+
+    // Query for all menulabels
+    $allMenulabelsQuery = Menulabel::orderBy('menu_label_id');
+    if ($search) {
+        $allMenulabelsQuery->where(function ($query) use ($search) {
+            $query->where('menu_label', 'like', "%{$search}%")
+                  ->orWhereHas('menus', function ($q) use ($search) {
+                      $q->where('menu_title', 'like', "%{$search}%");
+                  });
+        });
+    }
+    $allMenulabels = $allMenulabelsQuery->get()->keyBy('menu_label_id');
+
+    // Query for menus with relationships
+    $menuQuery = Menu::with('menulabel', 'creator', 'updater');
+    if ($search) {
+        $menuQuery->where(function ($query) use ($search) {
+            $query->where('menu_title', 'like', "%{$search}%")
+                  ->orWhereHas('menulabel', function ($q) use ($search) {
+                      $q->where('menu_label', 'like', "%{$search}%");
+                  });
+        });
+    }
+    $menuQuery->orderBy('menu_label_id')->orderBy('menu_order');
+    $allMenus = $menuQuery->get();
+    $groupedMenus = $allMenus->groupBy('menu_label_id')->map(function ($group) {
+        return $group->values()->all();
+    })->all();
+
+    // Calculate total number of menus
+    $totalMenus = $allMenus->count();
+
+    // Pagination parameters
+    $currentPage = (int)$request->input('page', 1);
+    $totalMenuItems = $allMenus->count();
+    $totalPages = ceil($totalMenuItems / $perPage);
+    $offset = ($currentPage - 1) * $perPage;
+
+    //Log::info('Debug - Before Condition: Current Page = ' . $currentPage . ', Total Pages = ' . $totalPages);
+
+    // Slice the menus for the current page
+    $slicedMenus = $allMenus->slice($offset, $perPage);
+    $paginatedMenus = [];
+    $currentLabel = null;
+
+    foreach ($slicedMenus as $menu) {
+        $labelId = $menu->menu_label_id;
+        if ($currentLabel !== $labelId) {
+            $paginatedMenus[] = [
+                'menu_label_id' => $labelId,
+                'enc_menu_label_id' => Crypt::encrypt($labelId),
+                'menu_label' => $allMenulabels[$labelId]->menu_label,
+                'menu' => null,
+                'is_header' => true
+            ];
+            $currentLabel = $labelId;
+        }
+        $paginatedMenus[] = [
+            'menu_label_id' => $menu->menu_label_id,
+            'enc_menu_label_id' => Crypt::encrypt($menu->menu_label_id),
+            'menu_label' => $allMenulabels[$labelId]->menu_label,
+            'menu' => [
+                'encrypted_id' => Crypt::encrypt($menu->menu_id),
+                'menu_title' => $menu->menu_title,
+                'menu_icon' => $menu->menu_icon,
+                'menu_order' => $menu->menu_order,
+                'publish_menu' => $menu->publish_menu,
+                'only_admin_menu' => $menu->only_admin_menu,
+                'created_by' => $menu->creator ? $menu->creator->name : ($menu->created_by ?: '-'),
+                'created_on' => $menu->created_on,
+                'updated_by' => $menu->updater ? $menu->updater->name : ($menu->updated_by ?: '-'),
+                'updated_on' => $menu->updated_on,
+            ],
+            'is_header' => false
+        ];
+    }
+
+    //if ($currentPage === $totalPages) {
+    if ((int)$currentPage === (int)$totalPages) {
+        //Log::info('Processing empty menulabels on Page ' . $currentPage);
+        //Log::info('All Menulabels: ', $allMenulabels->toArray());
+        //Log::info('Grouped Menus: ', $groupedMenus);
+        $includedLabelIds = array_unique(array_column($paginatedMenus, 'menu_label_id'));
+        //Log::info('Included Label IDs: ', $includedLabelIds);
+        foreach ($allMenulabels as $labelId => $menulabel) {
+            //Log::info('Checking menulabel ' . $labelId . ' (' . $menulabel->menu_label . ')');
+            if (empty($groupedMenus[$labelId] ?? [])) {
+                //Log::info('Menulabel ' . $labelId . ' is empty');
+                if (!in_array($labelId, $includedLabelIds, true)) {
+                    //Log::info('Adding menulabel ' . $labelId . ' (' . $menulabel->menu_label . ') to paginatedMenus');
+                    $paginatedMenus[] = [
+                        'menu_label_id' => $labelId,
+                        'enc_menu_label_id' => Crypt::encrypt($labelId),
+                        'menu_label' => $menulabel->menu_label,
+                        'menu' => null,
+                        'is_header' => true
+                    ];
+                } else {
+                    //Log::info('Menulabel ' . $labelId . ' already included, skipping');
+                }
+            } else {
+                //Log::info('Menulabel ' . $labelId . ' has menus, skipping');
+            }
+        }
+        //Log::info('Final Paginated Menus: ', $paginatedMenus);
+    }
+
+    //Log::info('Total Menu Items: ' . $totalMenuItems . ', Total Pages: ' . $totalPages . ', Current Page: ' . $currentPage . ', Offset: ' . $offset);
+    //Log::info('Paginated Menus: ', $paginatedMenus);
+    $pagination = $this->generatePaginationLinks($currentPage, $totalPages, $perPage, $totalMenuItems, $search);
+    //Log::info('Pagination HTML: ' . $pagination);
+
+    if ($request->ajax()) { 
+        return response()->json([
+            'menus' => $paginatedMenus,
+            'totalMenus' => $totalMenus,
+            'groupedMenus' => $groupedMenus,
+            'menusPaginator' => $paginatedMenus,
+            'allMenulabels' => $allMenulabels->pluck('menu_label', 'menu_label_id')->all(),
+            'pagination' => $pagination,
+            'role_id_developer' => $role_id_developer,
+            'role_id_tester' => $role_id_tester,
+            'clicked_menu' => $clicked_menu,
+            'clicked_submenu' => $clicked_submenu,
+            'can_add' => $can_add,
+            'can_edit' => $can_edit,
+            'can_delete' => $can_delete,
+            'can_view' => $can_view
+        ]);
+    }
+    return view('admin.menus.menus', compact('paginatedMenus', 'totalMenus', 'groupedMenus', 'role_id_developer', 'role_id_tester', 'allMenulabels', 'pagination'));
+}
+/*private function generatePaginationLinks($currentPage, $totalPages, $perPage, $totalItems, $search)
+{
+    \Log::info('generatePaginationLinks - currentPage: ' . $currentPage . ', totalPages: ' . $totalPages . ', perPage: ' . $perPage . ', totalItems: ' . $totalItems . ', search: ' . $search);
+    $links = '';
+    if ($totalPages > 1) {
+        $links .= '<ul class="pagination">';
+        for ($i = 1; $i <= $totalPages; $i++) {
+            $active = $i == $currentPage ? 'active' : '';
+            $links .= '<li class="page-item ' . $active . '"><a class="page-link" href="?page=' . $i . '&menu_search_data=' . urlencode($search) . '">' . $i . '</a></li>';
+        }
+        $links .= '</ul>';
+    }
+    \Log::info('Generated Links: ' . $links);
+    return $links;
+}*/
+private function generatePaginationLinks($currentPage, $totalPages, $perPage, $totalItems, $search)
+{
+    \Log::info('generatePaginationLinks - currentPage: ' . $currentPage . ', totalPages: ' . $totalPages . ', perPage: ' . $perPage . ', totalItems: ' . $totalItems . ', search: ' . $search);
+    $links = '<ul class="pagination justify-content-end">';
+    
+    // Previous button
+    $prevDisabled = $currentPage <= 1 ? 'disabled' : '';
+    $prevHref = $currentPage > 1 ? '?page=' . ($currentPage - 1) . '&menu_search_data=' . urlencode($search) : '#';
+    $links .= '<li class="page-item ' . $prevDisabled . '"><a class="page-link" href="' . $prevHref . '" ' . ($prevDisabled ? '' : 'rel="prev"') . '>Previous</a></li>';
+
+    // Page numbers
+    if ($totalPages > 1) {
+        for ($i = 1; $i <= $totalPages; $i++) {
+            $active = $i == $currentPage ? 'active' : '';
+            $links .= '<li class="page-item ' . $active . '"><a class="page-link" href="?page=' . $i . '&menu_search_data=' . urlencode($search) . '">' . $i . '</a></li>';
+        }
+    }
+
+    // Next button
+    $nextDisabled = $currentPage >= $totalPages ? 'disabled' : '';
+    $nextHref = $currentPage < $totalPages ? '?page=' . ($currentPage + 1) . '&menu_search_data=' . urlencode($search) : '#';
+    $links .= '<li class="page-item ' . $nextDisabled . '"><a class="page-link" href="' . $nextHref . '" ' . ($nextDisabled ? '' : 'rel="next"') . '>Next</a></li>';
+
+    $links .= '</ul>';
+    \Log::info('Generated Links: ' . $links);
+    return $links;
 }
     function AddMenu($menu_label_id, Request $request) {
         $mode = 'add';
 //        $menuEdit = Menu::where('menu_label_id', $menu_label_id)->orderBy('menu_order', 'asc')->get();
 //        $menuEditCount = $menuEdit->count();
+        $menu_label_id = Crypt::decrypt($menu_label_id);
         if ($request->isMethod('post')) {
             //$input = $request->all();
             //dd($input);die;            
@@ -1268,6 +2036,7 @@ public function Menus(Request $request){
     }
     function EditMenu($menu_label_id,Request $request){
         $mode = 'edit';
+        $menu_label_id = Crypt::decrypt($menu_label_id);
         try {
             //$menuEdit = Menu::findOrFail($menu_label_id);
             $menuEdit = Menu::where('menu_label_id', $menu_label_id)->orderBy('menu_order', 'asc')->get();
@@ -1505,6 +2274,7 @@ public function Menus(Request $request){
                             // Delete related submenus
                             Submenu::where('menu_id', $menuSub->menu_id)->delete();
                         }
+                        RolePermission::where('menu_id', $decryptedId)->delete();
                         // Delete the menu
                         $menuSub->delete();
                     }
@@ -1538,56 +2308,521 @@ public function Menus(Request $request){
         //return view('admin.menus.master_config');
         return view('admin.menus.master_config'); 
     }
-    // ------------------------------------------ S U B  M E N U S ------------------------------------------ //
-    function Submenus(Request $request){
-//        $query = Submenu::with('menu')->orderBy('menu_id', 'asc')->orderBy('sub_menu_order', 'asc');
-        $query = Submenu::with(['menu.menulabel'])->orderBy('menu_id', 'asc')->orderBy('sub_menu_order', 'asc');
-
-        /*if ($request->has('sub_menu_search_data')) {
-            $menus = Menu::where('menu_title', 'like', '%' . $request->sub_menu_search_data . '%')
-            ->orwhere('created_by', 'like', '%' . $request->sub_menu_search_data . '%')
-            ->paginate(5);
-        }else{
-            $menus = Menu::paginate(5);
-        }*/
-        $search = $request->sub_menu_search_data;
-        /*if ($request->has('sub_menu_search_data')) {            
-            $query->where('sub_menu_title', 'like', '%' . $search . '%')->orWhere('sub_menu_icon', 'like', '%' . $search . '%')->orWhere('created_by', 'like', '%' . $search . '%')->orWhereHas('menu', function($q) use ($search) {
-                $q->where('menu_title', 'like', '%' . $search . '%')->orWhereHas('menulabel', function($q2) use ($search) {
-                    $q2->where('menu_label', 'like', '%' . $search . '%');
-                });
+    // ---------------------------------- S U B M E N U S ------------------------------------- //    
+    function Submenus_28_07_2025_1(Request $request) {
+        // Fetch all menulabels and menus with their submenus
+//        $menuLabels = MenuLabel::with(['menus.submenus'])->get();
+        $menuLabels = MenuLabel::with(['menus.submenus'])->get();
+        $allSubmenus = $menuLabels->flatMap(function ($menuLabel) {
+            return $menuLabel->menus->flatMap(function ($menu) {
+                return $menu->submenus;
             });
-        }*/
-
+        })->values();
+        // Apply search if provided
         if ($request->has('sub_menu_search_data')) {            
-            $query->where('sub_menu_title', 'like', '%' . $search . '%')
-                  ->orWhere('sub_menu_icon', 'like', '%' . $search . '%')
-                  ->orWhere('created_by', 'like', '%' . $search . '%')
-                  ->orWhereHas('menu', function($q) use ($search) {
-                      $q->where('menu_title', 'like', '%' . $search . '%')
-                        ->orWhereHas('menulabel', function($q2) use ($search) {
-                            $q2->where('menu_label', 'like', '%' . $search . '%');
-                        });
-                  });
-        }    
-        $submenus = $query->paginate(3);
-        $totalSubMenus = $submenus->total();
+            $search = $request->input('sub_menu_search_data');
+            $allSubmenus = $allSubmenus->filter(function ($submenu) use ($search) {
+                $menu = $submenu->menu;
+                $menulabel = $menu->menulabel;
+                return stripos($submenu->sub_menu_title, $search) !== false ||
+                    stripos($submenu->sub_menu_icon, $search) !== false ||
+                    stripos($submenu->created_by, $search) !== false ||
+                    stripos($menu->menu_title, $search) !== false ||
+                    stripos($menulabel->menu_label, $search) !== false;
+            })->values();
+        }
+        // Pagination parameters
+        $perPage = 10;
+        $currentPage = $request->input('page', 1);
+        $totalSubmenuItems = $allSubmenus->count();
+        $totalPages = ceil($totalSubmenuItems / $perPage);
+        $offset = ($currentPage - 1) * $perPage;
+        // Slice submenus for the current page
+        $slicedSubmenus = $allSubmenus->slice($offset, $perPage);
+        $paginatedSubmenus = [];
+        $displayedMenuLabels = collect(); // Track menulabels with submenus
+        $displayedMenus = collect();     // Track menus with submenus
+        // Precompute all menulabels and menus that have submenus
+        $menulabelsWithSubmenus = collect();
+        $menusWithSubmenus = collect();
+        $totalSubmenuCount = Submenu::count();
+        foreach ($allSubmenus as $submenu) {
+            $menuLabelId = $submenu->menu->menulabel->menu_label_id;
+            $menuId = $submenu->menu->menu_id;
+            if (!$menulabelsWithSubmenus->contains($menuLabelId)) {
+                $menulabelsWithSubmenus->push($menuLabelId);
+            }
+            if (!$menusWithSubmenus->contains($menuId)) {
+                $menusWithSubmenus->push($menuId);
+            }
+        }
+        foreach ($slicedSubmenus as $submenu) {
+            $menuLabel = $submenu->menu->menulabel;
+            $menu = $submenu->menu;
+            if (!$displayedMenuLabels->contains($menuLabel->menu_label_id)) {
+                $paginatedSubmenus[] = [
+                    'menu_label_id' => $menuLabel->menu_label_id,
+                    'menu_label' => $menuLabel->menu_label,
+                    'menu' => null,
+                    'submenu' => null,
+                    'is_header' => true,
+                    'is_menu_header' => false
+                ];
+                $displayedMenuLabels->push($menuLabel->menu_label_id);
+            }
+            if (!$displayedMenus->contains($menu->menu_id)) {
+                $paginatedSubmenus[] = [
+                    'menu_label_id' => $menuLabel->menu_label_id,
+                    'menu_label' => $menuLabel->menu_label,
+                    'menu' => [
+                        'menu_id' => $menu->menu_id,
+                        'menu_title' => $menu->menu_title,
+                        'submenus_count' => $menu->submenus->count(),
+                    ],
+                    'submenu' => null,
+                    'is_header' => false,
+                    'is_menu_header' => true
+                ];
+                $displayedMenus->push($menu->menu_id);
+            }
+            $submenu->encrypted_id = Crypt::encrypt($submenu->sub_menu_id);
+            $submenu->menu->load('submenus'); // Reload submenus relationship
+            $paginatedSubmenus[] = [
+                'menu_label_id' => $menuLabel->menu_label_id,
+                'menu_label' => $menuLabel->menu_label,
+                'menu' => null,
+                'submenu' => $submenu,
+                'is_header' => false,
+                'is_menu_header' => false
+            ];
+        }
+        // Add menulabels and menus without submenus on the last page, only if not displayed with submenus
+        if ($currentPage == $totalPages) {
+            foreach ($menuLabels as $menuLabel) {
+                if (!$menulabelsWithSubmenus->contains($menuLabel->menu_label_id)) {
+                    $paginatedSubmenus[] = [
+                        'menu_label_id' => $menuLabel->menu_label_id,
+                        'menu_label' => $menuLabel->menu_label,
+                        'menu' => null,
+                        'submenu' => null,
+                        'is_header' => true,
+                        'is_menu_header' => false
+                    ];
+                }
+                foreach ($menuLabel->menus as $menu) {
+                    if (!$menusWithSubmenus->contains($menu->menu_id)) {
+                        $paginatedSubmenus[] = [
+                            'menu_label_id' => $menuLabel->menu_label_id,
+                            'menu_label' => $menuLabel->menu_label,
+                            'menu' => [
+                                'menu_id' => $menu->menu_id,
+                                'menu_title' => $menu->menu_title,
+                                'submenus_count' => $menu->submenus->count(),
+                            ],
+                            'submenu' => null,
+                            'is_header' => false,
+                            'is_menu_header' => true
+                        ];
+                    }
+                }
+            }
+        }
+        $totalSubMenus = $allSubmenus->count();
+        $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+            $paginatedSubmenus,
+            $totalSubmenuItems,
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
         if ($request->ajax()) {
-            $submenus->getCollection()->transform(function ($submenu) {
-                $submenu->encrypted_id = Crypt::encrypt($submenu->sub_menu_id);
-                return $submenu;
-            });
-
             return response()->json([
-                'submenus' => $submenus,
+                'menuLabels' => $menuLabels->pluck('menu_label', 'menu_label_id')->all(),
+                'submenus' => $paginatedSubmenus,
                 'totalSubMenus' => $totalSubMenus,
-                'pagination' => (string) $submenus->appends(['sub_menu_search_data' => $request->sub_menu_search_data])->links()
+                'pagination' => (string) $paginator->appends(['sub_menu_search_data' => $request->sub_menu_search_data])->links(),
+                'totalSubmenuCount' => $totalSubmenuCount
             ]);
         }
-        return view('admin.menus.submenus', compact('submenus', 'totalSubMenus'));
+        return view('admin.menus.submenus', compact('menuLabels', 'paginatedSubmenus', 'totalSubMenus', 'paginator','totalSubmenuCount'));
+    }
+    function Submenus_working(Request $request) {
+        // Apply search if provided
+        $search = $request->input('sub_menu_search_data', '');
+
+        // Base query with joins
+        $query = MenuLabel::select('menulabels.menu_label_id', 'menulabels.menu_label')
+            ->with(['menus' => function ($query) use ($search) {
+                $query->select('menus.menu_id', 'menus.menu_label_id', 'menus.menu_title', 'menus.menu_order')
+                    ->with(['submenus' => function ($query) use ($search) {
+                        $query->select('submenus.sub_menu_id', 'submenus.menu_id', 'submenus.sub_menu_title', 'submenus.sub_menu_icon', 'submenus.sub_menu_order', 'submenus.publish_submenu', 'submenus.only_admin_submenu', 'submenus.created_by', 'submenus.created_on', 'submenus.updated_by', 'submenus.updated_on')
+                            ->where(function ($q) use ($search) {
+                                $q->where('sub_menu_title', 'like', "%$search%")
+                                ->orWhere('sub_menu_icon', 'like', "%$search%")
+                                ->orWhere('created_by', 'like', "%$search%")
+                                ->orWhereHas('menu', function ($q) use ($search) {
+                                    $q->where('menu_title', 'like', "%$search%");
+                                })
+                                ->orWhereHas('menu.menulabel', function ($q) use ($search) {
+                                    $q->where('menu_label', 'like', "%$search%");
+                                });
+                            });
+                    }]);
+            }])
+            ->get();
+
+        // Flatten and prepare data for pagination
+        $allItems = collect();
+        foreach ($query as $menuLabel) {
+            $allItems[] = [
+                'menu_label_id' => $menuLabel->menu_label_id,
+                'menu_label' => $menuLabel->menu_label,
+                'menu' => null,
+                'submenu' => null,
+                'is_header' => true,
+                'is_menu_header' => false
+            ];
+
+            foreach ($menuLabel->menus as $menu) {
+                $allItems[] = [
+                    'menu_label_id' => $menuLabel->menu_label_id,
+                    'menu_label' => $menuLabel->menu_label,
+                    'menu' => [
+                        'menu_id' => $menu->menu_id,
+                        'menu_title' => $menu->menu_title,
+                        'submenus_count' => $menu->submenus->count(),
+                    ],
+                    'submenu' => null,
+                    'is_header' => false,
+                    'is_menu_header' => true
+                ];
+
+                foreach ($menu->submenus as $submenu) {
+                    $submenu->encrypted_id = Crypt::encrypt($submenu->sub_menu_id);
+                    $allItems[] = [
+                        'menu_label_id' => $menuLabel->menu_label_id,
+                        'menu_label' => $menuLabel->menu_label,
+                        'menu' => null,
+                        'submenu' => $submenu,
+                        'is_header' => false,
+                        'is_menu_header' => false
+                    ];
+                }
+            }
+        }
+
+        // Pagination parameters
+        $perPage = 10;
+        $currentPage = $request->input('page', 1);
+        $totalItems = $allItems->count();
+        $totalPages = ceil($totalItems / $perPage);
+        $offset = ($currentPage - 1) * $perPage;
+
+        // Slice items for the current page
+        $paginatedItems = $allItems->slice($offset, $perPage);
+        $displayedMenuLabels = $paginatedItems->where('is_header', true)->pluck('menu_label_id')->unique();
+        $displayedMenus = $paginatedItems->where('is_menu_header', true)->pluck('menu.menu_id')->flatten()->unique();
+        $totalSubmenuCount = Submenu::count();
+
+        // Add remaining menus under "Masters" on the last page
+        if ($currentPage == $totalPages) {
+            $mastersLabel = $query->firstWhere('menu_label', 'Masters');
+            if ($mastersLabel && $displayedMenuLabels->contains($mastersLabel->menu_label_id)) {
+                foreach ($mastersLabel->menus as $menu) {
+                    if (!$displayedMenus->contains($menu->menu_id)) {
+                        $paginatedItems[] = [
+                            'menu_label_id' => $mastersLabel->menu_label_id,
+                            'menu_label' => $mastersLabel->menu_label,
+                            'menu' => [
+                                'menu_id' => $menu->menu_id,
+                                'menu_title' => $menu->menu_title,
+                                'submenus_count' => $menu->submenus->count(),
+                            ],
+                            'submenu' => null,
+                            'is_header' => false,
+                            'is_menu_header' => true
+                        ];
+                        $displayedMenus->push($menu->menu_id);
+                    }
+                }
+            }
+        }
+
+        $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+            $paginatedItems,
+            $totalItems,
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        if ($request->ajax()) {
+            return response()->json([
+                'menuLabels' => $query->pluck('menu_label', 'menu_label_id')->all(),
+                'submenus' => $paginatedItems->values()->all(),
+                'totalSubMenus' => $totalItems,
+                'pagination' => (string) $paginator->appends(['sub_menu_search_data' => $search])->links(),
+                'totalSubmenuCount' => $totalSubmenuCount
+            ]);
+        }
+        return view('admin.menus.submenus', compact('query', 'paginatedItems', 'totalItems', 'paginator','totalSubmenuCount'));
+    }
+
+    function Submenus_working_2(Request $request) {
+        $search = $request->input('sub_menu_search_data', '');
+
+        // Base query with joins and filtering
+        $query = MenuLabel::select('menulabels.menu_label_id', 'menulabels.menu_label')
+            ->with(['menus' => function ($query) use ($search) {
+                $query->select('menus.menu_id', 'menus.menu_label_id', 'menus.menu_title', 'menus.menu_order')
+                    ->with(['submenus' => function ($query) use ($search) {
+                        $query->select('submenus.sub_menu_id', 'submenus.menu_id', 'submenus.sub_menu_title', 'submenus.sub_menu_icon', 'submenus.sub_menu_order', 'submenus.publish_submenu', 'submenus.only_admin_submenu', 'submenus.created_by', 'submenus.created_on', 'submenus.updated_by', 'submenus.updated_on')
+                            ->where(function ($q) use ($search) {
+                                $q->where('sub_menu_title', 'like', "%$search%")
+                                ->orWhere('sub_menu_icon', 'like', "%$search%")
+                                ->orWhere('created_by', 'like', "%$search%");
+                            });
+                    }])
+                    ->where(function ($q) use ($search) {
+                        $q->where('menu_title', 'like', "%$search%")
+                        ->orWhereHas('submenus', function ($q) use ($search) {
+                            $q->where('sub_menu_title', 'like', "%$search%");
+                        });
+                    });
+            }])
+            ->where(function ($q) use ($search) {
+                $q->where('menu_label', 'like', "%$search%")
+                ->orWhereHas('menus', function ($q) use ($search) {
+                    $q->where('menu_title', 'like', "%$search%")
+                        ->orWhereHas('submenus', function ($q) use ($search) {
+                            $q->where('sub_menu_title', 'like', "%$search%");
+                        });
+                });
+            })
+            ->get();
+
+        // Flatten and prepare data for pagination
+        $allItems = collect();
+        foreach ($query as $menuLabel) {
+            $allItems[] = [
+                'menu_label_id' => $menuLabel->menu_label_id,
+                'menu_label' => $menuLabel->menu_label,
+                'menu' => null,
+                'submenu' => null,
+                'is_header' => true,
+                'is_menu_header' => false
+            ];
+
+            foreach ($menuLabel->menus as $menu) {
+                if ($menu->submenus->isNotEmpty() || str_contains(strtolower($menu->menu_title), strtolower($search))) {
+                    $allItems[] = [
+                        'menu_label_id' => $menuLabel->menu_label_id,
+                        'menu_label' => $menuLabel->menu_label,
+                        'menu' => [
+                            'menu_id' => $menu->menu_id,
+                            'menu_title' => $menu->menu_title,
+                            'submenus_count' => $menu->submenus->count(),
+                        ],
+                        'submenu' => null,
+                        'is_header' => false,
+                        'is_menu_header' => true
+                    ];
+
+                    foreach ($menu->submenus as $submenu) {
+                        $submenu->encrypted_id = Crypt::encrypt($submenu->sub_menu_id);
+                        $allItems[] = [
+                            'menu_label_id' => $menuLabel->menu_label_id,
+                            'menu_label' => $menuLabel->menu_label,
+                            'menu' => null,
+                            'submenu' => $submenu,
+                            'is_header' => false,
+                            'is_menu_header' => false
+                        ];
+                    }
+                }
+            }
+        }
+
+        // Pagination parameters
+        $perPage = 10;
+        $currentPage = $request->input('page', 1);
+        $totalItems = $allItems->count();
+        $totalPages = ceil($totalItems / $perPage);
+        $offset = ($currentPage - 1) * $perPage;
+
+        // Slice items for the current page
+        $paginatedItems = $allItems->slice($offset, $perPage);
+        $displayedMenuLabels = $paginatedItems->where('is_header', true)->pluck('menu_label_id')->unique();
+        $displayedMenus = $paginatedItems->where('is_menu_header', true)->pluck('menu.menu_id')->flatten()->unique();
+        $totalSubmenuCount = Submenu::count();
+
+        $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+            $paginatedItems,
+            $totalItems,
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        if ($request->ajax()) {
+            return response()->json([
+                'menuLabels' => $query->pluck('menu_label', 'menu_label_id')->all(),
+                'submenus' => $paginatedItems->values()->all(),
+                'totalSubMenus' => $totalItems,
+                'pagination' => (string) $paginator->appends(['sub_menu_search_data' => $search])->links(),
+                'totalSubmenuCount' => $totalSubmenuCount
+            ]);
+        }
+        return view('admin.menus.submenus', compact('query', 'paginatedItems', 'totalItems', 'paginator', 'totalSubmenuCount'));
+    }
+    function Submenus(Request $request) { 
+        $clicked_menu = $request->input('clicked_menu');
+        $clicked_submenu = $request->input('clicked_submenu');
+        $userSession = session('userSession');
+        $sess_role_id = $userSession['user']['role_id'];
+        $query_rolepermission = RolePermission::where('role_id', $sess_role_id)->where('menu_id', $clicked_menu);
+        if ($clicked_submenu !== 'NULL') {
+            $query_rolepermission->where('sub_menu_id', $clicked_submenu);
+        }
+        $permission = $query_rolepermission->first();
+        $can_add = $permission ? $permission->can_add : false;
+        $can_edit = $permission ? $permission->can_edit : false;
+        $can_delete = $permission ? $permission->can_delete : false;
+        $can_view = $permission ? $permission->can_view : false;
+
+        $developer_role_id = Role::where('role_name', 'Developer')->pluck('role_id');
+        $role_id_developer = $developer_role_id->first();
+        $tester_role_id = Role::where('role_name', 'Tester')->pluck('role_id');
+        $role_id_tester = $tester_role_id->first();
+
+        $search = $request->input('sub_menu_search_data');
+
+        // Base query to load all data
+        $query = MenuLabel::with(['menus' => function ($query) {
+            $query->with(['submenus' => function ($query) {
+                $query->select('submenus.sub_menu_id', 'submenus.menu_id', 'submenus.sub_menu_title', 'submenus.sub_menu_icon', 'submenus.sub_menu_order', 'submenus.publish_submenu', 'submenus.only_admin_submenu', 'submenus.created_by', 'submenus.created_on', 'submenus.updated_by', 'submenus.updated_on');
+            }]);
+        }])
+        ->get();
+
+        // Filter and build the result set based on search
+        $allItems = collect();
+        foreach ($query as $menuLabel) {
+            $includeMenuLabel = str_contains(strtolower($menuLabel->menu_label), strtolower($search));
+
+            foreach ($menuLabel->menus as $menu) {
+                $matchingSubmenus = $menu->submenus->filter(function ($submenu) use ($search) {
+                    return str_contains(strtolower($submenu->sub_menu_title), strtolower($search)) ||
+                        str_contains(strtolower($submenu->sub_menu_icon), strtolower($search)) ||
+                        str_contains(strtolower($submenu->created_by), strtolower($search));
+                });
+
+                $includeMenu = str_contains(strtolower($menu->menu_title), strtolower($search)) || $matchingSubmenus->isNotEmpty();
+
+                if ($includeMenu || $includeMenuLabel) {
+                    if (!$allItems->contains('menu_label_id', $menuLabel->menu_label_id)) {
+                        $allItems[] = [
+                            'menu_label_id' => $menuLabel->menu_label_id,
+                            'menu_label' => $menuLabel->menu_label,
+                            'menu' => null,
+                            'submenu' => null,
+                            'is_header' => true,
+                            'is_menu_header' => false
+                        ];
+                    }
+
+                    $allItems[] = [
+                        'menu_label_id' => $menuLabel->menu_label_id,
+                        'menu_label' => $menuLabel->menu_label,
+                        'menu' => [
+                            'menu_id' => $menu->menu_id,
+                            'encrypted_menu_id' => Crypt::encrypt($menu->menu_id),
+                            'menu_title' => $menu->menu_title,
+                            'submenus_count' => $menu->submenus->count(),
+                        ],
+                        'submenu' => null,
+                        'is_header' => false,
+                        'is_menu_header' => true
+                    ];
+
+                    foreach ($menu->submenus as $submenu) {
+                        if (str_contains(strtolower($submenu->sub_menu_title), strtolower($search)) ||
+                            str_contains(strtolower($submenu->sub_menu_icon), strtolower($search)) ||
+                            str_contains(strtolower($submenu->created_by), strtolower($search))) {
+                            $submenu->encrypted_id = Crypt::encrypt($submenu->sub_menu_id);
+                            $submenu->encrypted_menu_id = Crypt::encrypt($submenu->menu_id);
+                            $allItems[] = [
+                                'menu_label_id' => $menuLabel->menu_label_id,
+                                'menu_label' => $menuLabel->menu_label,
+                                'menu' => null,
+                                'submenu' => $submenu,
+                                'is_header' => false,
+                                'is_menu_header' => false,
+                                'created_by' => $submenu->creator ? $submenu->creator->name : ($submenu->created_by ?: '-'),
+                                'updated_by' => $submenu->updater ? $submenu->updater->name : ($submenu->updated_by ?: '-'),
+                            ];
+                        }
+                    }
+                }
+            }
+
+            // Include menu label if it has matching menus or if the label itself matches
+            if ($includeMenuLabel || $menuLabel->menus->some(function ($menu) use ($search) {
+                return str_contains(strtolower($menu->menu_title), strtolower($search)) ||
+                    $menu->submenus->some(function ($submenu) use ($search) {
+                        return str_contains(strtolower($submenu->sub_menu_title), strtolower($search)) ||
+                                str_contains(strtolower($submenu->sub_menu_icon), strtolower($search)) ||
+                                str_contains(strtolower($submenu->created_by), strtolower($search));
+                    });
+            })) {
+                if (!$allItems->contains('menu_label_id', $menuLabel->menu_label_id)) {
+                    $allItems[] = [
+                        'menu_label_id' => $menuLabel->menu_label_id,
+                        'menu_label' => $menuLabel->menu_label,
+                        'menu' => null,
+                        'submenu' => null,
+                        'is_header' => true,
+                        'is_menu_header' => false
+                    ];
+                }
+            }
+        }
+
+        // Pagination parameters
+        $perPage = 10;
+        $currentPage = $request->input('page', 1);
+        $totalItems = $allItems->count();
+        $totalPages = ceil($totalItems / $perPage);
+        $offset = ($currentPage - 1) * $perPage;
+
+        // Slice items for the current page
+        $paginatedItems = $allItems->slice($offset, $perPage);
+        $displayedMenuLabels = $paginatedItems->where('is_header', true)->pluck('menu_label_id')->unique();
+        $displayedMenus = $paginatedItems->where('is_menu_header', true)->pluck('menu.menu_id')->flatten()->unique();
+        $totalSubmenuCount = Submenu::count();
+
+        $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+            $paginatedItems,
+            $totalItems,
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        if ($request->ajax()) {
+            return response()->json([
+                'menuLabels' => $query->pluck('menu_label', 'menu_label_id')->all(),
+                'submenus' => $paginatedItems->values()->all(),
+                'totalSubMenus' => $totalItems,
+                'pagination' => (string) $paginator->appends(['sub_menu_search_data' => $search])->links(),
+                'totalSubmenuCount' => $totalSubmenuCount
+            ]);
+        }
+        return view('admin.menus.submenus', compact('query', 'paginatedItems', 'totalItems', 'paginator', 'totalSubmenuCount'));
     }
     function AddSubMenu($menu_id,Request $request){
         $mode = 'add';
+        $menu_id = Crypt::decrypt($menu_id);
         if ($request->isMethod('post')) {
             //$input = $request->all();
             //dd($input);die;     
@@ -1651,7 +2886,7 @@ public function Menus(Request $request){
                 $submenu->save();
             }
             // Redirect with a success message
-            return redirect()->route('menu.menus')->with('success', 'Submenu(s) added successfully!');
+            return redirect()->route('submenu.submenus')->with('success', 'Submenu(s) added successfully!');
         }
         $getMenuName = Menu::where('menu_id', $menu_id)->get();
         //return view('admin.menus.addSubMenus', compact('menu_id', 'getMenuName','mode'));
@@ -1659,6 +2894,7 @@ public function Menus(Request $request){
     }
     function EditSubMenu($menu_id,Request $request){
         $mode = 'edit';
+        $menu_id = Crypt::decrypt($menu_id);
         try {
             $submenuEdit = Submenu::where('menu_id', $menu_id)->orderBy('sub_menu_order', 'asc')->get();
             $submenuEditCount = $submenuEdit->count();
@@ -1695,45 +2931,10 @@ public function Menus(Request $request){
                 $admin_submenu = $request->admin_submenu;
                 $sub_menu_sequence = $request->sub_menu_sequence;
 
-                foreach ($sub_menu_order as $key => $order) {
-                    $hasChanges = false;
-                    /*$insertData[] = [
-                        'menu_id' => $menu_id,
-                        'sub_menu_title' => $sub_menu_title[$key],
-                        'sub_menu_icon' => $sub_menu_icon[$key],
-                        'sub_menu_route' => $sub_menu_route[$key],
-                        'sub_menu_order' => $sub_menu_sequence[$key],
-                        'publish_submenu' => isset($submenu_publish[$key]) ? $submenu_publish[$key] : 0,
-                        'only_admin_submenu' => isset($admin_submenu[$key]) ? $admin_submenu[$key] : 0,
-                        'created_on' => now(),
-                        'created_by' => 'Admin',
-                    ];*/   
-
-                    if (isset($submenuEdit[$key])) {                        
-                        // Update existing menu
-                        $submenu = $submenuEdit[$key];
-                        if ($submenu->sub_menu_title != $sub_menu_title[$key] ||
-                            $submenu->sub_menu_icon != $sub_menu_icon[$key] ||
-                            $submenu->sub_menu_route != $sub_menu_route[$key] ||
-                            $submenu->sub_menu_order != $sub_menu_sequence[$key] ||
-                            $submenu->publish_submenu != (isset($submenu_publish[$key]) ? $submenu_publish[$key] : 0) ||
-                            $submenu->only_admin_submenu != (isset($admin_submenu[$key]) ? $admin_submenu[$key] : 0)) {
-                            $hasChanges = true;
-                        }
-                        if ($hasChanges) {
-                            $submenu->sub_menu_title = $sub_menu_title[$key];
-                            $submenu->sub_menu_icon = $sub_menu_icon[$key];
-                            $submenu->sub_menu_route = $sub_menu_route[$key];
-                            $submenu->sub_menu_order = $sub_menu_sequence[$key];
-                            $submenu->publish_submenu = isset($submenu_publish[$key]) ? $submenu_publish[$key] : 0;
-                            $submenu->only_admin_submenu = isset($admin_submenu[$key]) ? $admin_submenu[$key] : 0;
-                            $submenu->updated_on = now();
-                            $submenu->updated_by = Auth::id();
-                            $submenu->save();
-                        }
-                    } else {
-                        // Add new menu
-                        /*Menu::create([
+                if($sub_menu_order){
+                    foreach ($sub_menu_order as $key => $order) {
+                        $hasChanges = false;
+                        /*$insertData[] = [
                             'menu_id' => $menu_id,
                             'sub_menu_title' => $sub_menu_title[$key],
                             'sub_menu_icon' => $sub_menu_icon[$key],
@@ -1743,28 +2944,66 @@ public function Menus(Request $request){
                             'only_admin_submenu' => isset($admin_submenu[$key]) ? $admin_submenu[$key] : 0,
                             'created_on' => now(),
                             'created_by' => 'Admin',
-                        ]);*/
-    
-                        $submenu = new Submenu();
-                        $submenu->menu_id = $menu_id;
-                        $submenu->sub_menu_title = $sub_menu_title[$key];
-                        $submenu->sub_menu_icon = $sub_menu_icon[$key];
-                        $submenu->sub_menu_route = $sub_menu_route[$key];
-                        $submenu->sub_menu_order = $sub_menu_sequence[$key];
-                        $submenu->publish_submenu = isset($submenu_publish[$key]) ? $submenu_publish[$key] : 0;
-                        $submenu->only_admin_submenu = isset($admin_submenu[$key]) ? $admin_submenu[$key] : 0;
-                        $submenu->created_on = now();
-                        $submenu->created_by = Auth::id();
-                        $submenu->save();
+                        ];*/   
+
+                        if (isset($submenuEdit[$key])) {                        
+                            // Update existing menu
+                            $submenu = $submenuEdit[$key];
+                            if ($submenu->sub_menu_title != $sub_menu_title[$key] ||
+                                $submenu->sub_menu_icon != $sub_menu_icon[$key] ||
+                                $submenu->sub_menu_route != $sub_menu_route[$key] ||
+                                $submenu->sub_menu_order != $sub_menu_sequence[$key] ||
+                                $submenu->publish_submenu != (isset($submenu_publish[$key]) ? $submenu_publish[$key] : 0) ||
+                                $submenu->only_admin_submenu != (isset($admin_submenu[$key]) ? $admin_submenu[$key] : 0)) {
+                                $hasChanges = true;
+                            }
+                            if ($hasChanges) {
+                                $submenu->sub_menu_title = $sub_menu_title[$key];
+                                $submenu->sub_menu_icon = $sub_menu_icon[$key];
+                                $submenu->sub_menu_route = $sub_menu_route[$key];
+                                $submenu->sub_menu_order = $sub_menu_sequence[$key];
+                                $submenu->publish_submenu = isset($submenu_publish[$key]) ? $submenu_publish[$key] : 0;
+                                $submenu->only_admin_submenu = isset($admin_submenu[$key]) ? $admin_submenu[$key] : 0;
+                                $submenu->updated_on = now();
+                                $submenu->updated_by = Auth::id();
+                                $submenu->save();
+                            }
+                        } else {
+                            // Add new menu
+                            /*Menu::create([
+                                'menu_id' => $menu_id,
+                                'sub_menu_title' => $sub_menu_title[$key],
+                                'sub_menu_icon' => $sub_menu_icon[$key],
+                                'sub_menu_route' => $sub_menu_route[$key],
+                                'sub_menu_order' => $sub_menu_sequence[$key],
+                                'publish_submenu' => isset($submenu_publish[$key]) ? $submenu_publish[$key] : 0,
+                                'only_admin_submenu' => isset($admin_submenu[$key]) ? $admin_submenu[$key] : 0,
+                                'created_on' => now(),
+                                'created_by' => 'Admin',
+                            ]);*/
+        
+                            $submenu = new Submenu();
+                            $submenu->menu_id = $menu_id;
+                            $submenu->sub_menu_title = $sub_menu_title[$key];
+                            $submenu->sub_menu_icon = $sub_menu_icon[$key];
+                            $submenu->sub_menu_route = $sub_menu_route[$key];
+                            $submenu->sub_menu_order = $sub_menu_sequence[$key];
+                            $submenu->publish_submenu = isset($submenu_publish[$key]) ? $submenu_publish[$key] : 0;
+                            $submenu->only_admin_submenu = isset($admin_submenu[$key]) ? $admin_submenu[$key] : 0;
+                            $submenu->created_on = now();
+                            $submenu->created_by = Auth::id();
+                            $submenu->save();
+                        }
                     }
                 }
+                
                 // Redirect with a success message
-                return redirect()->route('menu.menus')->with('info', 'Submenu(s) updated successfully!');
+                return redirect()->route('submenu.submenus')->with('info', 'Submenu(s) updated successfully!');
             }
             $getMenuName = Menu::where('menu_id', $menu_id)->get();
             return view('admin.menus.addSubMenus', compact('submenuEdit', 'getMenuName','submenuEditCount','mode','menu_id'));
         }catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
-            return redirect()->route('menu.menus')->with('error', 'Invalid Submenu ID');
+            return redirect()->route('submenu.submenus')->with('error', 'Invalid Submenu ID');
         }
     }
     function DeleteSubMenu(Request $request){
@@ -1783,10 +3022,14 @@ public function Menus(Request $request){
         return redirect()->route('submenu.submenus')->with('danger', 'Selected role(s) deleted successfully.');
     }
     function SelectedSubMenuRowDelete(Request $request){
-        $submenuIds = $request->input('sub_menu_ids');
+        //$input = $request->all();                
+        //dd($input);die;
+        $submenuIds = $request->input('sub_menu_ids'); // commented on 26-09-2025 //
+        //$submenuIds = $request->input('menu_ids');
         foreach ($submenuIds as $submenuId) {
             // Delete related submenus first
-            Submenu::where('menu_id', $submenuId)->delete();
+            //Submenu::where('menu_id', $submenuId)->delete();
+            Submenu::where('sub_menu_id', $submenuId)->delete();
         }
         return response()->json(['message' => 'Submenu item(s) deleted successfully.']);
     }

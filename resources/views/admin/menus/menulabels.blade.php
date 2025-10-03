@@ -4,7 +4,7 @@
 <div class="container-fluid px-4 py-2">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb my-0 fs-14">
-            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="#">Configuration</a></li>
             <li class="breadcrumb-item"><a href="#">Menu Settings</a></li>
             <li class="breadcrumb-item active"><span>MenuLabels</span></li>
         </ol>
@@ -18,7 +18,14 @@
             <form id="deleteMenuLabelForm" method="POST" action="{{ route('menulabel.deleteMenuLabel') }}">
             @csrf
                 <div class="card mb-4">                
-                    <div class="card-body">                        
+                    <div class="card-body">  
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <span class="text-dark fs-16">Menu Settings</span>
+                            </div>
+                            <div class="col-sm-6"></div>
+                        </div>   
+                        <hr/>
                         <div class="row">
                             <div class="col-sm-6">
                                 <div class="row">
